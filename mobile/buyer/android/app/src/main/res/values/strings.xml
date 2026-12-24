@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Заурбек</string>
+    <string name="title_activity_main">Заурбек</string>
+    <string name="package_name">kz.zaurbek.shop</string>
+    <string name="custom_url_scheme">kz.zaurbek.shop</string>
+</resources>

@@ -1,0 +1,15 @@
+{
+  "appId": "kz.zaurbek.shop",
+  "appName": "Заурбек",
+  "webDir": "www",
+  "backgroundColor": "#E53935",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

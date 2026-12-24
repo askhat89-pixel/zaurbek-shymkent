@@ -1,0 +1,15 @@
+{
+  "appId": "kz.zaurbek.seller",
+  "appName": "Заурбек Бизнес",
+  "webDir": "www",
+  "backgroundColor": "#0F766E",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

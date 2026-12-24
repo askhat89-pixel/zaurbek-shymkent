@@ -1,0 +1,20 @@
+# Node / Capacitor
+**/node_modules/
+**/npm-debug.log*
+
+# Android build artifacts
+**/android/.gradle/
+**/android/build/
+**/android/app/build/
+**/android/local.properties
+*.keystore
+*.jks
+
+# iOS build artifacts
+**/ios/App/Pods/
+**/ios/App/build/
+**/ios/DerivedData/
+*.ipa
+
+# OS
+.DS_Store
