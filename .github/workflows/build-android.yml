@@ -1,11 +1,6 @@
-name: Build Android APKs (Buyer & Seller)
+name: Build Android APK / AAB
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
 jobs:
@@ -23,28 +18,42 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Build Buyer APK (Заурбек)
+      - name: Decode upload keystore (optional, for signed release AAB)
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ZAURBEK_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zaurbek-upload.jks"
+          echo "ZAURBEK_KEYSTORE_PATH=$RUNNER_TEMP/zaurbek-upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build Buyer Android (Debug APK + optional Release AAB)
         working-directory: mobile/buyer
+        env:
+          ZAURBEK_KEYSTORE_PASSWORD: ${{ secrets.ZAURBEK_KEYSTORE_PASSWORD }}
+          ZAURBEK_KEY_ALIAS: ${{ secrets.ZAURBEK_KEY_ALIAS }}
+          ZAURBEK_KEY_PASSWORD: ${{ secrets.ZAURBEK_KEY_PASSWORD }}
         run: |
-          npm ci --ignore-scripts || npm install
+          npm install
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
 
-      - name: Build Seller APK (Заурбек Бизнес)
+      - name: Build Seller PRO Android (Debug APK + optional Release AAB)
         working-directory: mobile/seller
+        env:
+          ZAURBEK_KEYSTORE_PASSWORD: ${{ secrets.ZAURBEK_KEYSTORE_PASSWORD }}
+          ZAURBEK_KEY_ALIAS: ${{ secrets.ZAURBEK_KEY_ALIAS }}
+          ZAURBEK_KEY_PASSWORD: ${{ secrets.ZAURBEK_KEY_PASSWORD }}
         run: |
-          npm ci --ignore-scripts || npm install
+          npm install
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
 
-      - name: Upload Buyer APK
+      - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: zaurbek-buyer-apk
-          path: mobile/buyer/android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload Seller APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: zaurbek-seller-apk
-          path: mobile/seller/android/app/build/outputs/apk/debug/app-debug.apk
+          name: zaurbek-android-builds
+          path: |
+            mobile/buyer/android/app/build/outputs/apk/debug/*.apk
+            mobile/buyer/android/app/build/outputs/bundle/release/*.aab
+            mobile/seller/android/app/build/outputs/apk/debug/*.apk
+            mobile/seller/android/app/build/outputs/bundle/release/*.aab

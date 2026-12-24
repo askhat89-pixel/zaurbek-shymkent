@@ -1,0 +1,17 @@
+{
+  "name": "zaurbek-backend",
+  "version": "1.0.0",
+  "description": "Shared backend API, SQLite/PostgreSQL database, and Telegram notifications for Zaurbek (Shymkent)",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings test_e2e.mjs"
+  },
+  "optionalDependencies": {
+    "pg": "^8.13.1"
+  }
+}

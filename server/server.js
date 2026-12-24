@@ -1,0 +1,447 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createStore, calcVat16, stripSecretOrderFields } from './db.js';
+import { createTelegramNotifier, escHtml } from './telegram.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Minimal .env loader (no external dotenv dependency needed)
+function loadDotEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const raw of fs.readFileSync(envPath, 'utf-8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const k = line.slice(0, eq).trim();
+    const v = line.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
+    if (!(k in process.env)) process.env[k] = v;
+  }
+}
+loadDotEnv();
+
+const PORT = Number(process.env.PORT || 8787);
+const SELLER_API_KEY = process.env.SELLER_API_KEY || '';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_ADMIN_CHAT_ID = process.env.TELEGRAM_ADMIN_CHAT_ID || '';
+const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
+
+const ENTITIES = {
+  ip: {
+    id: 'ip',
+    name: 'ИП «Заурбек»',
+    taxMode: 'УСН (ҚҚС-сыз)',
+    bin: '920415301248',
+    kbe: '19',
+    knp: '710',
+    bank: 'Kaspi Bank',
+    bik: 'CASPKZKA',
+    iban: 'KZ42 722S 0000 1122 3344',
+    address: 'Шымкент, Абай ауданы, Солтүстік-Батыс ш/а, Арғынбеков көш., 5/7',
+    phone: '+7 (702) 423-39-40',
+    vatRate: 0,
+  },
+  too: {
+    id: 'too',
+    name: 'ТОО «Заурбек Строй»',
+    taxMode: 'ҚҚС 16% • ЭСФ',
+    bin: '210840024917',
+    kbe: '17',
+    knp: '710',
+    bank: 'Halyk Bank',
+    bik: 'HSBKKZKX',
+    iban: 'KZ85 601A 8710 0419 2201',
+    address: 'Шымкент, Абай ауданы, Солтүстік-Батыс ш/а, Арғынбеков көш., 5/7',
+    phone: '+7 (702) 423-39-40',
+    vatRate: 16,
+  },
+};
+
+function safeEqual(a, b) {
+  if (!a || !b) return false;
+  const ab = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  if (ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
+}
+
+function getCorsOrigin(reqOrigin) {
+  if (CORS_ORIGINS.includes('*')) return reqOrigin || '*';
+  if (reqOrigin && CORS_ORIGINS.includes(reqOrigin)) return reqOrigin;
+  return CORS_ORIGINS[0] || 'https://askhat89-pixel.github.io';
+}
+
+function setCors(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(req.headers.origin));
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-seller-key, x-telegram-bot-api-secret-token');
+}
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(body);
+}
+
+async function readJson(req, limitBytes = 6 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > limitBytes) {
+        reject(Object.assign(new Error('Body too large'), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf-8'))); }
+      catch { reject(Object.assign(new Error('Invalid JSON'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function requireSeller(req, res) {
+  if (!SELLER_API_KEY) {
+    sendJson(res, 503, { error: 'SELLER_API_KEY серверде бапталмаған (.env тексеріңіз)' });
+    return false;
+  }
+  const supplied = req.headers['x-seller-key'] || '';
+  if (!safeEqual(supplied, SELLER_API_KEY)) {
+    sendJson(res, 401, { error: 'Рұқсат жоқ: қате SELLER_API_KEY' });
+    return false;
+  }
+  return true;
+}
+
+function fmtMoney(n) {
+  return `${Number(n || 0).toLocaleString('ru-RU').replaceAll(',', ' ')} ₸`;
+}
+
+function renderInvoiceHtml(order) {
+  const ent = ENTITIES[order.sellerId] || ENTITIES.too;
+  const net = order.total - order.vat16;
+  const rows = (order.items || []).map((it, idx) => {
+    const qty = Number(it.qty || 1);
+    const price = Number(it.price || 0);
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${escHtml(it.title || it.name || 'Тауар')}</td>
+      <td style="text-align:right">${qty}</td>
+      <td style="text-align:right">${fmtMoney(price)}</td>
+      <td style="text-align:right"><b>${fmtMoney(qty * price)}</b></td>
+    </tr>`;
+  }).join('');
+  const badge = order.paymentStatus === 'paid'
+    ? '<span style="background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:99px;font-weight:700">✓ ТӨЛЕНДІ</span>'
+    : '<span style="background:#fef3c7;color:#b45309;padding:4px 10px;border-radius:99px;font-weight:700">⏳ ТӨЛЕМ КҮТІЛУДЕ</span>';
+
+  return `<!doctype html><html lang="kk"><head><meta charset="utf-8"><title>СЧЕТ НА ОПЛАТУ № ${escHtml(order.id)}</title>
+  <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:24px auto;padding:24px;color:#0f172a}
+  table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px}
+  th{background:#f1f5f9;text-align:left}.box{border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;font-size:13px}
+  @media print{.no-print{display:none}}</style></head><body>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0">СЧЕТ НА ОПЛАТУ № ${escHtml(order.id)}</h2>${badge}
+  </div>
+  <p style="color:#64748b;font-size:13px">Күні / Дата: ${escHtml(order.date)} • КНП: ${ent.knp}</p>
+  <div class="box"><b>Жеткізуші / Поставщик:</b><br>${escHtml(ent.name)} • БИН: ${ent.bin} • КБе: ${ent.kbe}<br>
+    ИИК: ${ent.iban} • ${escHtml(ent.bank)} • БИК: ${ent.bik}<br>${escHtml(ent.address)}</div>
+  <div class="box"><b>Сатып алушы / Покупатель:</b><br>${escHtml(order.companyName || order.buyer)}
+    ${order.companyBin ? `<br>БИН/ИИН: ${escHtml(order.companyBin)}` : ''}
+    ${order.companyIban ? `<br>ИИК: ${escHtml(order.companyIban)}` : ''}
+    <br>Телефон: ${escHtml(order.phone)}</div>
+  <table><thead><tr><th>#</th><th>Тауар атауы</th><th>Саны</th><th>Бағасы</th><th>Сомасы</th></tr></thead><tbody>${rows}</tbody></table>
+  <div style="text-align:right;font-size:14px;line-height:1.8">
+    ${order.vat16 > 0 ? `ҚҚС-сыз / Без НДС: ${fmtMoney(net)}<br>ҚҚС 16% / НДС 16%: <b>${fmtMoney(order.vat16)}</b><br>` : 'ҚҚС-сыз / Без НДС<br>'}
+    <span style="font-size:18px;font-weight:800">Төлеуге / Итого: ${fmtMoney(order.total)}</span>
+  </div>
+  <p class="no-print" style="margin-top:20px"><button onclick="window.print()" style="padding:10px 18px;font-weight:700;cursor:pointer">🖨 PDF / Басып шығару</button></p>
+  <p style="color:#94a3b8;font-size:11px;margin-top:24px">Ескерту: демо-реквизиттер. Нақты төлем алдында сатушы реквизиттерін тексеріңіз.</p>
+  </body></html>`;
+}
+
+const store = await createStore({
+  databaseUrl: process.env.DATABASE_URL || '',
+  sqlitePath: process.env.SQLITE_PATH || path.join(__dirname, 'data', 'zaurbek.sqlite'),
+});
+const tg = createTelegramNotifier({
+  botToken: TELEGRAM_BOT_TOKEN,
+  adminChatId: TELEGRAM_ADMIN_CHAT_ID,
+});
+
+const server = http.createServer(async (req, res) => {
+  setCors(req, res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  try {
+    // 1. Health & public store requisites
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'zaurbek-backend',
+        dbMode: store.mode,
+        telegramConfigured: tg.configured,
+        sellerAuthConfigured: Boolean(SELLER_API_KEY),
+        time: new Date().toISOString(),
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/settings/public') {
+      return sendJson(res, 200, { entities: ENTITIES, vatRate: 16 });
+    }
+
+    // 2. Products
+    if (req.method === 'GET' && pathname === '/api/products') {
+      const rows = await store.listProducts({
+        sellerId: url.searchParams.get('sellerId') || undefined,
+        category: url.searchParams.get('category') || undefined,
+        missingPhoto: url.searchParams.get('missingPhoto') === '1',
+      });
+      return sendJson(res, 200, { products: rows });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/products') {
+      if (!requireSeller(req, res)) return;
+      const body = await readJson(req);
+      if (!body.id || !(body.titleKk || body.title)) {
+        return sendJson(res, 400, { error: 'id және titleKk міндетті' });
+      }
+      const saved = await store.upsertProduct(body);
+      return sendJson(res, 201, { product: saved });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/products/bulk') {
+      if (!requireSeller(req, res)) return;
+      const body = await readJson(req, 12 * 1024 * 1024);
+      const list = Array.isArray(body.products) ? body.products : [];
+      if (!list.length) return sendJson(res, 400, { error: 'products тізімі бос' });
+      const results = [];
+      for (const item of list.slice(0, 500)) {
+        if (!item.id) continue;
+        results.push(await store.upsertProduct(item));
+      }
+      return sendJson(res, 200, { count: results.length, products: results });
+    }
+
+    const photoMatch = pathname.match(/^\/api\/products\/([^/]+)\/photo$/);
+    if (req.method === 'PATCH' && photoMatch) {
+      if (!requireSeller(req, res)) return;
+      const body = await readJson(req);
+      if (!body.imageUrl) return sendJson(res, 400, { error: 'imageUrl міндетті' });
+      const updated = await store.updateProductPhoto(decodeURIComponent(photoMatch[1]), String(body.imageUrl));
+      if (!updated) return sendJson(res, 404, { error: 'Тауар табылмады' });
+      return sendJson(res, 200, { product: updated });
+    }
+
+    // 3. Finance summary (Seller only)
+    if (req.method === 'GET' && pathname === '/api/finance/summary') {
+      if (!requireSeller(req, res)) return;
+      return sendJson(res, 200, await store.getFinanceSummary());
+    }
+
+    // 4. Orders list (Seller only)
+    if (req.method === 'GET' && pathname === '/api/orders') {
+      if (!requireSeller(req, res)) return;
+      const orders = await store.listOrders({
+        sellerId: url.searchParams.get('sellerId') || undefined,
+        statusIndex: url.searchParams.get('statusIndex') ?? undefined,
+      });
+      return sendJson(res, 200, { orders: orders.map(stripSecretOrderFields) });
+    }
+
+    // 5. Create order (Buyer public endpoint)
+    if (req.method === 'POST' && pathname === '/api/orders') {
+      const body = await readJson(req);
+      const payMethod = ['card', 'qr', 'installment', 'cod', 'invoice'].includes(body.payMethod) ? body.payMethod : 'card';
+      const isInvoice = payMethod === 'invoice';
+      const sellerId = isInvoice ? 'too' : (body.sellerId === 'too' ? 'too' : 'ip');
+      const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
+      if (!items.length) return sendJson(res, 400, { error: 'Себет бос' });
+      if (isInvoice && String(body.companyBin || '').replace(/\D/g, '').length < 12) {
+        return sendJson(res, 400, { error: 'Заңды тұлға үшін 12 таңбалы БСН / ИИН қажет' });
+      }
+
+      const subtotal = Math.max(0, Math.round(Number(body.subtotal) || items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0)));
+      const wholesaleDiscount = Math.max(0, Math.round(Number(body.wholesaleDiscount) || 0));
+      const discount = Math.max(0, Math.round(Number(body.discount) || 0));
+      const deliveryFee = Math.max(0, Math.round(Number(body.deliveryFee) || 0));
+      const total = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
+      const vat16 = sellerId === 'too' ? calcVat16(total) : 0;
+
+      const id = (typeof body.id === 'string' && /^ZB-\d{4,7}$/.test(body.id))
+        ? body.id
+        : `ZB-${Math.floor(48400 + Math.random() * 51000)}`;
+      const accessToken = crypto.randomBytes(18).toString('base64url');
+      const itemsText = body.itemsText
+        ? String(body.itemsText).slice(0, 400)
+        : items.map(it => `${it.title || it.name || 'Тауар'} ×${Number(it.qty || 1)}`).join(', ');
+
+      // STRICT: invoice orders ALWAYS start locked as awaiting_payment (-1)
+      const order = await store.createOrder({
+        id,
+        accessToken,
+        sellerId,
+        statusIndex: isInvoice ? -1 : 0,
+        paymentStatus: isInvoice ? 'awaiting_payment' : (payMethod === 'cod' ? 'awaiting_payment' : 'paid'),
+        payMethod,
+        payLabel: String(body.payLabel || (isInvoice ? `Шот / ЭСФ (${body.companyBin})` : payMethod)),
+        deliveryType: body.deliveryType === 'pickup' ? 'pickup' : 'delivery',
+        districtId: String(body.districtId || ''),
+        address: String(body.address || 'Шымкент'),
+        phone: String(body.phone || ''),
+        buyer: String(body.buyer || body.companyName || 'Онлайн сатып алушы'),
+        companyBin: isInvoice ? String(body.companyBin || '').replace(/\D/g, '').slice(0, 12) : '',
+        companyName: isInvoice ? String(body.companyName || '') : '',
+        companyIban: isInvoice ? String(body.companyIban || '') : '',
+        companyContact: isInvoice ? String(body.companyContact || '') : '',
+        items,
+        itemsText,
+        subtotal,
+        wholesaleDiscount,
+        discount,
+        deliveryFee,
+        total,
+        vat16,
+        bonusEarned: isInvoice ? 0 : Math.round(total * 0.05),
+      });
+
+      const telegram = await tg.notifyNewOrder(order);
+      return sendJson(res, 201, {
+        order: stripSecretOrderFields(order),
+        accessToken,
+        telegram,
+      });
+    }
+
+    // 6. Single order invoice HTML (token or seller key)
+    const invHtmlMatch = pathname.match(/^\/api\/orders\/([^/]+)\/invoice\.html$/);
+    if (req.method === 'GET' && invHtmlMatch) {
+      const order = await store.getOrderById(decodeURIComponent(invHtmlMatch[1]));
+      if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      const tok = url.searchParams.get('token') || '';
+      const isSeller = SELLER_API_KEY && safeEqual(req.headers['x-seller-key'] || '', SELLER_API_KEY);
+      if (!isSeller && !safeEqual(tok, order.accessToken)) {
+        return sendJson(res, 401, { error: 'Рұқсат жоқ' });
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(renderInvoiceHtml(order));
+      return;
+    }
+
+    // 7. Single order read (Buyer with ?token=... OR Seller with x-seller-key)
+    const orderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
+    if (req.method === 'GET' && orderMatch) {
+      const order = await store.getOrderById(decodeURIComponent(orderMatch[1]));
+      if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      const tok = url.searchParams.get('token') || '';
+      const isSeller = SELLER_API_KEY && safeEqual(req.headers['x-seller-key'] || '', SELLER_API_KEY);
+      if (!isSeller && !safeEqual(tok, order.accessToken)) {
+        return sendJson(res, 401, { error: 'Рұқсат жоқ: token немесе x-seller-key қажет' });
+      }
+      const events = await store.getOrderEvents(order.id);
+      return sendJson(res, 200, { order: stripSecretOrderFields(order), events });
+    }
+
+    // 8. Confirm payment («✓ Ақша түсті») — Seller only
+    const confirmMatch = pathname.match(/^\/api\/orders\/([^/]+)\/confirm-payment$/);
+    if (req.method === 'POST' && confirmMatch) {
+      if (!requireSeller(req, res)) return;
+      const result = await store.confirmOrderPayment(decodeURIComponent(confirmMatch[1]), 'seller');
+      if (!result) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      const telegram = result.alreadyPaid ? { sent: false, reason: 'already_paid' } : await tg.notifyPaymentConfirmed(result.order, 'seller');
+      return sendJson(res, 200, { order: stripSecretOrderFields(result.order), alreadyPaid: result.alreadyPaid, telegram });
+    }
+
+    // 9. Advance status — Seller only (STRICTLY blocks unpaid orders with 409)
+    const statusMatch = pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
+    if (req.method === 'POST' && statusMatch) {
+      if (!requireSeller(req, res)) return;
+      const body = await readJson(req);
+      const updated = await store.setOrderStatus(decodeURIComponent(statusMatch[1]), body.statusIndex, 'seller', body.note || '');
+      if (!updated) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      const telegram = await tg.notifyStatusChanged(updated, updated.statusIndex);
+      return sendJson(res, 200, { order: stripSecretOrderFields(updated), telegram });
+    }
+
+    // 10. Test Telegram notification — Seller only
+    if (req.method === 'POST' && pathname === '/api/telegram/test') {
+      if (!requireSeller(req, res)) return;
+      const result = await tg.sendTestMessage();
+      return sendJson(res, 200, result);
+    }
+
+    // 11. Telegram Bot Webhook (handles inline «✓ Ақша түсті» & status buttons!)
+    if (req.method === 'POST' && pathname === '/api/telegram/webhook') {
+      if (TELEGRAM_WEBHOOK_SECRET) {
+        const hdr = req.headers['x-telegram-bot-api-secret-token'] || '';
+        if (!safeEqual(hdr, TELEGRAM_WEBHOOK_SECRET)) {
+          return sendJson(res, 401, { error: 'Invalid webhook secret' });
+        }
+      }
+      const update = await readJson(req);
+      const cb = update.callback_query;
+      if (!cb) return sendJson(res, 200, { ok: true });
+
+      const fromId = String(cb.from?.id || '');
+      if (TELEGRAM_ADMIN_CHAT_ID && fromId !== String(TELEGRAM_ADMIN_CHAT_ID)) {
+        await tg.answerCallback(cb.id, 'Тек дүкен әкімшісіне рұқсат бар', true);
+        return sendJson(res, 200, { ok: true, ignored: true });
+      }
+
+      const data = String(cb.data || '');
+      if (data.startsWith('paid:')) {
+        const orderId = data.slice(5);
+        const r = await store.confirmOrderPayment(orderId, 'telegram');
+        if (!r) {
+          await tg.answerCallback(cb.id, 'Тапсырыс табылмады', true);
+        } else if (r.alreadyPaid) {
+          await tg.answerCallback(cb.id, `#${orderId} бұрын расталған`);
+        } else {
+          await tg.answerCallback(cb.id, `✓ Ақша түсті расталды! #${orderId} жинауға жіберілді`);
+          await tg.notifyPaymentConfirmed(r.order, 'telegram');
+        }
+      } else if (data.startsWith('status:')) {
+        const [, orderId, nextStr] = data.split(':');
+        try {
+          const updated = await store.setOrderStatus(orderId, Number(nextStr), 'telegram');
+          if (!updated) await tg.answerCallback(cb.id, 'Тапсырыс табылмады', true);
+          else {
+            await tg.answerCallback(cb.id, `#${orderId} статусы жаңарды`);
+            await tg.notifyStatusChanged(updated, updated.statusIndex);
+          }
+        } catch (err) {
+          await tg.answerCallback(cb.id, err.message, true);
+        }
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    sendJson(res, 404, { error: 'Not found' });
+  } catch (err) {
+    const code = err.status || 500;
+    if (code >= 500) console.error('[zaurbek-backend]', err);
+    sendJson(res, code, { error: err.message || 'Server error' });
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Zaurbek Backend running on http://0.0.0.0:${PORT} (db=${store.mode}, tg=${tg.configured ? 'on' : 'off'}, auth=${SELLER_API_KEY ? 'on' : 'unset'})`);
+});

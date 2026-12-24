@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Счет на оплату — Жарамдылығын тексеру | Заурбек</title>
+  <meta name="theme-color" content="#0F766E" />
+  <style>
+    :root { --bg: #f1f5f9; --card: #ffffff; --fg: #0f172a; --muted: #64748b; --border: #e2e8f0; --ok: #059669; --ok-bg: #ecfdf5; --warn: #d97706; --warn-bg: #fffbeb; --bad: #dc2626; --bad-bg: #fef2f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--fg); padding: 18px 14px 40px; }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .logo { width: 42px; height: 42px; border-radius: 12px; background: #E53935; color: #fff; font-weight: 900; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 8px 28px rgba(15,23,42,.06); }
+    .status { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; margin-bottom: 16px; border: 1px solid transparent; }
+    .status.ok { background: var(--ok-bg); border-color: #a7f3d0; color: #065f46; }
+    .status.warn { background: var(--warn-bg); border-color: #fde68a; color: #92400e; }
+    .status.bad { background: var(--bad-bg); border-color: #fecaca; color: #991b1b; }
+    .status-icon { font-size: 24px; line-height: 1; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .row:last-child { border-bottom: 0; }
+    .lbl { color: var(--muted); }
+    .val { font-weight: 700; text-align: right; word-break: break-word; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .total { font-size: 18px; font-weight: 900; color: #0f172a; }
+    .note { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border); font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+    .btn { display: block; text-align: center; text-decoration: none; margin-top: 14px; padding: 12px; border-radius: 12px; background: #E53935; color: #fff; font-weight: 800; font-size: 13px; }
+    .qr-box { text-align: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .qr-box svg { width: 132px; height: 132px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">З</div>
+      <div>
+        <div style="font-weight:900;font-size:17px;">Заурбек — Құжатты тексеру</div>
+        <div style="font-size:12px;color:var(--muted);">Проверка подлинности Счёта на оплату (ҚР)</div>
+      </div>
+    </div>
+
+    <div class="card" id="card">
+      <div style="text-align:center;color:var(--muted);padding:24px 0;">Тексерілуде...</div>
+    </div>
+
+    <a class="btn" href="./">🛒 «Заурбек» дүкеніне өту</a>
+  </div>
+
+  <script src="assets/qrcode.js"></script>
+  <script>
+    function zbInvoiceSig(id, bin, bbin, total, date) {
+      const s = [id || '', bin || '', bbin || '', String(Math.round(Number(total) || 0)), date || '', 'ZAURBEK-KZ-INV-2026'].join('|');
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + i; h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).toUpperCase();
+    }
+    function esc(v) {
+      return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸';
+    }
+
+    (async function () {
+      const p = new URLSearchParams(location.search);
+      const id = p.get('id') || '';
+      const bin = p.get('bin') || '';
+      const bbin = p.get('bbin') || '';
+      const bname = p.get('bname') || '';
+      const total = Number(p.get('total') || 0);
+      const vat = Number(p.get('vat') || Math.round(total * 16 / 116));
+      const date = p.get('date') || '';
+      const sig = (p.get('sig') || '').toUpperCase();
+      const api = p.get('api') || '';
+      const tok = p.get('tok') || '';
+      const card = document.getElementById('card');
+
+      if (!id || !bin || !total || !sig) {
+        card.innerHTML = `
+          <div class="status bad">
+            <div class="status-icon">⛔</div>
+            <div>
+              <div style="font-weight:900;font-size:15px;">Деректер толық емес</div>
+              <div style="font-size:12px;margin-top:3px;">Шоттағы QR кодты қайта сканерлеңіз. / Некорректная ссылка проверки.</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const expected = zbInvoiceSig(id, bin, bbin, total, date);
+      const sigOk = expected === sig;
+      let liveStatusHtml = '';
+
+      if (sigOk && api && tok) {
+        try {
+          const r = await fetch(`${api.replace(/\/+$/, '')}/api/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(tok)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const paid = j.order && j.order.paymentStatus === 'paid';
+            liveStatusHtml = paid
+              ? `<div class="row"><span class="lbl">Сервердегі күйі:</span><span class="val" style="color:#059669">✓ Төленді / Оплачен</span></div>`
+              : `<div class="row"><span class="lbl">Сервердегі күйі:</span><span class="val" style="color:#d97706">⏳ Төлем күтілуде</span></div>`;
+          }
+        } catch {}
+      }
+
+      let qrSvg = '';
+      if (typeof qrcode === 'function') {
+        const q = qrcode(0, 'M');
+        q.addData(location.href);
+        q.make();
+        qrSvg = q.createSvgTag({ cellSize: 3, margin: 1 });
+      }
+
+      card.innerHTML = `
+        <div class="status ${sigOk ? 'ok' : 'bad'}">
+          <div class="status-icon">${sigOk ? '✅' : '⚠️'}</div>
+          <div>
+            <div style="font-weight:900;font-size:15px;">${sigOk ? 'Құжат жарамды (Подпись верна)' : 'Қолтаңба сәйкес емес!'}</div>
+            <div style="font-size:12px;margin-top:3px;">${sigOk
+              ? 'QR-кодтағы деректер мен бақылау коды сәйкес келеді. Сома мен БСН өзгертілмеген.'
+              : 'Назар аударыңыз: шот деректері (сома, БСН немесе нөмір) өзгертілген болуы мүмкін.'}</div>
+          </div>
+        </div>
+        <div class="row"><span class="lbl">Құжат № / Номер:</span><span class="val mono">${esc(id)}</span></div>
+        <div class="row"><span class="lbl">Күні / Дата:</span><span class="val">${esc(date || '—')}</span></div>
+        <div class="row"><span class="lbl">Жеткізуші / Поставщик:</span><span class="val">ТОО «Заурбек Строй»</span></div>
+        <div class="row"><span class="lbl">Жеткізуші БСН/БИН:</span><span class="val mono">${esc(bin)}</span></div>
+        <div class="row"><span class="lbl">Сатып алушы / Покупатель:</span><span class="val">${esc(bname || '—')}</span></div>
+        <div class="row"><span class="lbl">Сатып алушы БСН/БИН:</span><span class="val mono">${esc(bbin || '—')}</span></div>
+        <div class="row"><span class="lbl">ҚҚС 16% / НДС 16%:</span><span class="val">${fmt(vat)}</span></div>
+        <div class="row"><span class="lbl">Төлеуге / Итого:</span><span class="val total">${fmt(total)}</span></div>
+        <div class="row"><span class="lbl">Тексеру коды (Hash):</span><span class="val mono" style="font-size:11px">${esc(sig)}</span></div>
+        ${liveStatusHtml}
+        ${qrSvg ? `<div class="qr-box">${qrSvg}<div style="font-size:11px;color:var(--muted);margin-top:4px;">Шоттың түпнұсқалық QR коды</div></div>` : ''}
+        <div class="note">
+          <b>Ескерту:</b> Бұл тексеру QR-кодтың бақылау кодын (hash) салыстырады. Нақты төлем жасағанда банктен ИИК (<span class="mono">KZ85 601A 8710 0419 2201</span>, Halyk Bank, КБе 17) реквизитін міндетті түрде салыстырыңыз.
+          Демо-режимдегі реквизиттер мен шоттар оқу/сынақ мақсатында көрсетілген.
+        </div>`;
+    })();
+  </script>
+</body>
+</html>

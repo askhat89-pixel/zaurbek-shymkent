@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: zaurbek-backend
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: node --no-warnings server.js
+    healthCheckPath: /api/health
+    disk:
+      name: zaurbek-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: SQLITE_PATH
+        value: /var/data/zaurbek.sqlite
+      - key: SELLER_API_KEY
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://askhat89-pixel.github.io,capacitor://localhost,https://localhost

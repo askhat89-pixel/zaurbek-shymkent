@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+
+const BASE = process.env.API_BASE || 'http://127.0.0.1:8787';
+const KEY = process.env.SELLER_API_KEY || 'test-seller-key-123';
+
+async function req(method, path, { body, headers = {} } = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch {}
+  return { status: res.status, json, text };
+}
+
+console.log('1) Health check...');
+let r = await req('GET', '/api/health');
+assert.equal(r.status, 200);
+assert.equal(r.json.ok, true);
+console.log('   OK:', r.json);
+
+console.log('2) Seller orders endpoint blocks unauthorized...');
+r = await req('GET', '/api/orders');
+assert.equal(r.status, 401);
+console.log('   OK: 401 returned');
+
+console.log('3) Buyer creates B2B invoice order...');
+r = await req('POST', '/api/orders', {
+  body: {
+    payMethod: 'invoice',
+    companyBin: '200540012345',
+    companyName: 'ТОО «Тест Құрылыс»',
+    companyIban: 'KZ12 6010 1110 0023 4567',
+    companyContact: 'buh@test.kz',
+    phone: '+7 (701) 555-00-11',
+    address: 'Шымкент, Нұрсат 10',
+    items: [{ title: 'Кабель ВВГнг 3×2.5 (50 м)', qty: 2, price: 34500 }],
+    subtotal: 69000,
+    deliveryFee: 0,
+    // Deliberately try to spoof paid status — server must ignore!
+    paymentStatus: 'paid',
+    statusIndex: 2,
+  },
+});
+assert.equal(r.status, 201);
+assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+assert.equal(r.json.order.statusIndex, -1);
+assert.equal(r.json.order.vat16, Math.round(69000 * 16 / 116));
+const orderId = r.json.order.id;
+const token = r.json.accessToken;
+console.log(`   OK: ${orderId} locked awaiting_payment, VAT 16% = ${r.json.order.vat16}`);
+
+console.log('4) Seller CANNOT dispatch before confirming money received...');
+r = await req('POST', `/api/orders/${orderId}/status`, {
+  headers: { 'x-seller-key': KEY },
+  body: { statusIndex: 1 },
+});
+assert.equal(r.status, 409);
+console.log('   OK: 409 Conflict blocked dispatch');
+
+console.log('5) Buyer cannot read order without valid token...');
+r = await req('GET', `/api/orders/${orderId}`);
+assert.equal(r.status, 401);
+r = await req('GET', `/api/orders/${orderId}?token=${encodeURIComponent(token)}`);
+assert.equal(r.status, 200);
+assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+console.log('   OK: Token check passed');
+
+console.log('6) Invoice HTML renders cleanly...');
+r = await req('GET', `/api/orders/${orderId}/invoice.html?token=${encodeURIComponent(token)}`);
+assert.equal(r.status, 200);
+assert.ok(r.text.includes('СЧЕТ НА ОПЛАТУ'));
+assert.ok(r.text.includes('ҚҚС 16%'));
+console.log('   OK: Invoice HTML verified');
+
+console.log('7) Seller confirms «✓ Ақша түсті»...');
+r = await req('POST', `/api/orders/${orderId}/confirm-payment`, {
+  headers: { 'x-seller-key': KEY },
+});
+assert.equal(r.status, 200);
+assert.equal(r.json.order.paymentStatus, 'paid');
+assert.equal(r.json.order.statusIndex, 1);
+console.log('   OK: Payment confirmed -> statusIndex 1');
+
+console.log('8) Buyer polls order -> sees live paid status...');
+r = await req('GET', `/api/orders/${orderId}?token=${encodeURIComponent(token)}`);
+assert.equal(r.status, 200);
+assert.equal(r.json.order.paymentStatus, 'paid');
+assert.equal(r.json.order.statusIndex, 1);
+console.log('   OK: Cross-device sync verified');
+
+console.log('9) Finance summary separates paid vs awaiting invoices...');
+r = await req('GET', '/api/finance/summary', { headers: { 'x-seller-key': KEY } });
+assert.equal(r.status, 200);
+assert.ok(r.json.paidRevenue >= 69000);
+assert.ok(r.json.awaitingInvoiceTotal >= 184500);
+console.log('   OK:', r.json);
+
+console.log('10) Product upsert & missing photo filter...');
+r = await req('POST', '/api/products', {
+  headers: { 'x-seller-key': KEY },
+  body: { id: '1C-9001', sellerId: 'too', titleKk: 'Автомат C16', price: 2400, stock: 50, source: '1c' },
+});
+assert.equal(r.status, 201);
+r = await req('GET', '/api/products?missingPhoto=1');
+assert.equal(r.status, 200);
+assert.ok(r.json.products.some(p => p.id === '1C-9001'));
+r = await req('PATCH', '/api/products/1C-9001/photo', {
+  headers: { 'x-seller-key': KEY },
+  body: { imageUrl: 'https://example.com/c16.jpg' },
+});
+assert.equal(r.status, 200);
+console.log('   OK: 1C photo attach verified');
+
+console.log('\nALL 10 E2E CHECKS PASSED!');

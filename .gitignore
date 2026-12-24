@@ -16,5 +16,12 @@
 **/ios/DerivedData/
 *.ipa
 
+# Backend secrets & local DB
+server/.env
+server/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
 # OS
 .DS_Store
