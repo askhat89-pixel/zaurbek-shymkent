@@ -80,7 +80,7 @@ function setCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(req.headers.origin));
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-seller-key, x-telegram-bot-api-secret-token');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-seller-key, x-telegram-bot-api-secret-token');
 }
 
 function sendJson(res, status, data) {
@@ -206,6 +206,77 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/settings/public') {
       return sendJson(res, 200, { entities: ENTITIES, vatRate: 16 });
+    }
+
+    // 1b. Phone OTP Auth (Individual / Company)
+    const getBearer = () => {
+      const h = req.headers.authorization || '';
+      return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+    };
+    const normPhone = (raw) => {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (d.length === 11 && d.startsWith('8')) d = '7' + d.slice(1);
+      if (d.length === 10 && d.startsWith('7')) d = '7' + d;
+      if (d.length !== 11 || !d.startsWith('7')) return '';
+      return '+' + d;
+    };
+
+    if (req.method === 'POST' && pathname === '/api/auth/request-otp') {
+      const body = await readJson(req);
+      const phone = normPhone(body.phone);
+      if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында жазыңыз' });
+      const code = process.env.SMS_DEMO_MODE === '0' ? String(Math.floor(1000 + Math.random() * 9000)) : '1234';
+      const { expiresAt } = await store.createOtp(phone, code);
+      return sendJson(res, 200, {
+        ok: true,
+        phone,
+        expiresAt,
+        demoMode: process.env.SMS_DEMO_MODE !== '0',
+        ...(process.env.SMS_DEMO_MODE !== '0' ? { demoCode: code } : {}),
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth/verify-otp') {
+      const body = await readJson(req);
+      const phone = normPhone(body.phone);
+      if (!phone) return sendJson(res, 400, { error: 'Қате телефон нөмірі' });
+      const code = String(body.code || '').replace(/\D/g, '');
+      if (code.length !== 4) return sendJson(res, 400, { error: '4 санды SMS-код енгізіңіз' });
+      const isCompany = body.accountType === 'company';
+      if (isCompany && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
+        return sendJson(res, 400, { error: 'Компания БСН/ИИН 12 сан болуы тиіс' });
+      }
+      const result = await store.verifyOtpAndLogin(phone, code, {
+        accountType: isCompany ? 'company' : 'individual',
+        name: String(body.name || '').slice(0, 120),
+        companyName: String(body.companyName || '').slice(0, 160),
+        companyBin: String(body.companyBin || '').replace(/\D/g, '').slice(0, 12),
+        companyIban: String(body.companyIban || '').slice(0, 40),
+        companyContact: String(body.companyContact || '').slice(0, 120),
+      });
+      return sendJson(res, 200, result);
+    }
+
+    if (req.method === 'GET' && pathname === '/api/auth/me') {
+      const user = await store.getSessionUser(getBearer());
+      if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
+      return sendJson(res, 200, { user });
+    }
+
+    if (req.method === 'PATCH' && pathname === '/api/auth/profile') {
+      const user = await store.getSessionUser(getBearer());
+      if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
+      const body = await readJson(req);
+      if (body.accountType === 'company' && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
+        return sendJson(res, 400, { error: 'Компания БСН/ИИН 12 сан болуы тиіс' });
+      }
+      const updated = await store.updateUserProfile(user.id, body);
+      return sendJson(res, 200, { user: updated });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth/logout') {
+      await store.deleteSession(getBearer());
+      return sendJson(res, 200, { ok: true });
     }
 
     // 2. Products

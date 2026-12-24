@@ -57,10 +57,39 @@ CREATE TABLE IF NOT EXISTS order_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  phone TEXT UNIQUE NOT NULL,
+  account_type TEXT NOT NULL DEFAULT 'individual' CHECK (account_type IN ('individual', 'company')),
+  name TEXT,
+  company_name TEXT,
+  company_bin TEXT,
+  company_iban TEXT,
+  company_contact TEXT,
+  bonus INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+  phone TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_orders_seller_status ON orders(seller_id, status_index);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_products_seller ON products(seller_id, category);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
 -- Note for Supabase: Enable RLS if exposing tables directly to the browser.
 -- With server/server.js, keep DB access strictly server-side using DATABASE_URL.

@@ -1,8 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function sha256(str) {
+  return crypto.createHash('sha256').update(String(str)).digest('hex');
+}
+
+function mapUserRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    phone: r.phone,
+    accountType: r.account_type || 'individual',
+    name: r.name || '',
+    companyName: r.company_name || '',
+    companyBin: r.company_bin || '',
+    companyIban: r.company_iban || '',
+    companyContact: r.company_contact || '',
+    bonus: Number(r.bonus || 0),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -134,6 +156,31 @@ class SqliteStore {
       );
       CREATE INDEX IF NOT EXISTS idx_orders_seller_status ON orders(seller_id, status_index);
       CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        phone TEXT UNIQUE NOT NULL,
+        account_type TEXT NOT NULL DEFAULT 'individual',
+        name TEXT,
+        company_name TEXT,
+        company_bin TEXT,
+        company_iban TEXT,
+        company_contact TEXT,
+        bonus INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS otp_codes (
+        phone TEXT PRIMARY KEY,
+        code_hash TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
     `);
   }
 
@@ -319,6 +366,113 @@ class SqliteStore {
       awaitingVat16: calcVat16(sum(awaiting.filter(o => o.sellerId === 'too'))),
     };
   }
+
+  async createOtp(phone, code) {
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    this.db.prepare(`
+      INSERT INTO otp_codes (phone, code_hash, expires_at, attempts)
+      VALUES (?, ?, ?, 0)
+      ON CONFLICT(phone) DO UPDATE SET code_hash=excluded.code_hash, expires_at=excluded.expires_at, attempts=0
+    `).run(phone, sha256(code), expiresAt);
+    return { expiresAt };
+  }
+
+  async verifyOtpAndLogin(phone, code, profile = {}) {
+    const row = this.db.prepare('SELECT * FROM otp_codes WHERE phone = ?').get(phone);
+    if (!row) {
+      throw Object.assign(new Error('Алдымен SMS-код сұратыңыз'), { status: 400 });
+    }
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      throw Object.assign(new Error('Кодтың уақыты біткен. Қайта сұратыңыз'), { status: 400 });
+    }
+    if (row.attempts >= 5) {
+      throw Object.assign(new Error('Тым көп қате әрекет. Жаңа код сұратыңыз'), { status: 429 });
+    }
+    if (row.code_hash !== sha256(code)) {
+      this.db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone = ?').run(phone);
+      throw Object.assign(new Error('Қате SMS-код'), { status: 401 });
+    }
+    this.db.prepare('DELETE FROM otp_codes WHERE phone = ?').run(phone);
+
+    const now = nowIso();
+    let user = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    const accType = profile.accountType === 'company' ? 'company' : 'individual';
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(8).toString('hex');
+      this.db.prepare(`
+        INSERT INTO users (id, phone, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      `).run(
+        uid, phone, accType,
+        profile.name || '', profile.companyName || '', profile.companyBin || '',
+        profile.companyIban || '', profile.companyContact || '', now, now
+      );
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
+    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin) {
+      this.db.prepare(`
+        UPDATE users SET
+          account_type = ?,
+          name = COALESCE(NULLIF(?, ''), name),
+          company_name = COALESCE(NULLIF(?, ''), company_name),
+          company_bin = COALESCE(NULLIF(?, ''), company_bin),
+          company_iban = COALESCE(NULLIF(?, ''), company_iban),
+          company_contact = COALESCE(NULLIF(?, ''), company_contact),
+          updated_at = ?
+        WHERE id = ?
+      `).run(
+        profile.accountType ? accType : user.account_type,
+        profile.name || '', profile.companyName || '', profile.companyBin || '',
+        profile.companyIban || '', profile.companyContact || '', now, user.id
+      );
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+
+    const sessionToken = crypto.randomBytes(24).toString('base64url');
+    const sessExp = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    this.db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(sha256(sessionToken), user.id, now, sessExp);
+    return { user: mapUserRow(user), sessionToken };
+  }
+
+  async getSessionUser(token) {
+    if (!token) return null;
+    const row = this.db.prepare(`
+      SELECT u.*, s.expires_at AS sess_exp FROM sessions s
+      JOIN users u ON u.id = s.user_id
+      WHERE s.token_hash = ?
+    `).get(sha256(token));
+    if (!row) return null;
+    if (new Date(row.sess_exp).getTime() < Date.now()) {
+      this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
+      return null;
+    }
+    return mapUserRow(row);
+  }
+
+  async updateUserProfile(userId, patch = {}) {
+    const existing = this.db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if (!existing) return null;
+    const accType = patch.accountType === 'company' ? 'company' : (patch.accountType === 'individual' ? 'individual' : existing.account_type);
+    const now = nowIso();
+    this.db.prepare(`
+      UPDATE users SET account_type=?, name=?, company_name=?, company_bin=?, company_iban=?, company_contact=?, updated_at=? WHERE id=?
+    `).run(
+      accType,
+      patch.name !== undefined ? String(patch.name) : (existing.name || ''),
+      patch.companyName !== undefined ? String(patch.companyName) : (existing.company_name || ''),
+      patch.companyBin !== undefined ? String(patch.companyBin) : (existing.company_bin || ''),
+      patch.companyIban !== undefined ? String(patch.companyIban) : (existing.company_iban || ''),
+      patch.companyContact !== undefined ? String(patch.companyContact) : (existing.company_contact || ''),
+      now, userId
+    );
+    return mapUserRow(this.db.prepare('SELECT * FROM users WHERE id = ?').get(userId));
+  }
+
+  async deleteSession(token) {
+    if (!token) return;
+    this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
+  }
+
 }
 
 class PostgresStore {
@@ -508,6 +662,100 @@ class PostgresStore {
       awaitingVat16: calcVat16(sum(awaiting.filter(o => o.sellerId === 'too'))),
     };
   }
+
+  async createOtp(phone, code) {
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    await this.pool.query(
+      `INSERT INTO otp_codes (phone, code_hash, expires_at, attempts)
+       VALUES ($1,$2,$3,0)
+       ON CONFLICT (phone) DO UPDATE SET code_hash=EXCLUDED.code_hash, expires_at=EXCLUDED.expires_at, attempts=0`,
+      [phone, sha256(code), expiresAt]
+    );
+    return { expiresAt };
+  }
+
+  async verifyOtpAndLogin(phone, code, profile = {}) {
+    const { rows } = await this.pool.query('SELECT * FROM otp_codes WHERE phone=$1', [phone]);
+    const row = rows[0];
+    if (!row) throw Object.assign(new Error('Алдымен SMS-код сұратыңыз'), { status: 400 });
+    if (new Date(row.expires_at).getTime() < Date.now()) throw Object.assign(new Error('Кодтың уақыты біткен'), { status: 400 });
+    if (row.attempts >= 5) throw Object.assign(new Error('Тым көп қате әрекет'), { status: 429 });
+    if (row.code_hash !== sha256(code)) {
+      await this.pool.query('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone=$1', [phone]);
+      throw Object.assign(new Error('Қате SMS-код'), { status: 401 });
+    }
+    await this.pool.query('DELETE FROM otp_codes WHERE phone=$1', [phone]);
+    const accType = profile.accountType === 'company' ? 'company' : 'individual';
+    let ures = await this.pool.query('SELECT * FROM users WHERE phone=$1', [phone]);
+    let user = ures.rows[0];
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(8).toString('hex');
+      const ins = await this.pool.query(
+        `INSERT INTO users (id, phone, account_type, name, company_name, company_bin, company_iban, company_contact)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [uid, phone, accType, profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '']
+      );
+      user = ins.rows[0];
+    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin) {
+      const upd = await this.pool.query(
+        `UPDATE users SET
+           account_type=$1,
+           name=COALESCE(NULLIF($2,''), name),
+           company_name=COALESCE(NULLIF($3,''), company_name),
+           company_bin=COALESCE(NULLIF($4,''), company_bin),
+           company_iban=COALESCE(NULLIF($5,''), company_iban),
+           company_contact=COALESCE(NULLIF($6,''), company_contact),
+           updated_at=NOW()
+         WHERE id=$7 RETURNING *`,
+        [profile.accountType ? accType : user.account_type, profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '', user.id]
+      );
+      user = upd.rows[0];
+    }
+    const sessionToken = crypto.randomBytes(24).toString('base64url');
+    const sessExp = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), user.id, sessExp]);
+    return { user: mapUserRow(user), sessionToken };
+  }
+
+  async getSessionUser(token) {
+    if (!token) return null;
+    const { rows } = await this.pool.query(
+      'SELECT u.*, s.expires_at AS sess_exp FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1',
+      [sha256(token)]
+    );
+    const row = rows[0];
+    if (!row) return null;
+    if (new Date(row.sess_exp).getTime() < Date.now()) {
+      await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [sha256(token)]);
+      return null;
+    }
+    return mapUserRow(row);
+  }
+
+  async updateUserProfile(userId, patch = {}) {
+    const cur = (await this.pool.query('SELECT * FROM users WHERE id=$1', [userId])).rows[0];
+    if (!cur) return null;
+    const accType = patch.accountType === 'company' ? 'company' : (patch.accountType === 'individual' ? 'individual' : cur.account_type);
+    const { rows } = await this.pool.query(
+      `UPDATE users SET account_type=$1, name=$2, company_name=$3, company_bin=$4, company_iban=$5, company_contact=$6, updated_at=NOW() WHERE id=$7 RETURNING *`,
+      [
+        accType,
+        patch.name !== undefined ? String(patch.name) : (cur.name || ''),
+        patch.companyName !== undefined ? String(patch.companyName) : (cur.company_name || ''),
+        patch.companyBin !== undefined ? String(patch.companyBin) : (cur.company_bin || ''),
+        patch.companyIban !== undefined ? String(patch.companyIban) : (cur.company_iban || ''),
+        patch.companyContact !== undefined ? String(patch.companyContact) : (cur.company_contact || ''),
+        userId
+      ]
+    );
+    return mapUserRow(rows[0]);
+  }
+
+  async deleteSession(token) {
+    if (!token) return;
+    await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [sha256(token)]);
+  }
+
 }
 
 export async function createStore({ databaseUrl, sqlitePath }) {

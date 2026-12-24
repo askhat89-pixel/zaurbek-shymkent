@@ -114,4 +114,31 @@ r = await req('PATCH', '/api/products/1C-9001/photo', {
 assert.equal(r.status, 200);
 console.log('   OK: 1C photo attach verified');
 
-console.log('\nALL 10 E2E CHECKS PASSED!');
+console.log('11) Phone OTP Auth (Company account + switch to Individual)...');
+r = await req('POST', '/api/auth/request-otp', { body: { phone: '8 (701) 555-99-88' } });
+assert.equal(r.status, 200);
+assert.equal(r.json.phone, '+77015559988');
+assert.equal(r.json.demoCode, '1234');
+r = await req('POST', '/api/auth/verify-otp', {
+  body: {
+    phone: '+77015559988', code: '1234', accountType: 'company',
+    companyName: 'ТОО «Шымкент Электро»', companyBin: '210940011223', companyIban: 'KZ11 601A 0000 1234 5678'
+  }
+});
+assert.equal(r.status, 200);
+assert.equal(r.json.user.accountType, 'company');
+assert.equal(r.json.user.companyBin, '210940011223');
+const authTok = r.json.sessionToken;
+r = await req('PATCH', '/api/auth/profile', {
+  headers: { Authorization: `Bearer ${authTok}` },
+  body: { accountType: 'individual', name: 'Асхат Н.' }
+});
+assert.equal(r.status, 200);
+assert.equal(r.json.user.accountType, 'individual');
+r = await req('POST', '/api/auth/logout', { headers: { Authorization: `Bearer ${authTok}` } });
+assert.equal(r.status, 200);
+r = await req('GET', '/api/auth/me', { headers: { Authorization: `Bearer ${authTok}` } });
+assert.equal(r.status, 401);
+console.log('   OK: Phone OTP, Company/Individual switch & logout verified');
+
+console.log('\nALL 11 E2E CHECKS PASSED!');
