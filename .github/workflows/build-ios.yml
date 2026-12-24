@@ -1,4 +1,4 @@
-name: Build iOS Check (Xcode)
+name: Build iOS (Unsigned IPA)
 
 on:
   workflow_dispatch:
@@ -13,16 +13,58 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build Buyer iOS (unsigned check)
+      - name: Build Buyer iOS (unsigned IPA)
         working-directory: mobile/buyer
         run: |
           npm install
           npx cap sync ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+          cd ios/App && pod install
+          cd ../..
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -r build/ios/Build/Products/Release-iphoneos/App.app build/ipa/Payload/
+          cd build/ipa && zip -qr ../../zaurbek-buyer-unsigned.ipa Payload
 
-      - name: Build Seller iOS (unsigned check)
+      - name: Upload Buyer iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: zaurbek-buyer-ios-unsigned
+          path: mobile/buyer/zaurbek-buyer-unsigned.ipa
+
+      - name: Build Seller PRO iOS (unsigned IPA)
         working-directory: mobile/seller
         run: |
           npm install
           npx cap sync ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+          cd ios/App && pod install
+          cd ../..
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -r build/ios/Build/Products/Release-iphoneos/App.app build/ipa/Payload/
+          cd build/ipa && zip -qr ../../zaurbek-seller-unsigned.ipa Payload
+
+      - name: Upload Seller PRO iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: zaurbek-seller-ios-unsigned
+          path: mobile/seller/zaurbek-seller-unsigned.ipa

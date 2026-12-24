@@ -2,8 +2,15 @@
 <html lang="kk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Заурбек Бизнес — Сатушы қосымшасы (ИП / ТОО)</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Заурбек PRO" />
+  <meta name="theme-color" content="#0F766E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/seller-180.png" />
+  <link rel="manifest" href="manifest-seller.json" />
   <style id="tw-standalone">
 
     :root {
@@ -70,6 +77,7 @@
     .anim-slide-up { animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-fade-in { animation: fadeIn 0.2s ease-out forwards; }
     .safe-pb { padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)); }
+    @media (max-width: 1023px) { #appShell { padding-top: env(safe-area-inset-top, 0px); } }
     @media print {
       body * { visibility: hidden !important; }
       #sellerInvoicePrint, #sellerInvoicePrint * { visibility: visible !important; }

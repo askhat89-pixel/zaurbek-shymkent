@@ -70,6 +70,7 @@
     .anim-slide-up { animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-fade-in { animation: fadeIn 0.2s ease-out forwards; }
     .safe-pb { padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)); }
+    @media (max-width: 1023px) { #appShell { padding-top: env(safe-area-inset-top, 0px); } }
     @media print {
       body * { visibility: hidden !important; }
       #sellerInvoicePrint, #sellerInvoicePrint * { visibility: visible !important; }

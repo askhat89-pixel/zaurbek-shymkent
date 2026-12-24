@@ -1,0 +1,22 @@
+{
+  "name": "Заурбек — Электротовар және құрылыс материалдары",
+  "short_name": "Заурбек",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#E53935",
+  "lang": "kk",
+  "icons": [
+    {
+      "src": "icons/buyer-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/buyer-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
