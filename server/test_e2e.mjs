@@ -141,4 +141,76 @@ r = await req('GET', '/api/auth/me', { headers: { Authorization: `Bearer ${authT
 assert.equal(r.status, 401);
 console.log('   OK: Phone OTP, Company/Individual switch & logout verified');
 
-console.log('\nALL 11 E2E CHECKS PASSED!');
+console.log('12) Seller PRO strict auth, manager allowlist, revocation & RBAC...');
+const adminPhone = process.env.SELLER_ADMIN_PHONE || '+77024233940';
+const adminPass = process.env.SELLER_ADMIN_PASSWORD || 'admin-test-pass';
+r = await req('POST', '/api/seller/login', { body: { phone: '+77001112233', password: 'wrong' } });
+assert.equal(r.status, 401);
+r = await req('POST', '/api/seller/login', { body: { phone: adminPhone, password: 'wrong' } });
+assert.equal(r.status, 401);
+r = await req('POST', '/api/seller/login', { body: { phone: adminPhone, password: adminPass } });
+assert.equal(r.status, 200);
+assert.equal(r.json.sellerUser.role, 'admin');
+const adminTok = r.json.sellerToken;
+
+r = await req('GET', '/api/seller/me', { headers: { Authorization: `Bearer ${adminTok}` } });
+assert.equal(r.status, 200);
+assert.equal(r.json.sellerUser.phone, adminPhone);
+
+r = await req('GET', '/api/orders', { headers: { Authorization: `Bearer ${adminTok}` } });
+assert.equal(r.status, 200);
+
+// Admin adds a manager
+r = await req('POST', '/api/seller/users', {
+  headers: { Authorization: `Bearer ${adminTok}` },
+  body: { phone: '+77059998877', name: 'Менеджер Арман', role: 'manager', password: 'mgr-pass-123' },
+});
+assert.equal(r.status, 201);
+r = await req('POST', '/api/seller/login', { body: { phone: '8 (705) 999-88-77', password: 'mgr-pass-123' } });
+assert.equal(r.status, 200);
+const mgrTok = r.json.sellerToken;
+
+// Manager CAN view orders, CANNOT manage employee allowlist (403)
+r = await req('GET', '/api/orders', { headers: { Authorization: `Bearer ${mgrTok}` } });
+assert.equal(r.status, 200);
+r = await req('GET', '/api/seller/users', { headers: { Authorization: `Bearer ${mgrTok}` } });
+assert.equal(r.status, 403);
+
+// Admin removes manager -> manager session immediately invalid (401)
+r = await req('DELETE', `/api/seller/users/${encodeURIComponent('+77059998877')}`, {
+  headers: { Authorization: `Bearer ${adminTok}` },
+});
+assert.equal(r.status, 200);
+r = await req('GET', '/api/orders', { headers: { Authorization: `Bearer ${mgrTok}` } });
+assert.equal(r.status, 401);
+
+// Admin cannot delete last active admin (409)
+r = await req('DELETE', `/api/seller/users/${encodeURIComponent(adminPhone)}`, {
+  headers: { Authorization: `Bearer ${adminTok}` },
+});
+assert.equal(r.status, 409);
+
+// Admin logout revokes session
+r = await req('POST', '/api/seller/logout', { headers: { Authorization: `Bearer ${adminTok}` } });
+assert.equal(r.status, 200);
+r = await req('GET', '/api/seller/me', { headers: { Authorization: `Bearer ${adminTok}` } });
+assert.equal(r.status, 401);
+console.log('   OK: Seller auth, RBAC, allowlist revocation & logout verified');
+
+console.log('13) Buyer×Seller routing rule (individual forced to ИП БАТЫРХАН)...');
+r = await req('POST', '/api/orders', {
+  body: {
+    buyerType: 'individual',
+    sellerId: 'too', // spoof attempt — must be forced to 'ip'!
+    payMethod: 'card',
+    phone: '+7 (702) 111-00-22',
+    items: [{ title: 'Розетка Valena', qty: 1, price: 3000 }],
+    subtotal: 3000,
+  },
+});
+assert.equal(r.status, 201);
+assert.equal(r.json.order.sellerId, 'ip');
+assert.equal(r.json.order.vat16, 0);
+console.log('   OK: Individual routed strictly to ИП БАТЫРХАН (ҚҚС-сыз)');
+
+console.log('\nALL 13 E2E CHECKS PASSED!');

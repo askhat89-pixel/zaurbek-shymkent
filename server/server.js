@@ -26,10 +26,37 @@ loadDotEnv();
 
 const PORT = Number(process.env.PORT || 8787);
 const SELLER_API_KEY = process.env.SELLER_API_KEY || '';
+const SELLER_ADMIN_PHONE = process.env.SELLER_ADMIN_PHONE || '';
+const SELLER_ADMIN_PASSWORD = process.env.SELLER_ADMIN_PASSWORD || '';
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TELEGRAM_ADMIN_CHAT_ID = process.env.TELEGRAM_ADMIN_CHAT_ID || '';
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || '';
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
+
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('8')) d = '7' + d.slice(1);
+  if (d.length === 10 && d.startsWith('7')) d = '7' + d;
+  if (d.length !== 11 || !d.startsWith('7')) return '';
+  return '+' + d;
+}
+
+const sellerLoginAttempts = new Map(); // key -> { count, lockUntil }
+function checkSellerRateLimit(key) {
+  const rec = sellerLoginAttempts.get(key);
+  if (!rec) return 0;
+  if (rec.lockUntil && rec.lockUntil > Date.now()) return Math.ceil((rec.lockUntil - Date.now()) / 1000);
+  if (rec.lockUntil && rec.lockUntil <= Date.now()) { sellerLoginAttempts.delete(key); return 0; }
+  return 0;
+}
+function recordSellerLoginFail(key) {
+  const rec = sellerLoginAttempts.get(key) || { count: 0, lockUntil: 0 };
+  rec.count += 1;
+  if (rec.count >= 5) { rec.lockUntil = Date.now() + 60 * 1000; rec.count = 0; }
+  sellerLoginAttempts.set(key, rec);
+  return rec.lockUntil > Date.now() ? Math.ceil((rec.lockUntil - Date.now()) / 1000) : 0;
+}
+function clearSellerLoginFail(key) { sellerLoginAttempts.delete(key); }
 
 const ENTITIES = {
   ip: {
@@ -112,17 +139,40 @@ async function readJson(req, limitBytes = 6 * 1024 * 1024) {
   });
 }
 
-function requireSeller(req, res) {
-  if (!SELLER_API_KEY) {
-    sendJson(res, 503, { error: 'SELLER_API_KEY серверде бапталмаған (.env тексеріңіз)' });
-    return false;
+function getBearerFromReq(req) {
+  const h = req.headers.authorization || '';
+  return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+}
+
+async function getSellerAuth(req) {
+  const suppliedKey = req.headers['x-seller-key'] || '';
+  if (SELLER_API_KEY && suppliedKey && safeEqual(suppliedKey, SELLER_API_KEY)) {
+    return { mode: 'apiKey', user: { id: 'owner_api_key', phone: normalizePhone(SELLER_ADMIN_PHONE) || 'API-KEY', name: 'Владелец (API Key)', role: 'admin', active: true } };
   }
-  const supplied = req.headers['x-seller-key'] || '';
-  if (!safeEqual(supplied, SELLER_API_KEY)) {
-    sendJson(res, 401, { error: 'Рұқсат жоқ: қате SELLER_API_KEY' });
-    return false;
+  const token = getBearerFromReq(req);
+  if (token) {
+    const sellerUser = await store.getSellerSessionUser(token);
+    if (sellerUser) return { mode: 'session', token, user: sellerUser };
   }
-  return true;
+  return null;
+}
+
+async function requireSeller(req, res, { adminOnly = false } = {}) {
+  const auth = await getSellerAuth(req);
+  if (!auth) {
+    const hasConfigured = Boolean(SELLER_API_KEY) || (await store.countSellerUsers()) > 0;
+    if (!hasConfigured) {
+      sendJson(res, 503, { error: 'Сатушы авторизациясы серверде бапталмаған (SELLER_ADMIN_PHONE/PASSWORD немесе SELLER_API_KEY орнатыңыз)' });
+      return null;
+    }
+    sendJson(res, 401, { error: 'Рұқсат жоқ: сатушы аккаунтымен кіріңіз' });
+    return null;
+  }
+  if (adminOnly && auth.user.role !== 'admin') {
+    sendJson(res, 403, { error: 'Бұл әрекет тек әкімшіге (Admin) рұқсат етілген' });
+    return null;
+  }
+  return auth;
 }
 
 function fmtMoney(n) {
@@ -176,6 +226,10 @@ const store = await createStore({
   databaseUrl: process.env.DATABASE_URL || '',
   sqlitePath: process.env.SQLITE_PATH || path.join(__dirname, 'data', 'zaurbek.sqlite'),
 });
+if (SELLER_ADMIN_PHONE && SELLER_ADMIN_PASSWORD) {
+  const np = normalizePhone(SELLER_ADMIN_PHONE);
+  if (np) await store.ensureSellerAdmin(np, SELLER_ADMIN_PASSWORD, 'Бас әкімші');
+}
 const tg = createTelegramNotifier({
   botToken: TELEGRAM_BOT_TOKEN,
   adminChatId: TELEGRAM_ADMIN_CHAT_ID,
@@ -195,12 +249,14 @@ const server = http.createServer(async (req, res) => {
   try {
     // 1. Health & public store requisites
     if (req.method === 'GET' && pathname === '/api/health') {
+      const sellerUserCount = await store.countSellerUsers();
       return sendJson(res, 200, {
         ok: true,
         service: 'zaurbek-backend',
         dbMode: store.mode,
         telegramConfigured: tg.configured,
-        sellerAuthConfigured: Boolean(SELLER_API_KEY),
+        sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
+        sellerUserCount,
         time: new Date().toISOString(),
       });
     }
@@ -281,6 +337,116 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    // 1c. Seller PRO Strict Authentication & Employee Allowlist
+    if (req.method === 'POST' && pathname === '/api/seller/login') {
+      const body = await readJson(req);
+      const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local').split(',')[0].trim();
+
+      // Optional API-key login for owner
+      if (body.apiKey) {
+        const rlKey = `key|${clientIp}`;
+        const locked = checkSellerRateLimit(rlKey);
+        if (locked > 0) return sendJson(res, 429, { error: `Тым көп қате әрекет. ${locked} секунд күтіңіз`, retryAfter: locked });
+        if (SELLER_API_KEY && safeEqual(body.apiKey, SELLER_API_KEY)) {
+          clearSellerLoginFail(rlKey);
+          return sendJson(res, 200, {
+            ok: true,
+            mode: 'apiKey',
+            sellerUser: { id: 'owner_api_key', phone: normalizePhone(SELLER_ADMIN_PHONE) || 'API-KEY', name: 'Бас әкімші (API Key)', role: 'admin', active: true },
+          });
+        }
+        const lockSec = recordSellerLoginFail(rlKey);
+        return sendJson(res, lockSec > 0 ? 429 : 401, { error: lockSec > 0 ? `Тым көп қате әрекет. ${lockSec} сек күтіңіз` : 'Қате SELLER_API_KEY', retryAfter: lockSec || 0 });
+      }
+
+      const phone = normPhone(body.phone);
+      const password = String(body.password || '');
+      if (!phone || !password) {
+        return sendJson(res, 400, { error: 'Телефон нөмірі мен құпиясөз (PIN) енгізіңіз' });
+      }
+      const rlKey = `${clientIp}|${phone}`;
+      const locked = checkSellerRateLimit(rlKey);
+      if (locked > 0) {
+        return sendJson(res, 429, { error: `Тым көп қате әрекет. ${locked} секундтан соң қайталап көріңіз`, retryAfter: locked });
+      }
+      const loginRes = await store.verifySellerLogin(phone, password);
+      if (!loginRes) {
+        const lockSec = recordSellerLoginFail(rlKey);
+        return sendJson(res, lockSec > 0 ? 429 : 401, {
+          error: lockSec > 0
+            ? `Қате әрекет көп! ${lockSec} секундқа бұғатталды`
+            : 'Қате телефон нөмірі, құпиясөз немесе бұл нөмірге доступ жоқ',
+          retryAfter: lockSec || 0,
+        });
+      }
+      clearSellerLoginFail(rlKey);
+      return sendJson(res, 200, {
+        ok: true,
+        mode: 'session',
+        sellerUser: loginRes.sellerUser,
+        sellerToken: loginRes.sellerToken,
+        expiresAt: loginRes.expiresAt,
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/seller/me') {
+      const auth = await requireSeller(req, res);
+      if (!auth) return;
+      return sendJson(res, 200, { ok: true, mode: auth.mode, sellerUser: auth.user });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/seller/logout') {
+      const tok = getBearerFromReq(req);
+      if (tok) await store.deleteSellerSession(tok);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/seller/change-password') {
+      const auth = await requireSeller(req, res);
+      if (!auth) return;
+      if (auth.mode !== 'session') {
+        return sendJson(res, 400, { error: 'API Key құпиясөзі сервердің .env баптауында өзгертіледі' });
+      }
+      const body = await readJson(req);
+      const updated = await store.changeSellerPassword(auth.user.id, String(body.currentPassword || ''), String(body.newPassword || ''));
+      return sendJson(res, 200, { ok: true, sellerUser: updated });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/seller/users') {
+      const auth = await requireSeller(req, res, { adminOnly: true });
+      if (!auth) return;
+      const users = await store.listSellerUsers();
+      return sendJson(res, 200, { users });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/seller/users') {
+      const auth = await requireSeller(req, res, { adminOnly: true });
+      if (!auth) return;
+      const body = await readJson(req);
+      const phone = normPhone(body.phone);
+      if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында жазыңыз' });
+      const user = await store.upsertSellerUser({
+        phone,
+        name: String(body.name || '').trim().slice(0, 100),
+        role: body.role === 'admin' ? 'admin' : 'manager',
+        password: body.password ? String(body.password) : '',
+        active: body.active !== false,
+      });
+      return sendJson(res, 201, { ok: true, user });
+    }
+
+    const sellerUserDelMatch = pathname.match(/^\/api\/seller\/users\/([^/]+)$/);
+    if (req.method === 'DELETE' && sellerUserDelMatch) {
+      const auth = await requireSeller(req, res, { adminOnly: true });
+      if (!auth) return;
+      const rawPhone = decodeURIComponent(sellerUserDelMatch[1]);
+      const phone = normPhone(rawPhone);
+      if (!phone) return sendJson(res, 400, { error: 'Қате телефон нөмірі' });
+      const removed = await store.removeSellerUser(phone);
+      if (!removed) return sendJson(res, 404, { error: 'Қызметкер табылмады' });
+      return sendJson(res, 200, { ok: true, removed });
+    }
+
     // 2. Products
     if (req.method === 'GET' && pathname === '/api/products') {
       const rows = await store.listProducts({
@@ -292,7 +458,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/products') {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const body = await readJson(req);
       if (!body.id || !(body.titleKk || body.title)) {
         return sendJson(res, 400, { error: 'id және titleKk міндетті' });
@@ -302,7 +468,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/products/bulk') {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const body = await readJson(req, 12 * 1024 * 1024);
       const list = Array.isArray(body.products) ? body.products : [];
       if (!list.length) return sendJson(res, 400, { error: 'products тізімі бос' });
@@ -316,7 +482,7 @@ const server = http.createServer(async (req, res) => {
 
     const photoMatch = pathname.match(/^\/api\/products\/([^/]+)\/photo$/);
     if (req.method === 'PATCH' && photoMatch) {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const body = await readJson(req);
       if (!body.imageUrl) return sendJson(res, 400, { error: 'imageUrl міндетті' });
       const updated = await store.updateProductPhoto(decodeURIComponent(photoMatch[1]), String(body.imageUrl));
@@ -326,13 +492,13 @@ const server = http.createServer(async (req, res) => {
 
     // 3. Finance summary (Seller only)
     if (req.method === 'GET' && pathname === '/api/finance/summary') {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       return sendJson(res, 200, await store.getFinanceSummary());
     }
 
     // 4. Orders list (Seller only)
     if (req.method === 'GET' && pathname === '/api/orders') {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const orders = await store.listOrders({
         sellerId: url.searchParams.get('sellerId') || undefined,
         statusIndex: url.searchParams.get('statusIndex') ?? undefined,
@@ -408,13 +574,13 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 6. Single order invoice HTML (token or seller key)
+    // 6. Single order invoice HTML (token or seller auth)
     const invHtmlMatch = pathname.match(/^\/api\/orders\/([^/]+)\/invoice\.html$/);
     if (req.method === 'GET' && invHtmlMatch) {
       const order = await store.getOrderById(decodeURIComponent(invHtmlMatch[1]));
       if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       const tok = url.searchParams.get('token') || '';
-      const isSeller = SELLER_API_KEY && safeEqual(req.headers['x-seller-key'] || '', SELLER_API_KEY);
+      const isSeller = Boolean(await getSellerAuth(req));
       if (!isSeller && !safeEqual(tok, order.accessToken)) {
         return sendJson(res, 401, { error: 'Рұқсат жоқ' });
       }
@@ -423,15 +589,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 7. Single order read (Buyer with ?token=... OR Seller with x-seller-key)
+    // 7. Single order read (Buyer with ?token=... OR Seller with Bearer/x-seller-key)
     const orderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
     if (req.method === 'GET' && orderMatch) {
       const order = await store.getOrderById(decodeURIComponent(orderMatch[1]));
       if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       const tok = url.searchParams.get('token') || '';
-      const isSeller = SELLER_API_KEY && safeEqual(req.headers['x-seller-key'] || '', SELLER_API_KEY);
+      const isSeller = Boolean(await getSellerAuth(req));
       if (!isSeller && !safeEqual(tok, order.accessToken)) {
-        return sendJson(res, 401, { error: 'Рұқсат жоқ: token немесе x-seller-key қажет' });
+        return sendJson(res, 401, { error: 'Рұқсат жоқ: token немесе сатушы авторизациясы қажет' });
       }
       const events = await store.getOrderEvents(order.id);
       return sendJson(res, 200, { order: stripSecretOrderFields(order), events });
@@ -440,7 +606,7 @@ const server = http.createServer(async (req, res) => {
     // 8. Confirm payment («✓ Ақша түсті») — Seller only
     const confirmMatch = pathname.match(/^\/api\/orders\/([^/]+)\/confirm-payment$/);
     if (req.method === 'POST' && confirmMatch) {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const result = await store.confirmOrderPayment(decodeURIComponent(confirmMatch[1]), 'seller');
       if (!result) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       const telegram = result.alreadyPaid ? { sent: false, reason: 'already_paid' } : await tg.notifyPaymentConfirmed(result.order, 'seller');
@@ -450,7 +616,7 @@ const server = http.createServer(async (req, res) => {
     // 9. Advance status — Seller only (STRICTLY blocks unpaid orders with 409)
     const statusMatch = pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
     if (req.method === 'POST' && statusMatch) {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const body = await readJson(req);
       const updated = await store.setOrderStatus(decodeURIComponent(statusMatch[1]), body.statusIndex, 'seller', body.note || '');
       if (!updated) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
@@ -460,7 +626,7 @@ const server = http.createServer(async (req, res) => {
 
     // 10. Test Telegram notification — Seller only
     if (req.method === 'POST' && pathname === '/api/telegram/test') {
-      if (!requireSeller(req, res)) return;
+      if (!(await requireSeller(req, res))) return;
       const result = await tg.sendTestMessage();
       return sendJson(res, 200, result);
     }

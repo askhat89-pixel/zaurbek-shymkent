@@ -9,6 +9,41 @@ function sha256(str) {
   return crypto.createHash('sha256').update(String(str)).digest('hex');
 }
 
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPassword(password, stored) {
+  if (!stored || typeof stored !== 'string') return false;
+  const parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, hex] = parts;
+  if (!salt || !hex) return false;
+  try {
+    const derived = crypto.scryptSync(String(password), salt, 64);
+    const expected = Buffer.from(hex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+function mapSellerUserRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    phone: r.phone,
+    name: r.name || '',
+    role: r.role === 'admin' ? 'admin' : 'manager',
+    active: Boolean(Number(r.active ?? 1)),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
 function mapUserRow(r) {
   if (!r) return null;
   return {
@@ -181,6 +216,23 @@ class SqliteStore {
         created_at TEXT NOT NULL,
         expires_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS seller_users (
+        id TEXT PRIMARY KEY,
+        phone TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'manager',
+        password_hash TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS seller_sessions (
+        token_hash TEXT PRIMARY KEY,
+        seller_user_id TEXT NOT NULL REFERENCES seller_users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_seller_sessions_user ON seller_sessions(seller_user_id);
     `);
   }
 
@@ -473,6 +525,113 @@ class SqliteStore {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
   }
 
+  async countSellerUsers() {
+    return Number(this.db.prepare('SELECT COUNT(*) AS c FROM seller_users WHERE active = 1').get().c || 0);
+  }
+
+  async ensureSellerAdmin(phone, password, name = 'Бас әкімші') {
+    if (!phone || !password) return null;
+    const existing = this.db.prepare('SELECT * FROM seller_users WHERE phone = ?').get(phone);
+    if (existing) return mapSellerUserRow(existing);
+    const now = nowIso();
+    const id = 'su_' + crypto.randomBytes(6).toString('hex');
+    this.db.prepare(`
+      INSERT INTO seller_users (id, phone, name, role, password_hash, active, created_at, updated_at)
+      VALUES (?, ?, ?, 'admin', ?, 1, ?, ?)
+    `).run(id, phone, name, hashPassword(password), now, now);
+    return mapSellerUserRow(this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(id));
+  }
+
+  async verifySellerLogin(phone, password) {
+    const row = this.db.prepare('SELECT * FROM seller_users WHERE phone = ?').get(phone);
+    if (!row || !Number(row.active)) return null;
+    if (!verifyPassword(password, row.password_hash)) return null;
+    const sellerToken = crypto.randomBytes(28).toString('base64url');
+    const now = nowIso();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    this.db.prepare('INSERT INTO seller_sessions (token_hash, seller_user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(sha256(sellerToken), row.id, now, expiresAt);
+    return { sellerUser: mapSellerUserRow(row), sellerToken, expiresAt };
+  }
+
+  async getSellerSessionUser(token) {
+    if (!token) return null;
+    const row = this.db.prepare(`
+      SELECT u.*, s.expires_at AS sess_exp FROM seller_sessions s
+      JOIN seller_users u ON u.id = s.seller_user_id
+      WHERE s.token_hash = ?
+    `).get(sha256(token));
+    if (!row) return null;
+    if (!Number(row.active) || new Date(row.sess_exp).getTime() < Date.now()) {
+      this.db.prepare('DELETE FROM seller_sessions WHERE token_hash = ?').run(sha256(token));
+      return null;
+    }
+    return mapSellerUserRow(row);
+  }
+
+  async deleteSellerSession(token) {
+    if (!token) return;
+    this.db.prepare('DELETE FROM seller_sessions WHERE token_hash = ?').run(sha256(token));
+  }
+
+  async listSellerUsers() {
+    return this.db.prepare('SELECT * FROM seller_users ORDER BY role ASC, created_at ASC').all().map(mapSellerUserRow);
+  }
+
+  async upsertSellerUser({ phone, name, role, password, active = true }) {
+    const now = nowIso();
+    const normRole = role === 'admin' ? 'admin' : 'manager';
+    const existing = this.db.prepare('SELECT * FROM seller_users WHERE phone = ?').get(phone);
+    if (existing) {
+      const nextHash = password ? hashPassword(password) : existing.password_hash;
+      const nextActive = active ? 1 : 0;
+      this.db.prepare(`
+        UPDATE seller_users SET name=?, role=?, password_hash=?, active=?, updated_at=? WHERE id=?
+      `).run(name || existing.name || '', normRole, nextHash, nextActive, now, existing.id);
+      if (!nextActive) {
+        this.db.prepare('DELETE FROM seller_sessions WHERE seller_user_id = ?').run(existing.id);
+      }
+      return mapSellerUserRow(this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(existing.id));
+    }
+    if (!password || String(password).length < 4) {
+      throw Object.assign(new Error('Жаңа қызметкерге кемі 4 таңбалы PIN/құпиясөз қажет'), { status: 400 });
+    }
+    const id = 'su_' + crypto.randomBytes(6).toString('hex');
+    this.db.prepare(`
+      INSERT INTO seller_users (id, phone, name, role, password_hash, active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, phone, name || '', normRole, hashPassword(password), active ? 1 : 0, now, now);
+    return mapSellerUserRow(this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(id));
+  }
+
+  async removeSellerUser(phone) {
+    const existing = this.db.prepare('SELECT * FROM seller_users WHERE phone = ?').get(phone);
+    if (!existing) return null;
+    if (existing.role === 'admin' && Number(existing.active)) {
+      const admins = Number(this.db.prepare("SELECT COUNT(*) AS c FROM seller_users WHERE role = 'admin' AND active = 1").get().c || 0);
+      if (admins <= 1) {
+        throw Object.assign(new Error('Соңғы белсенді әкімшіні өшіруге болмайды'), { status: 409 });
+      }
+    }
+    this.db.prepare('DELETE FROM seller_sessions WHERE seller_user_id = ?').run(existing.id);
+    this.db.prepare('DELETE FROM seller_users WHERE id = ?').run(existing.id);
+    return mapSellerUserRow(existing);
+  }
+
+  async changeSellerPassword(sellerUserId, currentPassword, newPassword) {
+    const existing = this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(sellerUserId);
+    if (!existing) return null;
+    if (!verifyPassword(currentPassword, existing.password_hash)) {
+      throw Object.assign(new Error('Қазіргі құпиясөз қате'), { status: 401 });
+    }
+    if (!newPassword || String(newPassword).length < 4) {
+      throw Object.assign(new Error('Жаңа құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    this.db.prepare('UPDATE seller_users SET password_hash = ?, updated_at = ? WHERE id = ?')
+      .run(hashPassword(newPassword), nowIso(), sellerUserId);
+    return mapSellerUserRow(this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(sellerUserId));
+  }
+
 }
 
 class PostgresStore {
@@ -754,6 +913,119 @@ class PostgresStore {
   async deleteSession(token) {
     if (!token) return;
     await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [sha256(token)]);
+  }
+
+  async countSellerUsers() {
+    const { rows } = await this.pool.query('SELECT COUNT(*)::int AS c FROM seller_users WHERE active = 1');
+    return Number(rows[0]?.c || 0);
+  }
+
+  async ensureSellerAdmin(phone, password, name = 'Бас әкімші') {
+    if (!phone || !password) return null;
+    const cur = await this.pool.query('SELECT * FROM seller_users WHERE phone=$1', [phone]);
+    if (cur.rows[0]) return mapSellerUserRow(cur.rows[0]);
+    const id = 'su_' + crypto.randomBytes(6).toString('hex');
+    const { rows } = await this.pool.query(
+      `INSERT INTO seller_users (id, phone, name, role, password_hash, active)
+       VALUES ($1,$2,$3,'admin',$4,1) RETURNING *`,
+      [id, phone, name, hashPassword(password)]
+    );
+    return mapSellerUserRow(rows[0]);
+  }
+
+  async verifySellerLogin(phone, password) {
+    const { rows } = await this.pool.query('SELECT * FROM seller_users WHERE phone=$1', [phone]);
+    const row = rows[0];
+    if (!row || !Number(row.active)) return null;
+    if (!verifyPassword(password, row.password_hash)) return null;
+    const sellerToken = crypto.randomBytes(28).toString('base64url');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    await this.pool.query(
+      'INSERT INTO seller_sessions (token_hash, seller_user_id, expires_at) VALUES ($1,$2,$3)',
+      [sha256(sellerToken), row.id, expiresAt]
+    );
+    return { sellerUser: mapSellerUserRow(row), sellerToken, expiresAt };
+  }
+
+  async getSellerSessionUser(token) {
+    if (!token) return null;
+    const { rows } = await this.pool.query(
+      'SELECT u.*, s.expires_at AS sess_exp FROM seller_sessions s JOIN seller_users u ON u.id=s.seller_user_id WHERE s.token_hash=$1',
+      [sha256(token)]
+    );
+    const row = rows[0];
+    if (!row) return null;
+    if (!Number(row.active) || new Date(row.sess_exp).getTime() < Date.now()) {
+      await this.pool.query('DELETE FROM seller_sessions WHERE token_hash=$1', [sha256(token)]);
+      return null;
+    }
+    return mapSellerUserRow(row);
+  }
+
+  async deleteSellerSession(token) {
+    if (!token) return;
+    await this.pool.query('DELETE FROM seller_sessions WHERE token_hash=$1', [sha256(token)]);
+  }
+
+  async listSellerUsers() {
+    const { rows } = await this.pool.query('SELECT * FROM seller_users ORDER BY role ASC, created_at ASC');
+    return rows.map(mapSellerUserRow);
+  }
+
+  async upsertSellerUser({ phone, name, role, password, active = true }) {
+    const normRole = role === 'admin' ? 'admin' : 'manager';
+    const cur = (await this.pool.query('SELECT * FROM seller_users WHERE phone=$1', [phone])).rows[0];
+    if (cur) {
+      const nextHash = password ? hashPassword(password) : cur.password_hash;
+      const nextActive = active ? 1 : 0;
+      const { rows } = await this.pool.query(
+        'UPDATE seller_users SET name=$1, role=$2, password_hash=$3, active=$4, updated_at=NOW() WHERE id=$5 RETURNING *',
+        [name || cur.name || '', normRole, nextHash, nextActive, cur.id]
+      );
+      if (!nextActive) {
+        await this.pool.query('DELETE FROM seller_sessions WHERE seller_user_id=$1', [cur.id]);
+      }
+      return mapSellerUserRow(rows[0]);
+    }
+    if (!password || String(password).length < 4) {
+      throw Object.assign(new Error('Жаңа қызметкерге кемі 4 таңбалы PIN/құпиясөз қажет'), { status: 400 });
+    }
+    const id = 'su_' + crypto.randomBytes(6).toString('hex');
+    const { rows } = await this.pool.query(
+      'INSERT INTO seller_users (id, phone, name, role, password_hash, active) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+      [id, phone, name || '', normRole, hashPassword(password), active ? 1 : 0]
+    );
+    return mapSellerUserRow(rows[0]);
+  }
+
+  async removeSellerUser(phone) {
+    const cur = (await this.pool.query('SELECT * FROM seller_users WHERE phone=$1', [phone])).rows[0];
+    if (!cur) return null;
+    if (cur.role === 'admin' && Number(cur.active)) {
+      const admins = Number((await this.pool.query("SELECT COUNT(*)::int AS c FROM seller_users WHERE role='admin' AND active=1")).rows[0]?.c || 0);
+      if (admins <= 1) {
+        throw Object.assign(new Error('Соңғы белсенді әкімшіні өшіруге болмайды'), { status: 409 });
+      }
+    }
+    await this.pool.query('DELETE FROM seller_sessions WHERE seller_user_id=$1', [cur.id]);
+    await this.pool.query('DELETE FROM seller_users WHERE id=$1', [cur.id]);
+    return mapSellerUserRow(cur);
+  }
+
+  async changeSellerPassword(sellerUserId, currentPassword, newPassword) {
+    const cur = (await this.pool.query('SELECT * FROM seller_users WHERE id=$1', [sellerUserId])).rows[0];
+    if (!cur) return null;
+    if (!verifyPassword(currentPassword, cur.password_hash)) {
+      throw Object.assign(new Error('Қазіргі құпиясөз қате'), { status: 401 });
+    }
+    if (!newPassword || String(newPassword).length < 4) {
+      throw Object.assign(new Error('Жаңа құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    const { rows } = await this.pool.query(
+      'UPDATE seller_users SET password_hash=$1, updated_at=NOW() WHERE id=$2 RETURNING *',
+      [hashPassword(newPassword), sellerUserId]
+    );
+    return mapSellerUserRow(rows[0]);
   }
 
 }

@@ -18,6 +18,10 @@ services:
         value: /var/data/zaurbek.sqlite
       - key: SELLER_API_KEY
         generateValue: true
+      - key: SELLER_ADMIN_PHONE
+        sync: false
+      - key: SELLER_ADMIN_PASSWORD
+        sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_ADMIN_CHAT_ID
