@@ -279,4 +279,44 @@ if (whSecret) {
   console.log('   OK: Webhook secret enforced & order marked paid');
 }
 
-console.log('\nALL 15 E2E CHECKS PASSED!');
+console.log('16) Halyk ePay v2 callback secret_hash verification & unlock...');
+const { computeHalykSecretHash, toHalykInvoiceId } = await import('./payments.js');
+const halykSecret = process.env.HALYK_EPAY_CLIENT_SECRET || '';
+if (halykSecret && process.env.HALYK_EPAY_CLIENT_ID) {
+  r = await req('POST', '/api/orders', {
+    body: {
+      buyerType: 'individual',
+      payMethod: 'card',
+      phone: '+7 (701) 222-33-44',
+      items: [{ title: 'Щит ABB', qty: 1, price: 21000 }],
+      subtotal: 21000,
+    },
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+  const hOrderId = r.json.order.id;
+  const hTok = r.json.accessToken;
+  const invId = toHalykInvoiceId(hOrderId);
+
+  // Invalid secret_hash must return 401
+  r = await req('POST', `/api/payments/halyk/callback?orderId=${encodeURIComponent(hOrderId)}`, {
+    body: { invoiceId: invId, secret_hash: 'bad-hash', code: 'ok', reasonCode: 0 },
+  });
+  assert.equal(r.status, 401);
+
+  // Valid HMAC secret_hash unlocks order -> paid
+  const goodHash = computeHalykSecretHash(hOrderId, invId, halykSecret);
+  r = await req('POST', `/api/payments/halyk/callback?orderId=${encodeURIComponent(hOrderId)}`, {
+    body: { invoiceId: invId, secret_hash: goodHash, code: 'ok', reasonCode: 0 },
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.accepted, true);
+  r = await req('GET', `/api/orders/${hOrderId}?token=${encodeURIComponent(hTok)}`);
+  assert.equal(r.json.order.paymentStatus, 'paid');
+  assert.equal(r.json.order.statusIndex, 1);
+  console.log('   OK: Halyk invalid hash blocked (401) & valid callback unlocked order -> paid');
+} else {
+  console.log('   SKIP: Halyk ePay env not set in test');
+}
+
+console.log('\nALL 16 E2E CHECKS PASSED!');

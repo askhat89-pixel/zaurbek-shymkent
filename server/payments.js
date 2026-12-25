@@ -33,22 +33,62 @@ function escapeXml(str) {
     .replace(/"/g, '&quot;');
 }
 
+export function computeHalykSecretHash(orderId, invoiceId, clientSecret) {
+  return crypto
+    .createHmac('sha256', String(clientSecret || ''))
+    .update(`halyk:${orderId}:${invoiceId}`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+export function toHalykInvoiceId(orderId) {
+  const digits = String(orderId || '').replace(/\D/g, '');
+  if (!digits) {
+    const h = crypto.createHash('sha256').update(String(orderId)).digest('hex');
+    return String(parseInt(h.slice(0, 8), 16)).slice(0, 12).padStart(6, '0');
+  }
+  return digits.padStart(6, '0').slice(-15);
+}
+
 export function createPaymentGateway({
   freedomMerchantId = '',
   freedomSecretKey = '',
   freedomTestMode = '1',
   freedomApiUrl = 'https://api.freedompay.money/init_payment.php',
+  halykClientId = '',
+  halykClientSecret = '',
+  halykTerminalId = '',
+  halykTestMode = '1',
   webhookSecret = '',
   publicBaseUrl = '',
   storeSiteUrl = 'https://zaurbek.kz',
 } = {}) {
   const hasFreedom = Boolean(freedomMerchantId && freedomSecretKey);
+  const hasHalyk = Boolean(halykClientId && halykClientSecret && halykTerminalId);
+  const halykIsTest = halykTestMode === '1';
+  const halykOauthUrl = halykIsTest
+    ? 'https://test-epay-oauth.epayment.kz/oauth2/token'
+    : 'https://epay-oauth.homebank.kz/oauth2/token';
+  const halykApiBase = halykIsTest
+    ? 'https://test-epay-api.epayment.kz'
+    : 'https://epay-api.homebank.kz';
+  const halykScriptUrl = halykIsTest
+    ? 'https://test-epay.epayment.kz/payform/payment-api.js'
+    : 'https://epay.homebank.kz/payform/payment-api.js';
 
   function getPublicStatus() {
+    const providers = [];
+    if (hasFreedom) providers.push('freedompay');
+    if (hasHalyk) providers.push('halyk');
     return {
-      onlineCardEnabled: hasFreedom,
-      provider: hasFreedom ? 'freedompay' : 'demo',
-      testMode: freedomTestMode === '1',
+      onlineCardEnabled: hasFreedom || hasHalyk,
+      providers,
+      provider: hasHalyk ? 'halyk' : (hasFreedom ? 'freedompay' : 'demo'),
+      freedomPayEnabled: hasFreedom,
+      freedomTestMode: freedomTestMode === '1',
+      halykPayEnabled: hasHalyk,
+      halykTestMode: halykIsTest,
+      testMode: hasHalyk ? halykIsTest : (freedomTestMode === '1'),
       webhookConfigured: Boolean(webhookSecret),
       invoiceEnabled: true,
     };
@@ -103,6 +143,117 @@ export function createPaymentGateway({
     };
   }
 
+  async function initHalykPayment(order, opts = {}) {
+    if (!hasHalyk) {
+      throw Object.assign(new Error('Halyk ePay бапталмаған (HALYK_EPAY_CLIENT_ID / CLIENT_SECRET / TERMINAL_ID)'), { status: 503 });
+    }
+    const base = String(publicBaseUrl || '').replace(/\/+$/, '');
+    const site = String(storeSiteUrl || 'https://zaurbek.kz').replace(/\/+$/, '');
+    const invoiceId = toHalykInvoiceId(order.id);
+    const amount = Number(order.total || 0);
+    const secretHash = computeHalykSecretHash(order.id, invoiceId, halykClientSecret);
+    const postLink = base
+      ? `${base}/api/payments/halyk/callback?orderId=${encodeURIComponent(order.id)}`
+      : '';
+    const failurePostLink = postLink;
+
+    const form = new URLSearchParams({
+      grant_type: 'client_credentials',
+      scope: 'payment',
+      client_id: halykClientId,
+      client_secret: halykClientSecret,
+      invoiceID: invoiceId,
+      secret_hash: secretHash,
+      amount: String(amount),
+      currency: 'KZT',
+      terminal: halykTerminalId,
+    });
+    if (postLink) {
+      form.set('postLink', postLink);
+      form.set('failurePostLink', failurePostLink);
+    }
+
+    const tokRes = await fetch(halykOauthUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8' },
+      body: form.toString(),
+      signal: AbortSignal.timeout(12000),
+    });
+    const auth = await tokRes.json().catch(() => ({}));
+    if (!tokRes.ok || !auth.access_token) {
+      throw Object.assign(new Error(`Halyk ePay OAuth қатесі: ${auth.error_description || auth.message || tokRes.status}`), { status: 502 });
+    }
+
+    const description = String(opts.description || `Заурбек (Шымкент) — ${order.id}`).slice(0, 120);
+    const lang = opts.lang === 'ru' ? 'rus' : 'kaz';
+
+    // Optional Halyk QR API mode
+    if (opts.mode === 'qr') {
+      const qrRes = await fetch(`${halykApiBase}/payment/qr/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${auth.access_token}`,
+        },
+        body: JSON.stringify({
+          payerPhone: String(order.phone || '').replace(/\D/g, ''),
+          postLink,
+          failurePostLink,
+          description,
+          data: JSON.stringify({ statement: { name: order.buyer || 'Сатып алушы', invoiceID: invoiceId } }),
+          language: lang === 'rus' ? 'ru' : 'kk',
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const qrJson = await qrRes.json().catch(() => ({}));
+      if (!qrRes.ok || !qrJson.qrcode) {
+        throw Object.assign(new Error(`Halyk QR қатесі: ${qrJson.message || qrRes.status}`), { status: 502 });
+      }
+      return {
+        provider: 'halyk',
+        mode: 'qr',
+        invoiceId,
+        qrCode: qrJson.qrcode,
+        status: qrJson.status || 'NEW',
+        testMode: halykIsTest,
+      };
+    }
+
+    const paymentObject = {
+      invoiceId,
+      invoiceIdAlt: invoiceId,
+      backLink: opts.successUrl || `${site}/?paid=${encodeURIComponent(order.id)}`,
+      failureBackLink: opts.failureUrl || `${site}/?pay_error=${encodeURIComponent(order.id)}`,
+      postLink,
+      failurePostLink,
+      language: lang,
+      description,
+      terminal: halykTerminalId,
+      amount,
+      currency: 'KZT',
+      phone: String(order.phone || '').replace(/\D/g, ''),
+      auth,
+    };
+
+    return {
+      provider: 'halyk',
+      mode: 'payform',
+      invoiceId,
+      scriptUrl: halykScriptUrl,
+      paymentObject,
+      testMode: halykIsTest,
+    };
+  }
+
+  function verifyHalykCallback(orderId, body) {
+    if (!hasHalyk) return false;
+    const suppliedHash = String(body?.secret_hash || '');
+    const invoiceId = String(body?.invoiceId || body?.invoiceID || toHalykInvoiceId(orderId));
+    if (!suppliedHash || !orderId) return false;
+    const expected = computeHalykSecretHash(orderId, invoiceId, halykClientSecret);
+    return safeEqual(suppliedHash, expected);
+  }
+
   function verifyFreedomCallback(scriptName, params) {
     if (!hasFreedom) return false;
     const supplied = String(params?.pg_sig || '').toLowerCase();
@@ -128,8 +279,12 @@ export function createPaymentGateway({
 
   return {
     hasFreedom,
+    hasHalyk,
+    hasOnlinePay: hasFreedom || hasHalyk,
     getPublicStatus,
     initFreedomPayment,
+    initHalykPayment,
+    verifyHalykCallback,
     verifyFreedomCallback,
     buildFreedomXmlResponse,
     verifyWebhookSecret,

@@ -263,6 +263,10 @@ const payments = createPaymentGateway({
   freedomSecretKey: process.env.FREEDOMPAY_SECRET_KEY || '',
   freedomTestMode: process.env.FREEDOMPAY_TEST_MODE ?? '1',
   freedomApiUrl: process.env.FREEDOMPAY_API_URL || 'https://api.freedompay.money/init_payment.php',
+  halykClientId: process.env.HALYK_EPAY_CLIENT_ID || '',
+  halykClientSecret: process.env.HALYK_EPAY_CLIENT_SECRET || '',
+  halykTerminalId: process.env.HALYK_EPAY_TERMINAL_ID || '',
+  halykTestMode: process.env.HALYK_EPAY_TEST_MODE ?? '1',
   webhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
   publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
   storeSiteUrl: process.env.STORE_SITE_URL || 'https://zaurbek.kz',
@@ -582,8 +586,8 @@ const server = http.createServer(async (req, res) => {
         : items.map(it => `${it.title || it.name || 'Тауар'} ×${Number(it.qty || 1)}`).join(', ');
 
       // STRICT: invoice orders ALWAYS start locked as awaiting_payment (-1)
-      // When real Freedom Pay is enabled, card/qr orders also wait for verified gateway callback
-      const needsOnlinePay = payments.hasFreedom && (payMethod === 'card' || payMethod === 'qr');
+      // When Halyk ePay or Freedom Pay is enabled, card/qr orders wait for verified gateway callback
+      const needsOnlinePay = payments.hasOnlinePay && (payMethod === 'card' || payMethod === 'qr');
       const mustAwait = isInvoice || needsOnlinePay;
       const order = await store.createOrder({
         id,
@@ -678,7 +682,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     }
 
-    // 10b. Online Payments (Freedom Pay / PayBox.kz + Generic Webhook)
+    // 10b. Online Payments (Halyk ePay v2 + Freedom Pay / PayBox.kz + Generic Webhook)
     if (req.method === 'POST' && pathname === '/api/payments/init') {
       const body = await readJson(req);
       const orderId = String(body.orderId || '').trim();
@@ -691,12 +695,39 @@ const server = http.createServer(async (req, res) => {
       if (order.paymentStatus === 'paid') {
         return sendJson(res, 200, { ok: true, alreadyPaid: true, orderId: order.id });
       }
-      const initRes = await payments.initFreedomPayment(order, {
+      const reqProvider = String(body.provider || '').toLowerCase();
+      const chosen = reqProvider === 'halyk' || reqProvider === 'freedompay'
+        ? reqProvider
+        : (payments.hasHalyk ? 'halyk' : 'freedompay');
+      const opts = {
         lang: body.lang === 'ru' ? 'ru' : 'kk',
+        mode: body.mode === 'qr' ? 'qr' : 'payform',
         successUrl: body.successUrl || '',
         failureUrl: body.failureUrl || '',
-      });
+      };
+      const initRes = chosen === 'halyk'
+        ? await payments.initHalykPayment(order, opts)
+        : await payments.initFreedomPayment(order, opts);
       return sendJson(res, 200, { ok: true, orderId: order.id, ...initRes });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/payments/halyk/callback') {
+      const body = await readFormOrJson(req);
+      const orderId = String(url.searchParams.get('orderId') || body.orderId || '').trim();
+      if (!payments.verifyHalykCallback(orderId, body)) {
+        return sendJson(res, 401, { ok: false, error: 'Invalid Halyk secret_hash' });
+      }
+      const code = String(body.code || '').toLowerCase();
+      const reasonCode = String(body.reasonCode ?? '');
+      const qrStatus = String(body.status || '').toUpperCase();
+      const isSuccess = code === 'ok' || reasonCode === '0' || qrStatus === 'PAID';
+      if (isSuccess && orderId) {
+        const r = await store.confirmOrderPayment(orderId, 'halyk_epay');
+        if (r && !r.alreadyPaid) {
+          await tg.notifyPaymentConfirmed(r.order, 'halyk_epay');
+        }
+      }
+      return sendJson(res, 200, { ok: true, orderId, accepted: isSuccess });
     }
 
     if ((req.method === 'POST' || req.method === 'GET') && pathname === '/api/payments/freedompay/callback') {

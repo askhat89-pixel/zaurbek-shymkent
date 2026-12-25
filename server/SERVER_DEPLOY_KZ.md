@@ -34,6 +34,12 @@ SMS_DEMO_MODE=0
 MOBIZON_API_KEY=
 MOBIZON_SENDER=
 
+# Онлайн төлем (Halyk ePay v2 / Halyk Pay)
+HALYK_EPAY_CLIENT_ID=
+HALYK_EPAY_CLIENT_SECRET=
+HALYK_EPAY_TERMINAL_ID=
+HALYK_EPAY_TEST_MODE=1
+
 # Онлайн төлем (Freedom Pay / PayBox.kz)
 FREEDOMPAY_MERCHANT_ID=
 FREEDOMPAY_SECRET_KEY=
@@ -75,6 +81,7 @@ curl https://api.zaurbek.kz/api/health
 ```
 
 ## 5. Callback мекенжайлары (Провайдер кабинетіне)
+- **Halyk ePay v2 postLink (`POST`):** `https://api.zaurbek.kz/api/payments/halyk/callback` *(автоматты түрде `?orderId=...` қосылып жіберіледі)*
 - **Freedom Pay Result URL (`POST`):** `https://api.zaurbek.kz/api/payments/freedompay/callback`
 - **Жалпы төлем Webhook (`POST`):** `https://api.zaurbek.kz/api/payments/webhook` (header: `x-payment-webhook-secret`)
 - **Telegram Bot Webhook:**

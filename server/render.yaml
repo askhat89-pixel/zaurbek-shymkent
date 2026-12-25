@@ -38,6 +38,14 @@ services:
         sync: false
       - key: MOBIZON_SENDER
         sync: false
+      - key: HALYK_EPAY_CLIENT_ID
+        sync: false
+      - key: HALYK_EPAY_CLIENT_SECRET
+        sync: false
+      - key: HALYK_EPAY_TERMINAL_ID
+        sync: false
+      - key: HALYK_EPAY_TEST_MODE
+        value: "1"
       - key: FREEDOMPAY_MERCHANT_ID
         sync: false
       - key: FREEDOMPAY_SECRET_KEY
