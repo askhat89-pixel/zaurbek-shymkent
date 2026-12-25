@@ -5,6 +5,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createStore, calcVat16, stripSecretOrderFields } from './db.js';
 import { createTelegramNotifier, escHtml } from './telegram.js';
+import { createSmsSender } from './sms.js';
+import { createPaymentGateway } from './payments.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -108,7 +110,7 @@ function setCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(req.headers.origin));
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-seller-key, x-telegram-bot-api-secret-token');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-seller-key, x-telegram-bot-api-secret-token, x-payment-webhook-secret');
 }
 
 function sendJson(res, status, data) {
@@ -117,7 +119,7 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
-async function readJson(req, limitBytes = 6 * 1024 * 1024) {
+async function readRawBody(req, limitBytes = 6 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
@@ -130,13 +132,27 @@ async function readJson(req, limitBytes = 6 * 1024 * 1024) {
       }
       chunks.push(chunk);
     });
-    req.on('end', () => {
-      if (!chunks.length) return resolve({});
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf-8'))); }
-      catch { reject(Object.assign(new Error('Invalid JSON'), { status: 400 })); }
-    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
     req.on('error', reject);
   });
+}
+
+async function readJson(req, limitBytes = 6 * 1024 * 1024) {
+  const raw = await readRawBody(req, limitBytes);
+  if (!raw) return {};
+  try { return JSON.parse(raw); }
+  catch { throw Object.assign(new Error('Invalid JSON'), { status: 400 }); }
+}
+
+async function readFormOrJson(req) {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  const raw = await readRawBody(req, 1024 * 1024);
+  if (!raw) return {};
+  if (ct.includes('application/x-www-form-urlencoded')) {
+    return Object.fromEntries(new URLSearchParams(raw).entries());
+  }
+  try { return JSON.parse(raw); }
+  catch { return Object.fromEntries(new URLSearchParams(raw).entries()); }
 }
 
 function getBearerFromReq(req) {
@@ -234,6 +250,23 @@ const tg = createTelegramNotifier({
   botToken: TELEGRAM_BOT_TOKEN,
   adminChatId: TELEGRAM_ADMIN_CHAT_ID,
 });
+const sms = createSmsSender({
+  mobizonApiKey: process.env.MOBIZON_API_KEY || '',
+  mobizonSender: process.env.MOBIZON_SENDER || '',
+  mobizonDomain: process.env.MOBIZON_DOMAIN || 'api.mobizon.kz',
+  webhookUrl: process.env.SMS_WEBHOOK_URL || '',
+  webhookToken: process.env.SMS_WEBHOOK_TOKEN || '',
+  demoModeEnv: process.env.SMS_DEMO_MODE || '',
+});
+const payments = createPaymentGateway({
+  freedomMerchantId: process.env.FREEDOMPAY_MERCHANT_ID || '',
+  freedomSecretKey: process.env.FREEDOMPAY_SECRET_KEY || '',
+  freedomTestMode: process.env.FREEDOMPAY_TEST_MODE ?? '1',
+  freedomApiUrl: process.env.FREEDOMPAY_API_URL || 'https://api.freedompay.money/init_payment.php',
+  webhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
+  publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
+  storeSiteUrl: process.env.STORE_SITE_URL || 'https://zaurbek.kz',
+});
 
 const server = http.createServer(async (req, res) => {
   setCors(req, res);
@@ -255,6 +288,9 @@ const server = http.createServer(async (req, res) => {
         service: 'zaurbek-backend',
         dbMode: store.mode,
         telegramConfigured: tg.configured,
+        smsProvider: sms.provider,
+        smsDemoMode: sms.demoMode,
+        payments: payments.getPublicStatus(),
         sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
         sellerUserCount,
         time: new Date().toISOString(),
@@ -262,10 +298,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/settings/public') {
-      return sendJson(res, 200, { entities: ENTITIES, vatRate: 16 });
+      return sendJson(res, 200, {
+        entities: ENTITIES,
+        vatRate: 16,
+        smsProvider: sms.provider,
+        smsDemoMode: sms.demoMode,
+        payments: payments.getPublicStatus(),
+      });
     }
 
-    // 1b. Phone OTP Auth (Individual / Company)
+    // 1b. Phone OTP Auth (Individual / IP / ТОО)
     const getBearer = () => {
       const h = req.headers.authorization || '';
       return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
@@ -282,14 +324,16 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const phone = normPhone(body.phone);
       if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында жазыңыз' });
-      const code = process.env.SMS_DEMO_MODE === '0' ? String(Math.floor(1000 + Math.random() * 9000)) : '1234';
+      const code = sms.demoMode ? '1234' : String(crypto.randomInt(1000, 10000));
       const { expiresAt } = await store.createOtp(phone, code);
+      const delivery = await sms.sendOtp(phone, code);
       return sendJson(res, 200, {
         ok: true,
         phone,
         expiresAt,
-        demoMode: process.env.SMS_DEMO_MODE !== '0',
-        ...(process.env.SMS_DEMO_MODE !== '0' ? { demoCode: code } : {}),
+        provider: delivery.provider,
+        demoMode: sms.demoMode,
+        ...(sms.demoMode ? { demoCode: code } : {}),
       });
     }
 
@@ -538,12 +582,15 @@ const server = http.createServer(async (req, res) => {
         : items.map(it => `${it.title || it.name || 'Тауар'} ×${Number(it.qty || 1)}`).join(', ');
 
       // STRICT: invoice orders ALWAYS start locked as awaiting_payment (-1)
+      // When real Freedom Pay is enabled, card/qr orders also wait for verified gateway callback
+      const needsOnlinePay = payments.hasFreedom && (payMethod === 'card' || payMethod === 'qr');
+      const mustAwait = isInvoice || needsOnlinePay;
       const order = await store.createOrder({
         id,
         accessToken,
         sellerId,
-        statusIndex: isInvoice ? -1 : 0,
-        paymentStatus: isInvoice ? 'awaiting_payment' : (payMethod === 'cod' ? 'awaiting_payment' : 'paid'),
+        statusIndex: mustAwait ? -1 : 0,
+        paymentStatus: (mustAwait || payMethod === 'cod') ? 'awaiting_payment' : 'paid',
         payMethod,
         payLabel: String(body.payLabel || (isInvoice ? (sellerId === 'too' ? `Шот ТОО / ҚҚС 16% (${body.companyBin})` : `Шот ИП / ҚҚС-сыз (${body.companyBin})`) : payMethod)),
         deliveryType: body.deliveryType === 'pickup' ? 'pickup' : 'delivery',
@@ -629,6 +676,68 @@ const server = http.createServer(async (req, res) => {
       if (!(await requireSeller(req, res))) return;
       const result = await tg.sendTestMessage();
       return sendJson(res, 200, result);
+    }
+
+    // 10b. Online Payments (Freedom Pay / PayBox.kz + Generic Webhook)
+    if (req.method === 'POST' && pathname === '/api/payments/init') {
+      const body = await readJson(req);
+      const orderId = String(body.orderId || '').trim();
+      const order = orderId ? await store.getOrderById(orderId) : null;
+      if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      const isSeller = Boolean(await getSellerAuth(req));
+      if (!isSeller && !safeEqual(body.accessToken || '', order.accessToken)) {
+        return sendJson(res, 401, { error: 'Рұқсат жоқ: accessToken қажет' });
+      }
+      if (order.paymentStatus === 'paid') {
+        return sendJson(res, 200, { ok: true, alreadyPaid: true, orderId: order.id });
+      }
+      const initRes = await payments.initFreedomPayment(order, {
+        lang: body.lang === 'ru' ? 'ru' : 'kk',
+        successUrl: body.successUrl || '',
+        failureUrl: body.failureUrl || '',
+      });
+      return sendJson(res, 200, { ok: true, orderId: order.id, ...initRes });
+    }
+
+    if ((req.method === 'POST' || req.method === 'GET') && pathname === '/api/payments/freedompay/callback') {
+      const params = req.method === 'GET'
+        ? Object.fromEntries(url.searchParams.entries())
+        : await readFormOrJson(req);
+      const scriptName = 'callback';
+      const sigOk = payments.verifyFreedomCallback(scriptName, params);
+      if (!sigOk) {
+        res.writeHead(401, { 'Content-Type': 'application/xml; charset=utf-8' });
+        res.end(payments.buildFreedomXmlResponse(scriptName, { status: 'error', description: 'Invalid pg_sig' }));
+        return;
+      }
+      const orderId = String(params.pg_order_id || '').trim();
+      const pgResult = String(params.pg_result || '');
+      if (pgResult === '1' && orderId) {
+        const r = await store.confirmOrderPayment(orderId, 'freedompay');
+        if (r && !r.alreadyPaid) {
+          await tg.notifyPaymentConfirmed(r.order, 'freedompay');
+        }
+      }
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      res.end(payments.buildFreedomXmlResponse(scriptName, { status: 'ok', description: 'Payment processed' }));
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/payments/webhook') {
+      const hdr = req.headers['x-payment-webhook-secret'] || '';
+      if (!payments.verifyWebhookSecret(hdr)) {
+        return sendJson(res, 401, { error: 'Қате немесе орнатылмаған PAYMENT_WEBHOOK_SECRET' });
+      }
+      const body = await readJson(req);
+      const orderId = String(body.orderId || '').trim();
+      if (!orderId) return sendJson(res, 400, { error: 'orderId міндетті' });
+      if (body.status === 'paid' || body.paid === true) {
+        const r = await store.confirmOrderPayment(orderId, String(body.provider || 'payment_webhook'));
+        if (!r) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+        const telegram = r.alreadyPaid ? { sent: false, reason: 'already_paid' } : await tg.notifyPaymentConfirmed(r.order, 'payment_webhook');
+        return sendJson(res, 200, { ok: true, alreadyPaid: r.alreadyPaid, order: stripSecretOrderFields(r.order), telegram });
+      }
+      return sendJson(res, 200, { ok: true, ignored: true });
     }
 
     // 11. Telegram Bot Webhook (handles inline «✓ Ақша түсті» & status buttons!)

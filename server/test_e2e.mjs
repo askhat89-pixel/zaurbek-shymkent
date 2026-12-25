@@ -213,4 +213,70 @@ assert.equal(r.json.order.sellerId, 'ip');
 assert.equal(r.json.order.vat16, 0);
 console.log('   OK: Individual routed strictly to ИП БАТЫРХАН (ҚҚС-сыз)');
 
-console.log('\nALL 13 E2E CHECKS PASSED!');
+console.log('14) Freedom Pay callback signature verification & order auto-unlock...');
+const { computeFreedomSig } = await import('./payments.js');
+const fpSecret = process.env.FREEDOMPAY_SECRET_KEY || 'fp-test-secret';
+// Create an online card order (must start awaiting_payment when Freedom Pay is configured!)
+r = await req('POST', '/api/orders', {
+  body: {
+    buyerType: 'individual',
+    payMethod: 'card',
+    phone: '+7 (702) 111-22-33',
+    items: [{ title: 'Автомат Easy9 16A', qty: 3, price: 2400 }],
+    subtotal: 7200,
+  },
+});
+assert.equal(r.status, 201);
+const fpOrderId = r.json.order.id;
+const fpToken = r.json.accessToken;
+if (process.env.FREEDOMPAY_MERCHANT_ID) {
+  assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+  assert.equal(r.json.order.statusIndex, -1);
+  // Spoofed signature must fail 401
+  const badRes = await fetch(`${BASE}/api/payments/freedompay/callback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ pg_order_id: fpOrderId, pg_result: '1', pg_sig: 'deadbeef' }).toString(),
+  });
+  assert.equal(badRes.status, 401);
+  // Valid signed callback unlocks order to paid!
+  const cbParams = { pg_order_id: fpOrderId, pg_result: '1', pg_payment_id: '991122', pg_salt: 'abc123' };
+  cbParams.pg_sig = computeFreedomSig('callback', cbParams, fpSecret);
+  const okRes = await fetch(`${BASE}/api/payments/freedompay/callback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(cbParams).toString(),
+  });
+  const okXml = await okRes.text();
+  assert.equal(okRes.status, 200);
+  assert.ok(okXml.includes('<pg_status>ok</pg_status>'));
+  r = await req('GET', `/api/orders/${fpOrderId}?token=${encodeURIComponent(fpToken)}`);
+  assert.equal(r.json.order.paymentStatus, 'paid');
+  assert.equal(r.json.order.statusIndex, 1);
+  console.log('   OK: Freedom Pay invalid sig blocked (401) & valid sig unlocked order -> paid');
+} else {
+  console.log('   SKIP: Freedom Pay env not set in test');
+}
+
+console.log('15) Generic payment webhook secret check...');
+const whSecret = process.env.PAYMENT_WEBHOOK_SECRET || '';
+if (whSecret) {
+  r = await req('POST', '/api/payments/webhook', {
+    headers: { 'x-payment-webhook-secret': 'wrong-secret' },
+    body: { orderId: fpOrderId, status: 'paid' },
+  });
+  assert.equal(r.status, 401);
+  r = await req('POST', '/api/orders', {
+    body: { payMethod: 'invoice', buyerType: 'too', companyBin: '200540012345', companyName: 'ТОО Тест', items: [{ title: 'Кабель', qty: 1, price: 15000 }], subtotal: 15000 }
+  });
+  const whOrderId = r.json.order.id;
+  r = await req('POST', '/api/payments/webhook', {
+    headers: { 'x-payment-webhook-secret': whSecret },
+    body: { orderId: whOrderId, status: 'paid', provider: 'kaspi_pay' },
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.order.paymentStatus, 'paid');
+  console.log('   OK: Webhook secret enforced & order marked paid');
+}
+
+console.log('\nALL 15 E2E CHECKS PASSED!');

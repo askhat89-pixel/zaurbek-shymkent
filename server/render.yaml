@@ -30,3 +30,19 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: https://zaurbek.kz,https://www.zaurbek.kz,https://askhat89-pixel.github.io,capacitor://localhost,https://localhost
+      - key: STORE_SITE_URL
+        value: https://zaurbek.kz
+      - key: SMS_DEMO_MODE
+        value: "1"
+      - key: MOBIZON_API_KEY
+        sync: false
+      - key: MOBIZON_SENDER
+        sync: false
+      - key: FREEDOMPAY_MERCHANT_ID
+        sync: false
+      - key: FREEDOMPAY_SECRET_KEY
+        sync: false
+      - key: FREEDOMPAY_TEST_MODE
+        value: "1"
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
