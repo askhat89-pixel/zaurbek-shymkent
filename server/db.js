@@ -396,7 +396,7 @@ class SqliteStore {
 
     const now = nowIso();
     let user = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
-    const accType = profile.accountType === 'company' ? 'company' : 'individual';
+    const accType = ['ip', 'too'].includes(profile.accountType) ? profile.accountType : (profile.accountType === 'company' ? 'too' : 'individual');
     if (!user) {
       const uid = 'u_' + crypto.randomBytes(8).toString('hex');
       this.db.prepare(`
@@ -452,7 +452,7 @@ class SqliteStore {
   async updateUserProfile(userId, patch = {}) {
     const existing = this.db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
     if (!existing) return null;
-    const accType = patch.accountType === 'company' ? 'company' : (patch.accountType === 'individual' ? 'individual' : existing.account_type);
+    const accType = ['individual', 'ip', 'too'].includes(patch.accountType) ? patch.accountType : (patch.accountType === 'company' ? 'too' : existing.account_type);
     const now = nowIso();
     this.db.prepare(`
       UPDATE users SET account_type=?, name=?, company_name=?, company_bin=?, company_iban=?, company_contact=?, updated_at=? WHERE id=?
@@ -685,7 +685,7 @@ class PostgresStore {
       throw Object.assign(new Error('Қате SMS-код'), { status: 401 });
     }
     await this.pool.query('DELETE FROM otp_codes WHERE phone=$1', [phone]);
-    const accType = profile.accountType === 'company' ? 'company' : 'individual';
+    const accType = ['ip', 'too'].includes(profile.accountType) ? profile.accountType : (profile.accountType === 'company' ? 'too' : 'individual');
     let ures = await this.pool.query('SELECT * FROM users WHERE phone=$1', [phone]);
     let user = ures.rows[0];
     if (!user) {
@@ -735,7 +735,7 @@ class PostgresStore {
   async updateUserProfile(userId, patch = {}) {
     const cur = (await this.pool.query('SELECT * FROM users WHERE id=$1', [userId])).rows[0];
     if (!cur) return null;
-    const accType = patch.accountType === 'company' ? 'company' : (patch.accountType === 'individual' ? 'individual' : cur.account_type);
+    const accType = ['individual', 'ip', 'too'].includes(patch.accountType) ? patch.accountType : (patch.accountType === 'company' ? 'too' : cur.account_type);
     const { rows } = await this.pool.query(
       `UPDATE users SET account_type=$1, name=$2, company_name=$3, company_bin=$4, company_iban=$5, company_contact=$6, updated_at=NOW() WHERE id=$7 RETURNING *`,
       [

@@ -126,7 +126,7 @@ r = await req('POST', '/api/auth/verify-otp', {
   }
 });
 assert.equal(r.status, 200);
-assert.equal(r.json.user.accountType, 'company');
+assert.equal(r.json.user.accountType, 'too');
 assert.equal(r.json.user.companyBin, '210940011223');
 const authTok = r.json.sessionToken;
 r = await req('PATCH', '/api/auth/profile', {

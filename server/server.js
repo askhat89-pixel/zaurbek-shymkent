@@ -243,12 +243,13 @@ const server = http.createServer(async (req, res) => {
       if (!phone) return sendJson(res, 400, { error: 'Қате телефон нөмірі' });
       const code = String(body.code || '').replace(/\D/g, '');
       if (code.length !== 4) return sendJson(res, 400, { error: '4 санды SMS-код енгізіңіз' });
-      const isCompany = body.accountType === 'company';
-      if (isCompany && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
-        return sendJson(res, 400, { error: 'Компания БСН/ИИН 12 сан болуы тиіс' });
+      const normAccType = ['ip', 'too'].includes(body.accountType) ? body.accountType : (body.accountType === 'company' ? 'too' : 'individual');
+      const isBusiness = normAccType === 'ip' || normAccType === 'too';
+      if (isBusiness && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
+        return sendJson(res, 400, { error: 'ИП / ТОО БСН/ИИН 12 сан болуы тиіс' });
       }
       const result = await store.verifyOtpAndLogin(phone, code, {
-        accountType: isCompany ? 'company' : 'individual',
+        accountType: normAccType,
         name: String(body.name || '').slice(0, 120),
         companyName: String(body.companyName || '').slice(0, 160),
         companyBin: String(body.companyBin || '').replace(/\D/g, '').slice(0, 12),
@@ -268,7 +269,7 @@ const server = http.createServer(async (req, res) => {
       const user = await store.getSessionUser(getBearer());
       if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
       const body = await readJson(req);
-      if (body.accountType === 'company' && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
+      if (['ip', 'too', 'company'].includes(body.accountType) && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
         return sendJson(res, 400, { error: 'Компания БСН/ИИН 12 сан болуы тиіс' });
       }
       const updated = await store.updateUserProfile(user.id, body);
@@ -344,7 +345,11 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const payMethod = ['card', 'qr', 'installment', 'cod', 'invoice'].includes(body.payMethod) ? body.payMethod : 'card';
       const isInvoice = payMethod === 'invoice';
-      const sellerId = isInvoice ? 'too' : (body.sellerId === 'too' ? 'too' : 'ip');
+      const sessionUser = await store.getSessionUser(getBearer());
+      const rawBuyerType = body.buyerType || (sessionUser ? sessionUser.accountType : (isInvoice ? 'too' : 'individual'));
+      const buyerType = ['ip', 'too', 'company'].includes(rawBuyerType) ? (rawBuyerType === 'company' ? 'too' : rawBuyerType) : 'individual';
+      // Business rule: Individuals buy ONLY from ИП БАТЫРХАН; ИП & ТОО buyers can choose ИП or ТОО!
+      const sellerId = buyerType === 'individual' ? 'ip' : (body.sellerId === 'ip' ? 'ip' : (body.sellerId === 'too' ? 'too' : (isInvoice ? 'too' : 'ip')));
       const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
       if (!items.length) return sendJson(res, 400, { error: 'Себет бос' });
       if (isInvoice && String(body.companyBin || '').replace(/\D/g, '').length < 12) {
@@ -374,7 +379,7 @@ const server = http.createServer(async (req, res) => {
         statusIndex: isInvoice ? -1 : 0,
         paymentStatus: isInvoice ? 'awaiting_payment' : (payMethod === 'cod' ? 'awaiting_payment' : 'paid'),
         payMethod,
-        payLabel: String(body.payLabel || (isInvoice ? `Шот / ЭСФ (${body.companyBin})` : payMethod)),
+        payLabel: String(body.payLabel || (isInvoice ? (sellerId === 'too' ? `Шот ТОО / ҚҚС 16% (${body.companyBin})` : `Шот ИП / ҚҚС-сыз (${body.companyBin})`) : payMethod)),
         deliveryType: body.deliveryType === 'pickup' ? 'pickup' : 'delivery',
         districtId: String(body.districtId || ''),
         address: String(body.address || 'Шымкент'),

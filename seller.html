@@ -4260,7 +4260,7 @@ function zbMakeQrSvg(text, cellSize) {
 }
 
 function zbBuildKzInvoiceHtml(inv) {
-  var isToo = inv.sellerId === 'too' || inv.vat > 0;
+  var isToo = inv.sellerId === 'too' && Number(inv.vat) > 0;
   var sig = zbInvoiceSig(inv.id, inv.sellerBin, inv.buyerBin, inv.total, inv.date);
   var vUrl = zbVerifyUrl(inv);
   var qrSvg = zbMakeQrSvg(vUrl, 3);
@@ -4333,7 +4333,7 @@ function zbBuildKzInvoiceHtml(inv) {
     + '<div style="margin-top:8px;font-size:11px">Всего наименований ' + (inv.items || []).length + ', на сумму <b>' + zbFmtMoney2(inv.total) + ' KZT</b></div>'
     + '<div style="font-size:12px;font-weight:800;border-bottom:2px solid #111;padding-bottom:8px;margin-top:3px">' + zbEsc(zbAmountToWordsRu(inv.total)) + '</div>'
     + '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;gap:20px">'
-    + '<div><b>Директор</b> ____________________ / Пулатов Мадиёр Оринбасарович /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
+    + '<div><b>' + (isToo ? 'Директор' : 'ИП') + '</b> ____________________ / ' + (isToo ? 'Пулатов Мадиёр Оринбасарович' : 'ИП БАТЫРХАН') + ' /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
     + '<div style="font-size:9px;color:#64748b;text-align:right;max-width:250px">Отсканируйте QR-код камерой телефона для проверки подлинности счёта и статуса оплаты.<br><span style="font-family:monospace">verify.html?id=' + zbEsc(inv.id) + '</span></div>'
     + '</div>'
     + '<div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">🖨 PDF / Басып шығару</button></div>'
