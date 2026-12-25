@@ -10,6 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import dns from 'node:dns';
+
+try { dns.setDefaultResultOrder('ipv4first'); } catch {}
 
 const BASE_URL = (process.env.APK_BASE_URL || 'https://zaurbek.kz/download').replace(/\/+$/, '');
 const DATA_DIR = process.env.APK_DATA_DIR || (fs.existsSync('/app/data') ? '/app/data' : './data');
@@ -19,6 +22,28 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID = process.env.TELEGRAM_ADMIN_CHAT_ID || '';
 const DRY_RUN = process.argv.includes('--dry-run');
 const INIT_ONLY = process.argv.includes('--init');
+
+function fmtErr(err) {
+  const c = err?.cause;
+  const extra = c ? ` (cause: ${c.code || ''} ${c.message || c})`.trim() : '';
+  return `${err?.message || err}${extra ? ' ' + extra : ''}`;
+}
+
+async function fetchRetry(url, opts, label, tries = 2) {
+  let lastErr;
+  for (let i = 1; i <= tries; i++) {
+    try {
+      return await fetch(url, opts);
+    } catch (err) {
+      lastErr = err;
+      if (i < tries) {
+        console.warn(`[apk-watcher] Retry ${label} (${i}/${tries}): ${fmtErr(err)}`);
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+  }
+  throw new Error(`${label}: ${fmtErr(lastErr)}`);
+}
 
 function readState() {
   try {
@@ -70,7 +95,7 @@ async function main() {
 
   try {
     const manifestUrl = `${BASE_URL}/version.json?t=${Date.now()}`;
-    const mRes = await fetch(manifestUrl, { signal: AbortSignal.timeout(15000) });
+    const mRes = await fetchRetry(manifestUrl, { signal: AbortSignal.timeout(20000) }, 'manifest');
     if (!mRes.ok) {
       throw new Error(`version.json HTTP ${mRes.status}`);
     }
@@ -102,52 +127,56 @@ async function main() {
         continue;
       }
 
-      const fRes = await fetch(fileUrl, { signal: AbortSignal.timeout(60000) });
-      if (!fRes.ok) {
-        console.error(`[apk-watcher] Fetch failed ${name}: HTTP ${fRes.status}`);
-        continue;
+      try {
+        const fRes = await fetchRetry(fileUrl, { signal: AbortSignal.timeout(60000) }, `download:${name}`);
+        if (!fRes.ok) {
+          console.error(`[apk-watcher] Fetch failed ${name}: HTTP ${fRes.status}`);
+          continue;
+        }
+        const arrBuf = await fRes.arrayBuffer();
+        const buf = Buffer.from(arrBuf);
+        const actualHash = sha256Hex(buf);
+        if (actualHash !== expectedHash) {
+          // CDN may still be updating right after a push; retry next cron tick.
+          console.warn(`[apk-watcher] Hash mismatch for ${name}: got ${actualHash.slice(0, 12)} expected ${expectedHash.slice(0, 12)} (will retry)`);
+          continue;
+        }
+
+        const sizeMb = (buf.length / (1024 * 1024)).toFixed(2);
+        const caption = `${item.caption || name}\n${sizeMb} MB • https://zaurbek.kz/download/`;
+
+        const fd = new FormData();
+        fd.append('chat_id', CHAT_ID);
+        fd.append('caption', caption);
+        fd.append('document', new Blob([buf], { type: 'application/vnd.android.package-archive' }), name);
+
+        const tgRes = await fetchRetry(`https://api.telegram.org/bot${TOKEN}/sendDocument`, {
+          method: 'POST',
+          body: fd,
+          signal: AbortSignal.timeout(90000),
+        }, `telegram:${name}`);
+        const tgJson = await tgRes.json().catch(() => ({}));
+        if (!tgRes.ok || !tgJson.ok) {
+          console.error(`[apk-watcher] Telegram send failed for ${name}:`, tgRes.status, tgJson.description || 'unknown error');
+          continue;
+        }
+
+        state[name] = {
+          sha256: expectedHash,
+          size: buf.length,
+          sentAt: new Date().toISOString(),
+          messageId: tgJson.result?.message_id || null,
+        };
+        writeState(state);
+        sentCount++;
+        console.log(`[apk-watcher] SENT ${name} (${sizeMb} MB) msg_id=${state[name].messageId}`);
+      } catch (fileErr) {
+        console.error(`[apk-watcher] File error (${name}): ${fmtErr(fileErr)}`);
       }
-      const arrBuf = await fRes.arrayBuffer();
-      const buf = Buffer.from(arrBuf);
-      const actualHash = sha256Hex(buf);
-      if (actualHash !== expectedHash) {
-        // CDN may still be updating right after a push; retry next cron tick.
-        console.warn(`[apk-watcher] Hash mismatch for ${name}: got ${actualHash.slice(0, 12)} expected ${expectedHash.slice(0, 12)} (will retry)`);
-        continue;
-      }
-
-      const sizeMb = (buf.length / (1024 * 1024)).toFixed(2);
-      const caption = `${item.caption || name}\n${sizeMb} MB • https://zaurbek.kz/download/`;
-
-      const fd = new FormData();
-      fd.append('chat_id', CHAT_ID);
-      fd.append('caption', caption);
-      fd.append('document', new Blob([buf], { type: 'application/vnd.android.package-archive' }), name);
-
-      const tgRes = await fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, {
-        method: 'POST',
-        body: fd,
-        signal: AbortSignal.timeout(90000),
-      });
-      const tgJson = await tgRes.json().catch(() => ({}));
-      if (!tgRes.ok || !tgJson.ok) {
-        console.error(`[apk-watcher] Telegram send failed for ${name}:`, tgRes.status, tgJson.description || 'unknown error');
-        continue;
-      }
-
-      state[name] = {
-        sha256: expectedHash,
-        size: buf.length,
-        sentAt: new Date().toISOString(),
-        messageId: tgJson.result?.message_id || null,
-      };
-      writeState(state);
-      sentCount++;
-      console.log(`[apk-watcher] SENT ${name} (${sizeMb} MB) msg_id=${state[name].messageId}`);
     }
 
     if (!DRY_RUN && !INIT_ONLY && sentCount === 0) {
-      console.log('[apk-watcher] Up to date.');
+      console.log('[apk-watcher] Up to date (or see errors above).');
     }
   } finally {
     releaseLock();
@@ -155,6 +184,6 @@ async function main() {
 }
 
 main().catch(err => {
-  console.error('[apk-watcher] Error:', err?.message || err);
+  console.error('[apk-watcher] Error:', fmtErr(err));
   process.exit(1);
 });
