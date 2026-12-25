@@ -416,41 +416,8 @@
       font-weight: 700;
     }
 
-    /* === DESKTOP-ONLY WEB ADMIN PANEL (seller.html) === */
-    #desktopOnlyGate {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 18px;
-      background: linear-gradient(155deg, #062825 0%, #0b3b36 48%, #0f172a 100%);
-      color: #0f172a;
-      overflow-y: auto;
-    }
-    .zb-desk-card {
-      width: 100%;
-      max-width: 390px;
-      background: #ffffff;
-      border-radius: 24px;
-      padding: 28px 22px 22px;
-      text-align: center;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
-    }
-    @media (max-width: 1023px) {
-      html, body {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-      }
-      #desktopOnlyGate { display: flex !important; }
-      #sellerAuthGate, #sellerSideAside, #appShell { display: none !important; }
-    }
+    /* === ADAPTIVE ADMIN PANEL (Phone <1024px & Desktop 1024px+) === */
     @media (min-width: 1024px) {
-      #desktopOnlyGate { display: none !important; }
       html, body {
         height: 100%;
         overflow: hidden;
@@ -593,22 +560,6 @@
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
 
-  <!-- Desktop-only gate (shown strictly when viewport width < 1024px) -->
-  <div id="desktopOnlyGate" role="alert">
-    <div class="zb-desk-card">
-      <div style="width:60px;height:60px;border-radius:18px;background:#0F766E;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 10px 24px rgba(15,118,110,0.32)">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-      </div>
-      <h1 style="font-size:19px;font-weight:900;color:#0f172a;margin:0 0 8px">Тек компьютерден ашылады</h1>
-      <p style="font-size:13px;color:#475569;line-height:1.5;margin:0 0 18px">
-        <b>Заурбек Бизнес PRO</b> сатушы панелінің сайттағы нұсқасы тек компьютер немесе ноутбук браузеріне (<b>1024px+</b>) арналған.<br/>
-        <span style="display:block;margin-top:6px;color:#64748b;font-size:12px">Веб-панель продавца доступна только с компьютера или ноутбука.</span>
-      </p>
-      <button type="button" onclick="try{navigator.clipboard.writeText('https://zaurbek.kz/seller.html');this.textContent='✓ Сілтеме көшірілді';}catch(e){}" style="width:100%;padding:12px 14px;border-radius:13px;border:1.5px solid #0F766E;background:#f0fdfa;color:#0F766E;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:10px">📋 zaurbek.kz/seller.html көшіру</button>
-      <a href="./" style="display:block;padding:11px 14px;border-radius:13px;background:#0f172a;color:#fff;font-size:13px;font-weight:800;text-decoration:none">← Интернет-дүкенге өту</a>
-    </div>
-  </div>
-
   <!-- Strict Full-Screen Seller Auth Gate -->
   <div id="sellerAuthGate" role="dialog" aria-modal="true" aria-label="Seller login">
     <div class="zb-auth-card">
@@ -676,7 +627,7 @@
           </div>
           <div class="min-w-0">
             <div class="font-extrabold text-base leading-tight">Заурбек Бизнес</div>
-            <div class="text-xs text-[var(--muted-foreground)]">💻 Админ & Сатушы (ПК)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">🔐 Админ & Сатушы</div>
           </div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
