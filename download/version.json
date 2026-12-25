@@ -1,0 +1,18 @@
+{
+  "updatedAt": "2026-12-25T19:55:34Z",
+  "commit": "ba0fb75",
+  "files": [
+    {
+      "name": "zaurbek-buyer.apk",
+      "sha256": "0a1a905790421e043a6998e7db74866ac7a8418f89b93fa852fc359b3179abc7",
+      "size": 4397141,
+      "caption": "Заурбек — Сатып алушы (Android) • WhatsApp батырмасы түзетілді (ba0fb75)"
+    },
+    {
+      "name": "zaurbek-seller.apk",
+      "sha256": "fab82ac9c2ad8ccd84db3d9b0c0f00429a8847dde417b73529539bc1744bf2b9",
+      "size": 4482095,
+      "caption": "Заурбек — Сатушы PRO (Android)"
+    }
+  ]
+}
