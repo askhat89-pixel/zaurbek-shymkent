@@ -73,7 +73,7 @@ function safeEqual(a, b) {
 function getCorsOrigin(reqOrigin) {
   if (CORS_ORIGINS.includes('*')) return reqOrigin || '*';
   if (reqOrigin && CORS_ORIGINS.includes(reqOrigin)) return reqOrigin;
-  return CORS_ORIGINS[0] || 'https://askhat89-pixel.github.io';
+  return CORS_ORIGINS[0] || 'https://zaurbek.kz,https://www.zaurbek.kz,https://askhat89-pixel.github.io';
 }
 
 function setCors(req, res) {

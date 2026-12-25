@@ -25,4 +25,4 @@ services:
       - key: TELEGRAM_WEBHOOK_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://askhat89-pixel.github.io,capacitor://localhost,https://localhost
+        value: https://zaurbek.kz,https://www.zaurbek.kz,https://askhat89-pixel.github.io,capacitor://localhost,https://localhost

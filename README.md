@@ -4,8 +4,8 @@
 🕘 09:00 – 19:00 • ☎ +7 (702) 423-39-40
 
 ## Онлайн сілтемелер
-- **Сатып алушы қосымшасы:** https://askhat89-pixel.github.io/zaurbek-shymkent/
-- **Сатушы қосымшасы (Заурбек Бизнес PRO):** https://askhat89-pixel.github.io/zaurbek-shymkent/seller.html
+- **Сатып алушы қосымшасы:** https://zaurbek.kz/
+- **Сатушы қосымшасы (Заурбек Бизнес PRO):** https://zaurbek.kz/seller.html
 
 ## Мүмкіндіктері
 - Электротовар + Құрылыс материалдары

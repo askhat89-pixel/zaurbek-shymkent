@@ -87,7 +87,7 @@ public class MainActivity extends BridgeActivity {
                         printWebView = null;
                     }
                 });
-                webView.loadDataWithBaseURL("https://askhat89-pixel.github.io/zaurbek-shymkent/", html, "text/html", "UTF-8", null);
+                webView.loadDataWithBaseURL("https://zaurbek.kz/", html, "text/html", "UTF-8", null);
                 printWebView = webView;
             });
         }
