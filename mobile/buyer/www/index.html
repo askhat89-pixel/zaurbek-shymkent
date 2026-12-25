@@ -248,11 +248,11 @@
           <div class="text-[var(--muted-foreground)]">09:00 – 19:00 • +7 (702) 423-39-40</div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" data-i18n="sideDesc">
-          Сатып алушы қосымшасы. 2 сатушы: ИП «Заурбек» (бөлшек, ҚҚС-сыз) және ТОО «Заурбек Строй» (көтерме, ҚҚС 16% / ЭСФ).
+          Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).
         </p>
         <div class="grid grid-cols-2 gap-1.5 text-xs">
           <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2">
-            <div class="font-extrabold">ИП «Заурбек»</div>
+            <div class="font-extrabold">ИП БАТЫРХАН</div>
             <div class="text-[var(--muted-foreground)]">Бөлшек • ҚҚС-сыз</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2">
@@ -414,9 +414,9 @@ const SELLERS = [
   {
     id: 'ip',
     type: 'ИП',
-    name: 'ИП «Заурбек»',
-    shortName: 'ИП «Заурбек»',
-    bin: '920415301248',
+    name: 'ИП БАТЫРХАН',
+    shortName: 'ИП БАТЫРХАН',
+    bin: '990524400862',
     taxLabelKk: 'ҚҚС-сыз (УСН)',
     taxLabelRu: 'Без НДС (УСН)',
     roleKk: 'Бөлшек сауда • Жылдам төлем',
@@ -426,9 +426,9 @@ const SELLERS = [
   {
     id: 'too',
     type: 'ТОО',
-    name: 'ТОО «Заурбек Строй»',
-    shortName: 'ТОО «Заурбек Строй»',
-    bin: '210840024917',
+    name: 'ТОО «Electicity SHYM»',
+    shortName: 'ТОО «Electicity SHYM»',
+    bin: '231240012624',
     taxLabelKk: 'ҚҚС 16% • ЭСФ',
     taxLabelRu: 'НДС 16% • ЭСФ',
     roleKk: 'Көтерме және заңды тұлғалар',
@@ -445,7 +445,7 @@ const I18N = {
   kk: {
     sideSubtitle: 'Электротовар және құрылыс',
     storeAddrShort: 'Арғынбеков көш., 5/7, 1–2 қабат',
-    sideDesc: 'Сатып алушы қосымшасы. 2 сатушы: ИП «Заурбек» (бөлшек, ҚҚС-сыз) және ТОО «Заурбек Строй» (көтерме, ҚҚС 16% / ЭСФ).',
+    sideDesc: 'Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).',
     sideTestTitle: 'Тест деректері',
     sidePromo: 'Промокод (-10%):',
     sideFreePromo: 'Тегін жеткізу:',
@@ -551,7 +551,7 @@ const I18N = {
     integrationGuide: 'Нақты төлемді қосу (API)',
     open2gis: '2ГИС-тен ашу',
     callStore: 'Қоңырау шалу',
-    sellerOnly: 'ИП «Заурбек» / ТОО «Заурбек Строй»',
+    sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
     wholesaleHint: '10 данадан көтерме баға −5%',
     specs: 'Сипаттамасы',
     installmentCalc: 'Бөліп төлеу калькуляторы',
@@ -567,7 +567,7 @@ const I18N = {
   ru: {
     sideSubtitle: 'Электротовары и стройматериалы',
     storeAddrShort: 'ул. Аргынбекова, 5/7, 1–2 этаж',
-    sideDesc: 'Приложение покупателя. 2 продавца: ИП «Заурбек» (розница, без НДС) и ТОО «Заурбек Строй» (опт, НДС 16% / ЭСФ).',
+    sideDesc: 'Приложение покупателя. 2 продавца: ИП БАТЫРХАН (розница, без НДС) и ТОО «Electicity SHYM» (опт, НДС 16% / ЭСФ).',
     sideTestTitle: 'Тестовые данные',
     sidePromo: 'Промокод (-10%):',
     sideFreePromo: 'Беспл. доставка:',
@@ -673,7 +673,7 @@ const I18N = {
     integrationGuide: 'Подключение оплаты (API)',
     open2gis: 'Открыть в 2ГИС',
     callStore: 'Позвонить',
-    sellerOnly: 'ИП «Заурбек» / ТОО «Заурбек Строй»',
+    sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
     wholesaleHint: 'От 10 шт оптовая скидка −5%',
     specs: 'Характеристики',
     installmentCalc: 'Калькулятор рассрочки',
@@ -2067,7 +2067,7 @@ function renderProductSheet() {
           <div class="text-xs brand-green-text font-semibold">${t('wholesaleHint')}: <b class="tabular-nums">${fmt(optPrice)}</b> / ${state.lang === 'kk' ? 'дана' : 'шт'}</div>
         </div>
 
-        <!-- 2 Sellers: ИП «Заурбек» vs ТОО «Заурбек Строй» -->
+        <!-- 2 Sellers: ИП БАТЫРХАН vs ТОО «Electicity SHYM» -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Сатушыны таңдау (2 заңды тұлға)' : 'Выберите продавца (ИП или ТОО)'}</div>
           ${SELLERS.map(sel => {
@@ -2318,10 +2318,10 @@ function renderCheckoutSheet() {
         ${checkoutDraft.payMethod === 'invoice' ? `
           <div class="bg-[var(--content)] border border-blue-500/40 rounded-2xl p-3 space-y-2.5 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <div class="font-extrabold text-blue-600">ТОО «Заурбек Строй» • ҚҚС 16%</div>
+              <div class="font-extrabold text-blue-600">ТОО «Electicity SHYM» • ҚҚС 16%</div>
               <span class="px-1.5 py-0.5 rounded brand-blue-soft font-bold">Счет / ЭСФ</span>
             </div>
-            <div class="text-[var(--muted-foreground)]">БИН 210840024917 • Halyk Bank • КБе 17 • КНП 710</div>
+            <div class="text-[var(--muted-foreground)]">БИН 231240012624 • АО «БанкЦентрКредит» • КБе 17 • КНП 710</div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания БСН / ИИН (12 сан)' : 'БИН / ИИН компании (12 цифр)'}</label>
               <input oninput="checkoutDraft.companyBin=this.value.replace(/\D/g,'').slice(0,12)" value="${checkoutDraft.companyBin}" maxlength="12" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
@@ -2876,14 +2876,14 @@ function buildBuyerInvObj(o) {
     id: o.id,
     date: o.date,
     sellerId: 'too',
-    sellerName: 'ТОО «Заурбек Строй»',
-    sellerBin: '210840024917',
+    sellerName: 'ТОО «Electicity SHYM»',
+    sellerBin: '231240012624',
     sellerKbe: '17',
     knp: '710',
-    sellerBank: 'АО «Народный Банк Казахстана» (Halyk Bank)',
-    sellerBik: 'HSBKKZKX',
-    sellerIban: 'KZ85 601A 8710 0419 2201',
-    sellerAddress: 'г. Шымкент, Абайский район, мкр. Северо-Запад, ул. Аргынбекова, 5/7',
+    sellerBank: 'АО «БанкЦентрКредит»',
+    sellerBik: 'KCJBKZKX',
+    sellerIban: 'KZ74 8562 2031 3488 6649',
+    sellerAddress: 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74',
     sellerPhone: '+7 (702) 423-39-40',
     buyerName: o.companyName || 'Компания',
     buyerBin: o.companyBin || '',
@@ -2918,7 +2918,7 @@ function openInvoice(orderId) {
   const vUrl = zbVerifyUrl(inv);
   const qrSvg = zbMakeQrSvg(vUrl, 3);
   const linesText = inv.items.map(it => `${it.title} ×${it.qty} = ${fmt(it.price * it.qty)}`).join('\n');
-  const shareTxt = `СЧЕТ НА ОПЛАТУ № ${o.id} (${o.date})\nПоставщик: ТОО «Заурбек Строй» | БИН 210840024917\nБанк: Halyk Bank | БИК HSBKKZKX | КБе 17 | КНП 710\nИИК: KZ85 601A 8710 0419 2201\nПокупатель: ${o.companyName || 'Компания'} | БИН ${o.companyBin || '—'}\n\n${linesText}\nБез НДС: ${fmt(net)}\nНДС 16%: ${fmt(vat)}\nИТОГО К ОПЛАТЕ: ${fmt(o.total)}\nПрописью: ${zbAmountToWordsRu(o.total)}\nПроверка: ${vUrl}`;
+  const shareTxt = `СЧЕТ НА ОПЛАТУ № ${o.id} (${o.date})\nПоставщик: ТОО «Electicity SHYM» | БИН 231240012624\nБанк: АО «БанкЦентрКредит» | БИК KCJBKZKX | КБе 17 | КНП 710\nИИК: KZ74 8562 2031 3488 6649\nПокупатель: ${o.companyName || 'Компания'} | БИН ${o.companyBin || '—'}\n\n${linesText}\nБез НДС: ${fmt(net)}\nНДС 16%: ${fmt(vat)}\nИТОГО К ОПЛАТЕ: ${fmt(o.total)}\nПрописью: ${zbAmountToWordsRu(o.total)}\nПроверка: ${vUrl}`;
 
   showSheet(`
     <div class="p-4 space-y-3 text-xs pb-8">
@@ -2945,11 +2945,11 @@ function openInvoice(orderId) {
         </div>
         <div class="bg-[var(--content)] rounded-xl p-2.5 space-y-1">
           <div class="font-bold text-[var(--muted-foreground)]">Бенефициар / Поставщик:</div>
-          <div class="font-extrabold">ТОО «Заурбек Строй»</div>
-          <div class="font-mono">БИН: 210840024917 • КБе: 17 • КНП: 710</div>
-          <div class="font-mono">ИИК: KZ85 601A 8710 0419 2201</div>
-          <div>АО «Народный Банк Казахстана» • БИК: HSBKKZKX</div>
-          <div class="text-[var(--muted-foreground)]">Шымкент, Арғынбеков көш., 5/7</div>
+          <div class="font-extrabold">ТОО «Electicity SHYM»</div>
+          <div class="font-mono">БИН: 231240012624 • КБе: 17 • КНП: 710</div>
+          <div class="font-mono">ИИК: KZ74 8562 2031 3488 6649</div>
+          <div>АО «БанкЦентрКредит» • БИК: KCJBKZKX</div>
+          <div class="text-[var(--muted-foreground)]">Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, 74</div>
         </div>
         <div class="bg-[var(--content)] rounded-xl p-2.5 space-y-1">
           <div class="font-bold text-[var(--muted-foreground)]">Сатып алушы / Покупатель:</div>
@@ -5592,7 +5592,7 @@ function zbBuildKzInvoiceHtml(inv) {
     + '<div style="margin-top:8px;font-size:11px">Всего наименований ' + (inv.items || []).length + ', на сумму <b>' + zbFmtMoney2(inv.total) + ' KZT</b></div>'
     + '<div style="font-size:12px;font-weight:800;border-bottom:2px solid #111;padding-bottom:8px;margin-top:3px">' + zbEsc(zbAmountToWordsRu(inv.total)) + '</div>'
     + '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;gap:20px">'
-    + '<div><b>Исполнитель</b> ____________________ / Заурбек /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Демо-документ • Проверка QR: ' + sig + ')</div></div>'
+    + '<div><b>Директор</b> ____________________ / Пулатов Мадиёр Оринбасарович /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
     + '<div style="font-size:9px;color:#64748b;text-align:right;max-width:250px">Отсканируйте QR-код камерой телефона для проверки подлинности счёта и статуса оплаты.<br><span style="font-family:monospace">verify.html?id=' + zbEsc(inv.id) + '</span></div>'
     + '</div>'
     + '<div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">🖨 PDF / Басып шығару</button></div>'

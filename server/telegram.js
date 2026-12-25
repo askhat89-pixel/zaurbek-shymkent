@@ -40,7 +40,7 @@ export function createTelegramNotifier({ botToken, adminChatId }) {
 
   async function notifyNewOrder(order) {
     const isInvoice = order.payMethod === 'invoice';
-    const entity = order.sellerId === 'too' ? 'ТОО «Заурбек Строй» (ҚҚС 16% • ЭСФ)' : 'ИП «Заурбек» (УСН)';
+    const entity = order.sellerId === 'too' ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ИП БАТЫРХАН (УСН)';
     const lines = [
       isInvoice ? `🧾 <b>ЖАҢА B2B ШОТ #${escHtml(order.id)}</b>` : `🛒 <b>ЖАҢА ТАПСЫРЫС #${escHtml(order.id)}</b>`,
       `🏢 <b>Сатушы:</b> ${escHtml(entity)}`,

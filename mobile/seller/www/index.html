@@ -197,13 +197,13 @@
           </div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" data-i18n="sideDesc">
-          Сатушылар мен қоймаға арналған бөлек мобильді қосымша. ИП «Заурбек» (ҚҚС-сыз) және ТОО «Заурбек Строй» (ҚҚС 16% / ЭСФ) тапсырыстары бөлек есептеледі.
+          Сатушылар мен қоймаға арналған бөлек мобильді қосымша. ИП БАТЫРХАН (ҚҚС-сыз) және ТОО «Electicity SHYM» (ҚҚС 16% / ЭСФ) тапсырыстары бөлек есептеледі.
         </p>
         <div class="space-y-1.5 text-xs bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-2.5">
-          <div class="flex justify-between gap-2"><span class="font-bold">ИП «Заурбек»</span><span class="text-amber-600 font-semibold">ҚҚС-сыз</span></div>
-          <div class="text-[var(--muted-foreground)] font-mono">ИИН/БИН: 920415301248</div>
-          <div class="pt-1.5 border-t border-[var(--border)] flex justify-between gap-2"><span class="font-bold">ТОО «Заурбек Строй»</span><span class="text-blue-600 font-semibold">ҚҚС 16%</span></div>
-          <div class="text-[var(--muted-foreground)] font-mono">БИН: 210840024917</div>
+          <div class="flex justify-between gap-2"><span class="font-bold">ИП БАТЫРХАН</span><span class="text-amber-600 font-semibold">ҚҚС-сыз</span></div>
+          <div class="text-[var(--muted-foreground)] font-mono">ИИН/БИН: 990524400862</div>
+          <div class="pt-1.5 border-t border-[var(--border)] flex justify-between gap-2"><span class="font-bold">ТОО «Electicity SHYM»</span><span class="text-blue-600 font-semibold">ҚҚС 16%</span></div>
+          <div class="text-[var(--muted-foreground)] font-mono">БИН: 231240012624</div>
         </div>
         <div class="text-xs text-[var(--muted-foreground)]" data-i18n="sideSyncHint">
           Сатып алушы қосымшасымен бір браузерде localStorage арқылы тікелей синхрондалады.
@@ -308,11 +308,11 @@ const ENTITIES = {
   ip: {
     id: 'ip',
     short: 'ИП',
-    name: 'ИП «Заурбек»',
-    bin: '920415301248',
-    iban: 'KZ42 722S 0000 1842 9012',
+    name: 'ИП БАТЫРХАН',
+    bin: '990524400862',
+    iban: 'KZ69 722S 0000 3719 6548',
     bik: 'CASPKZKA',
-    bank: 'Kaspi Bank',
+    bank: 'АО "Kaspi Bank"',
     kbe: '19',
     taxKk: 'ҚҚС-сыз (УСН)',
     taxRu: 'Без НДС (УСН)',
@@ -321,11 +321,11 @@ const ENTITIES = {
   too: {
     id: 'too',
     short: 'ТОО',
-    name: 'ТОО «Заурбек Строй»',
-    bin: '210840024917',
-    iban: 'KZ85 601A 8710 0419 2201',
-    bik: 'HSBKKZKX',
-    bank: 'Halyk Bank',
+    name: 'ТОО «Electicity SHYM»',
+    bin: '231240012624',
+    iban: 'KZ74 8562 2031 3488 6649',
+    bik: 'KCJBKZKX',
+    bank: 'АО «БанкЦентрКредит»',
     kbe: '17',
     taxKk: 'ҚҚС 16% • ЭСФ',
     taxRu: 'НДС 16% • ЭСФ',
@@ -342,7 +342,7 @@ const COURIERS = [
 const I18N = {
   kk: {
     sideSubtitle: 'Сатушы кабинеті (ИП / ТОО)',
-    sideDesc: 'Сатушылар мен қоймаға арналған бөлек мобильді қосымша. ИП «Заурбек» (ҚҚС-сыз) және ТОО «Заурбек Строй» (ҚҚС 16% / ЭСФ) тапсырыстары бөлек есептеледі.',
+    sideDesc: 'Сатушылар мен қоймаға арналған бөлек мобильді қосымша. ИП БАТЫРХАН (ҚҚС-сыз) және ТОО «Electicity SHYM» (ҚҚС 16% / ЭСФ) тапсырыстары бөлек есептеледі.',
     sideSyncHint: 'Сатып алушы қосымшасымен бір браузерде localStorage арқылы тікелей синхрондалады.',
     headerSub: 'Сатушы және қойма панелі',
     entAll: 'Барлығы (2)',
@@ -387,7 +387,7 @@ const I18N = {
   },
   ru: {
     sideSubtitle: 'Кабинет продавца (ИП / ТОО)',
-    sideDesc: 'Отдельное мобильное приложение для продавцов и склада. Заказы ИП «Заурбек» (без НДС) и ТОО «Заурбек Строй» (НДС 16% / ЭСФ) учитываются раздельно.',
+    sideDesc: 'Отдельное мобильное приложение для продавцов и склада. Заказы ИП БАТЫРХАН (без НДС) и ТОО «Electicity SHYM» (НДС 16% / ЭСФ) учитываются раздельно.',
     sideSyncHint: 'Синхронизируется с приложением покупателя в одном браузере через localStorage.',
     headerSub: 'Панель продавца и склада',
     entAll: 'Все (2)',
@@ -642,7 +642,7 @@ function buildSellerInvObj(o) {
     sellerBank: ent.bank,
     sellerBik: ent.bik,
     sellerIban: ent.iban,
-    sellerAddress: 'г. Шымкент, Абайский район, мкр. Северо-Запад, ул. Аргынбекова, 5/7',
+    sellerAddress: ent.id === 'too' ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
     sellerPhone: '+7 (702) 423-39-40',
     buyerName: o.companyName || o.buyer || 'Компания',
     buyerBin: o.companyBin || '',
@@ -806,7 +806,7 @@ function renderDash() {
         ${pendingSum > 0 ? `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-amber-400/25 text-amber-100 font-bold flex items-center justify-between"><span>⏳ ${state.lang === 'kk' ? 'Шот бойынша күтілуде:' : 'Ожидает по счёту:'}</span><span class="tabular-nums">${fmt(pendingSum)}</span></div>` : ''}
         <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
           <div class="bg-white/15 rounded-xl p-2">
-            <div class="text-white/75">ИП «Заурбек»</div>
+            <div class="text-white/75">ИП БАТЫРХАН</div>
             <div class="font-extrabold text-sm tabular-nums mt-0.5">${fmt(ipRev)}</div>
           </div>
           <div class="bg-white/15 rounded-xl p-2">
@@ -1082,7 +1082,7 @@ function renderFinance() {
       <!-- IP Card -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-extrabold text-sm">ИП «Заурбек»</span>
+          <span class="font-extrabold text-sm">ИП БАТЫРХАН</span>
           <span class="px-2 py-0.5 rounded-lg ip-badge text-xs font-bold">ҚҚС-сыз • УСН</span>
         </div>
         <div class="text-2xl font-extrabold tabular-nums">${fmt(ipSum)}</div>
@@ -1095,7 +1095,7 @@ function renderFinance() {
       <!-- TOO Card -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="font-extrabold text-sm">ТОО «Заурбек Строй»</span>
+          <span class="font-extrabold text-sm">ТОО «Electicity SHYM»</span>
           <span class="px-2 py-0.5 rounded-lg too-badge text-xs font-bold">ҚҚС 16% • ЭСФ</span>
         </div>
         <div class="text-2xl font-extrabold tabular-nums">${fmt(tooSum)}</div>
@@ -1157,6 +1157,7 @@ function renderStore() {
           <div class="font-mono text-[var(--muted-foreground)]">БИН/ИИН: ${e.bin} • КБе: ${e.kbe}</div>
           <div class="font-mono text-[var(--muted-foreground)]">ИИК: ${e.iban}</div>
           <div class="text-[var(--muted-foreground)]">${e.bank} • БИК: ${e.bik}</div>
+          <div class="text-[var(--muted-foreground)]">${e.id === "too" ? "Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, д. 74 • Директор: Пулатов Мадиёр Оринбасарович" : "Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А"}</div>
           <button onclick="copyText('${e.name} | БИН: ${e.bin} | ИИК: ${e.iban} | ${e.bank}')" class="mt-1 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-semibold">${state.lang === 'kk' ? 'Реквизитті көшіру' : 'Копировать реквизиты'}</button>
         </div>
       `).join('')}
@@ -1250,7 +1251,7 @@ function adjStock(id, delta) {
 }
 
 function copyZReport(ipSum, tooSum, tooVat) {
-  const txt = `Заурбек Z-есеп (24.12.2026)\n• ИП «Заурбек» (ҚҚС-сыз): ${fmt(ipSum)}\n• ТОО «Заурбек Строй» (ҚҚС 16%): ${fmt(tooSum)} (ҚҚС: ${fmt(tooVat)})\n• БАРЛЫҒЫ: ${fmt(ipSum + tooSum)}`;
+  const txt = `Заурбек Z-есеп (24.12.2026)\n• ИП БАТЫРХАН (ҚҚС-сыз): ${fmt(ipSum)}\n• ТОО «Electicity SHYM» (ҚҚС 16%): ${fmt(tooSum)} (ҚҚС: ${fmt(tooVat)})\n• БАРЛЫҒЫ: ${fmt(ipSum + tooSum)}`;
   copyText(txt);
 }
 
@@ -1416,8 +1417,8 @@ function renderUploadHub() {
             </select>
             <select id="nsEntity" class="px-3 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold">
               <option value="both">ИП + ТОО</option>
-              <option value="ip">ИП «Заурбек»</option>
-              <option value="too">ТОО «Заурбек Строй»</option>
+              <option value="ip">ИП БАТЫРХАН</option>
+              <option value="too">ТОО «Electicity SHYM»</option>
             </select>
           </div>
           <button onclick="submitAddStock()" class="w-full py-3 rounded-xl seller-brand text-sm font-extrabold">${isKk ? 'Қоймаға қосу' : 'Добавить на склад'}</button>
@@ -4324,7 +4325,7 @@ function zbBuildKzInvoiceHtml(inv) {
     + '<div style="margin-top:8px;font-size:11px">Всего наименований ' + (inv.items || []).length + ', на сумму <b>' + zbFmtMoney2(inv.total) + ' KZT</b></div>'
     + '<div style="font-size:12px;font-weight:800;border-bottom:2px solid #111;padding-bottom:8px;margin-top:3px">' + zbEsc(zbAmountToWordsRu(inv.total)) + '</div>'
     + '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;gap:20px">'
-    + '<div><b>Исполнитель</b> ____________________ / Заурбек /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Демо-документ • Проверка QR: ' + sig + ')</div></div>'
+    + '<div><b>Директор</b> ____________________ / Пулатов Мадиёр Оринбасарович /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
     + '<div style="font-size:9px;color:#64748b;text-align:right;max-width:250px">Отсканируйте QR-код камерой телефона для проверки подлинности счёта и статуса оплаты.<br><span style="font-family:monospace">verify.html?id=' + zbEsc(inv.id) + '</span></div>'
     + '</div>'
     + '<div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">🖨 PDF / Басып шығару</button></div>'
