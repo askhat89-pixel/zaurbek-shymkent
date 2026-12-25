@@ -632,7 +632,7 @@
       <form onsubmit="submitSellerLogin(event)" style="display:flex;flex-direction:column;gap:12px">
         <div>
           <label for="authPhoneInput" id="authPhoneLabel" style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.03em">Телефон нөмірі</label>
-          <input id="authPhoneInput" type="tel" inputmode="tel" autocomplete="username" placeholder="+7 (7XX) XXX-XX-XX" class="zb-auth-input" required />
+          <input id="authPhoneInput" type="tel" inputmode="numeric" autocomplete="username" maxlength="18" value="+7 (7" placeholder="+7 (777) 777-77-77" class="zb-auth-input" required />
         </div>
 
         <div>
@@ -1037,6 +1037,116 @@ function normSellerPhone(raw) {
   if (d.length !== 11 || !d.startsWith('7')) return '';
   return '+' + d;
 }
+
+const KZ_PHONE_PREFIX = '+7 (7';
+function isSellerPhoneField(el) {
+  return Boolean(el && (el.id === 'authPhoneInput' || el.id === 'empPhoneInput'));
+}
+function extractKzTailDigits(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length >= 11 && (d.startsWith('77') || d.startsWith('87'))) d = d.slice(2);
+  else if (d.startsWith('77') || d.startsWith('87')) d = d.slice(2);
+  else if (d.length === 10 && d.startsWith('7')) d = d.slice(1);
+  else if (d.length <= 2 && d.startsWith('7')) d = '';
+  return d.slice(0, 9);
+}
+function formatKzPhone(raw) {
+  const tail = extractKzTailDigits(raw);
+  let out = KZ_PHONE_PREFIX;
+  if (tail.length > 0) out += tail.slice(0, 2);
+  if (tail.length > 2) out += ') ' + tail.slice(2, 5);
+  if (tail.length > 5) out += '-' + tail.slice(5, 7);
+  if (tail.length > 7) out += '-' + tail.slice(7, 9);
+  return out;
+}
+function clampKzCaret(el) {
+  try {
+    const minPos = KZ_PHONE_PREFIX.length;
+    if ((el.selectionStart ?? 0) < minPos) {
+      const pos = Math.max(minPos, el.value.length);
+      el.setSelectionRange(pos, pos);
+    }
+  } catch (e) {}
+}
+(function initKzPhoneMask() {
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!isSellerPhoneField(el)) return;
+    el.value = formatKzPhone(el.value);
+    requestAnimationFrame(() => {
+      try {
+        const end = el.value.length;
+        el.setSelectionRange(end, end);
+      } catch (err) {}
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (isSellerPhoneField(e.target)) clampKzCaret(e.target);
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = e.target;
+    if (!isSellerPhoneField(el)) return;
+    const ctrl = e.ctrlKey || e.metaKey || e.altKey;
+    if (ctrl) return;
+    const navKeys = ['Tab', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+    if (navKeys.includes(e.key)) {
+      if (e.key === 'ArrowLeft' && (el.selectionStart ?? 0) <= KZ_PHONE_PREFIX.length) e.preventDefault();
+      if (e.key === 'Home') { e.preventDefault(); try { el.setSelectionRange(KZ_PHONE_PREFIX.length, KZ_PHONE_PREFIX.length); } catch (err) {} }
+      return;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      const start = el.selectionStart ?? 0;
+      const end = el.selectionEnd ?? 0;
+      if (e.key === 'Backspace' && start <= KZ_PHONE_PREFIX.length && end <= KZ_PHONE_PREFIX.length) {
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'Backspace' && start === end && start > KZ_PHONE_PREFIX.length) {
+        const tail = extractKzTailDigits(el.value);
+        const nextTail = tail.slice(0, -1);
+        if (start === el.value.length) {
+          e.preventDefault();
+          el.value = formatKzPhone('77' + nextTail);
+          try { const endP = el.value.length; el.setSelectionRange(endP, endP); } catch (err) {}
+        }
+      }
+      return;
+    }
+    if (!/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      return;
+    }
+    const tail = extractKzTailDigits(el.value);
+    const hasSel = (el.selectionEnd ?? 0) > (el.selectionStart ?? 0);
+    if (!hasSel && tail.length >= 9) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('paste', (e) => {
+    const el = e.target;
+    if (!isSellerPhoneField(el)) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+    const digits = text.replace(/\D/g, '');
+    if (!digits) return;
+    if (digits.length >= 10) {
+      el.value = formatKzPhone(digits);
+    } else {
+      const curTail = extractKzTailDigits(el.value);
+      el.value = formatKzPhone('77' + (curTail + digits).slice(0, 9));
+    }
+    try { const end = el.value.length; el.setSelectionRange(end, end); } catch (err) {}
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!isSellerPhoneField(el)) return;
+    const formatted = formatKzPhone(el.value);
+    if (el.value !== formatted) {
+      el.value = formatted;
+    }
+    try { const end = el.value.length; el.setSelectionRange(end, end); } catch (err) {}
+  });
+})();
 
 function fmtSellerPhone(p) {
   const d = String(p || '').replace(/\D/g, '');
@@ -2162,7 +2272,7 @@ function renderStore() {
               </select>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
-              <input id="empPhoneInput" type="tel" placeholder="+7 7XX XXX XX XX" class="px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[11px]" />
+              <input id="empPhoneInput" type="tel" inputmode="numeric" maxlength="18" value="+7 (7" placeholder="+7 (777) 777-77-77" class="px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[11px]" />
               <input id="empPinInput" type="password" placeholder="${isKk ? 'PIN / құпиясөз' : 'PIN / пароль'}" class="px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[11px]" />
             </div>
             <button onclick="addSellerEmployee()" class="w-full py-2 rounded-xl seller-brand font-bold">+ ${isKk ? 'Доступ беру' : 'Выдать доступ'}</button>
