@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createStore, calcVat16, stripSecretOrderFields } from './db.js';
 import { createTelegramNotifier, escHtml } from './telegram.js';
 import { createSmsSender } from './sms.js';
+import { createAuthChannels } from './auth_channels.js';
 import { createPaymentGateway } from './payments.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -258,6 +259,19 @@ const sms = createSmsSender({
   webhookToken: process.env.SMS_WEBHOOK_TOKEN || '',
   demoModeEnv: process.env.SMS_DEMO_MODE || '',
 });
+const authChannels = createAuthChannels({
+  emailFrom: process.env.EMAIL_FROM || 'Zaurbek.kz <noreply@zaurbek.kz>',
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  brevoApiKey: process.env.BREVO_API_KEY || '',
+  emailWebhookUrl: process.env.EMAIL_WEBHOOK_URL || '',
+  emailWebhookToken: process.env.EMAIL_WEBHOOK_TOKEN || '',
+  whatsappCloudToken: process.env.WHATSAPP_CLOUD_TOKEN || '',
+  whatsappPhoneId: process.env.WHATSAPP_PHONE_ID || '',
+  whatsappWebhookUrl: process.env.WHATSAPP_WEBHOOK_URL || '',
+  whatsappWebhookToken: process.env.WHATSAPP_WEBHOOK_TOKEN || '',
+  storeWhatsappPhone: process.env.STORE_WHATSAPP_PHONE || '77024233940',
+  demoModeEnv: process.env.OTP_DEMO_MODE || '',
+});
 const payments = createPaymentGateway({
   freedomMerchantId: process.env.FREEDOMPAY_MERCHANT_ID || '',
   freedomSecretKey: process.env.FREEDOMPAY_SECRET_KEY || '',
@@ -294,6 +308,7 @@ const server = http.createServer(async (req, res) => {
         telegramConfigured: tg.configured,
         smsProvider: sms.provider,
         smsDemoMode: sms.demoMode,
+        authChannels: authChannels.getStatus(),
         payments: payments.getPublicStatus(),
         sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
         sellerUserCount,
@@ -307,11 +322,12 @@ const server = http.createServer(async (req, res) => {
         vatRate: 16,
         smsProvider: sms.provider,
         smsDemoMode: sms.demoMode,
+        authChannels: authChannels.getStatus(),
         payments: payments.getPublicStatus(),
       });
     }
 
-    // 1b. Phone OTP Auth (Individual / IP / ТОО)
+    // 1b. WhatsApp / Email OTP Auth (Individual / IP / ТОО)
     const getBearer = () => {
       const h = req.headers.authorization || '';
       return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
@@ -323,16 +339,62 @@ const server = http.createServer(async (req, res) => {
       if (d.length !== 11 || !d.startsWith('7')) return '';
       return '+' + d;
     };
+    const normEmail = (raw) => {
+      const e = String(raw || '').trim().toLowerCase();
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
+    };
 
     if (req.method === 'POST' && pathname === '/api/auth/request-otp') {
       const body = await readJson(req);
+      const ch = ['email', 'whatsapp', 'sms'].includes(String(body.channel || '').toLowerCase())
+        ? String(body.channel).toLowerCase()
+        : (body.email && !body.phone ? 'email' : 'whatsapp');
+
+      if (ch === 'email') {
+        const email = normEmail(body.email);
+        if (!email) return sendJson(res, 400, { error: 'Дұрыс Email мекенжайын жазыңыз (мыс: name@mail.kz)' });
+        const st = authChannels.getStatus();
+        const code = st.emailDemoMode ? '1234' : String(crypto.randomInt(1000, 10000));
+        const { expiresAt } = await store.createOtp(email, code);
+        const delivery = await authChannels.sendEmailOtp(email, code);
+        return sendJson(res, 200, {
+          ok: true,
+          channel: 'email',
+          email,
+          expiresAt,
+          provider: delivery.provider,
+          demoMode: delivery.demoMode,
+          ...(delivery.demoMode ? { demoCode: code } : {}),
+        });
+      }
+
       const phone = normPhone(body.phone);
       if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында жазыңыз' });
+
+      if (ch === 'whatsapp') {
+        const st = authChannels.getStatus();
+        const code = st.whatsappDemoMode ? '1234' : String(crypto.randomInt(1000, 10000));
+        const { expiresAt } = await store.createOtp(phone, code);
+        const delivery = await authChannels.sendWhatsAppOtp(phone, code);
+        return sendJson(res, 200, {
+          ok: true,
+          channel: 'whatsapp',
+          phone,
+          expiresAt,
+          provider: delivery.provider,
+          demoMode: delivery.demoMode,
+          ...(delivery.waLink ? { waLink: delivery.waLink } : {}),
+          ...(delivery.demoMode ? { demoCode: code } : {}),
+        });
+      }
+
+      // Legacy SMS fallback (if SMS provider configured later)
       const code = sms.demoMode ? '1234' : String(crypto.randomInt(1000, 10000));
       const { expiresAt } = await store.createOtp(phone, code);
       const delivery = await sms.sendOtp(phone, code);
       return sendJson(res, 200, {
         ok: true,
+        channel: 'sms',
         phone,
         expiresAt,
         provider: delivery.provider,
@@ -343,17 +405,26 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && pathname === '/api/auth/verify-otp') {
       const body = await readJson(req);
+      const ch = ['email', 'whatsapp', 'sms'].includes(String(body.channel || '').toLowerCase())
+        ? String(body.channel).toLowerCase()
+        : (body.email && !body.phone ? 'email' : 'whatsapp');
+      const email = normEmail(body.email);
       const phone = normPhone(body.phone);
-      if (!phone) return sendJson(res, 400, { error: 'Қате телефон нөмірі' });
+      const identifier = ch === 'email' ? email : phone;
+      if (!identifier) {
+        return sendJson(res, 400, { error: ch === 'email' ? 'Қате Email мекенжайы' : 'Қате телефон нөмірі' });
+      }
       const code = String(body.code || '').replace(/\D/g, '');
-      if (code.length !== 4) return sendJson(res, 400, { error: '4 санды SMS-код енгізіңіз' });
+      if (code.length !== 4) return sendJson(res, 400, { error: '4 санды растау кодын енгізіңіз' });
       const normAccType = ['ip', 'too'].includes(body.accountType) ? body.accountType : (body.accountType === 'company' ? 'too' : 'individual');
       const isBusiness = normAccType === 'ip' || normAccType === 'too';
       if (isBusiness && body.companyBin && String(body.companyBin).replace(/\D/g, '').length !== 12) {
         return sendJson(res, 400, { error: 'ИП / ТОО БСН/ИИН 12 сан болуы тиіс' });
       }
-      const result = await store.verifyOtpAndLogin(phone, code, {
+      const result = await store.verifyOtpAndLogin(identifier, code, {
         accountType: normAccType,
+        phone: phone || '',
+        email: email || '',
         name: String(body.name || '').slice(0, 120),
         companyName: String(body.companyName || '').slice(0, 160),
         companyBin: String(body.companyBin || '').replace(/\D/g, '').slice(0, 12),

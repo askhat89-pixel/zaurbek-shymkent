@@ -46,9 +46,11 @@ function mapSellerUserRow(r) {
 
 function mapUserRow(r) {
   if (!r) return null;
+  const rawPhone = String(r.phone || '');
   return {
     id: r.id,
-    phone: r.phone,
+    phone: rawPhone.startsWith('email:') ? '' : rawPhone,
+    email: r.email || '',
     accountType: r.account_type || 'individual',
     name: r.name || '',
     companyName: r.company_name || '',
@@ -234,6 +236,7 @@ class SqliteStore {
       );
       CREATE INDEX IF NOT EXISTS idx_seller_sessions_user ON seller_sessions(seller_user_id);
     `);
+    try { this.db.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch {}
   }
 
   async seedIfEmpty() {
@@ -429,10 +432,12 @@ class SqliteStore {
     return { expiresAt };
   }
 
-  async verifyOtpAndLogin(phone, code, profile = {}) {
-    const row = this.db.prepare('SELECT * FROM otp_codes WHERE phone = ?').get(phone);
+  async verifyOtpAndLogin(identifier, code, profile = {}) {
+    const idKey = String(identifier || '').trim().toLowerCase();
+    const isEmail = idKey.includes('@');
+    const row = this.db.prepare('SELECT * FROM otp_codes WHERE phone = ?').get(isEmail ? idKey : identifier);
     if (!row) {
-      throw Object.assign(new Error('Алдымен SMS-код сұратыңыз'), { status: 400 });
+      throw Object.assign(new Error('Алдымен растау кодын сұратыңыз'), { status: 400 });
     }
     if (new Date(row.expires_at).getTime() < Date.now()) {
       throw Object.assign(new Error('Кодтың уақыты біткен. Қайта сұратыңыз'), { status: 400 });
@@ -441,29 +446,37 @@ class SqliteStore {
       throw Object.assign(new Error('Тым көп қате әрекет. Жаңа код сұратыңыз'), { status: 429 });
     }
     if (row.code_hash !== sha256(code)) {
-      this.db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone = ?').run(phone);
-      throw Object.assign(new Error('Қате SMS-код'), { status: 401 });
+      this.db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone = ?').run(isEmail ? idKey : identifier);
+      throw Object.assign(new Error('Қате растау коды'), { status: 401 });
     }
-    this.db.prepare('DELETE FROM otp_codes WHERE phone = ?').run(phone);
+    this.db.prepare('DELETE FROM otp_codes WHERE phone = ?').run(isEmail ? idKey : identifier);
 
     const now = nowIso();
-    let user = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    const emailVal = isEmail ? idKey : String(profile.email || '').trim().toLowerCase();
+    const phoneKey = isEmail ? (profile.phone || `email:${idKey}`) : identifier;
+    let user = isEmail
+      ? this.db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(idKey)
+      : this.db.prepare('SELECT * FROM users WHERE phone = ?').get(identifier);
+    if (!user && isEmail && profile.phone) {
+      user = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(profile.phone);
+    }
     const accType = ['ip', 'too'].includes(profile.accountType) ? profile.accountType : (profile.accountType === 'company' ? 'too' : 'individual');
     if (!user) {
       const uid = 'u_' + crypto.randomBytes(8).toString('hex');
       this.db.prepare(`
-        INSERT INTO users (id, phone, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+        INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
       `).run(
-        uid, phone, accType,
+        uid, phoneKey, emailVal || null, accType,
         profile.name || '', profile.companyName || '', profile.companyBin || '',
-        profile.companyIban || '', profile.companyContact || '', now, now
+        profile.companyIban || '', profile.companyContact || (isEmail ? idKey : ''), now, now
       );
       user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
-    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin) {
+    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin || emailVal) {
       this.db.prepare(`
         UPDATE users SET
           account_type = ?,
+          email = COALESCE(NULLIF(?, ''), email),
           name = COALESCE(NULLIF(?, ''), name),
           company_name = COALESCE(NULLIF(?, ''), company_name),
           company_bin = COALESCE(NULLIF(?, ''), company_bin),
@@ -473,6 +486,7 @@ class SqliteStore {
         WHERE id = ?
       `).run(
         profile.accountType ? accType : user.account_type,
+        emailVal || '',
         profile.name || '', profile.companyName || '', profile.companyBin || '',
         profile.companyIban || '', profile.companyContact || '', now, user.id
       );
@@ -649,6 +663,7 @@ class PostgresStore {
     });
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
     await this.pool.query(schema);
+    await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
   }
 
   async seedIfEmpty() {
@@ -833,40 +848,51 @@ class PostgresStore {
     return { expiresAt };
   }
 
-  async verifyOtpAndLogin(phone, code, profile = {}) {
-    const { rows } = await this.pool.query('SELECT * FROM otp_codes WHERE phone=$1', [phone]);
+  async verifyOtpAndLogin(identifier, code, profile = {}) {
+    const idKey = String(identifier || '').trim().toLowerCase();
+    const isEmail = idKey.includes('@');
+    const lookupKey = isEmail ? idKey : identifier;
+    const { rows } = await this.pool.query('SELECT * FROM otp_codes WHERE phone=$1', [lookupKey]);
     const row = rows[0];
-    if (!row) throw Object.assign(new Error('Алдымен SMS-код сұратыңыз'), { status: 400 });
+    if (!row) throw Object.assign(new Error('Алдымен растау кодын сұратыңыз'), { status: 400 });
     if (new Date(row.expires_at).getTime() < Date.now()) throw Object.assign(new Error('Кодтың уақыты біткен'), { status: 400 });
     if (row.attempts >= 5) throw Object.assign(new Error('Тым көп қате әрекет'), { status: 429 });
     if (row.code_hash !== sha256(code)) {
-      await this.pool.query('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone=$1', [phone]);
-      throw Object.assign(new Error('Қате SMS-код'), { status: 401 });
+      await this.pool.query('UPDATE otp_codes SET attempts = attempts + 1 WHERE phone=$1', [lookupKey]);
+      throw Object.assign(new Error('Қате растау коды'), { status: 401 });
     }
-    await this.pool.query('DELETE FROM otp_codes WHERE phone=$1', [phone]);
+    await this.pool.query('DELETE FROM otp_codes WHERE phone=$1', [lookupKey]);
+    const emailVal = isEmail ? idKey : String(profile.email || '').trim().toLowerCase();
+    const phoneKey = isEmail ? (profile.phone || `email:${idKey}`) : identifier;
     const accType = ['ip', 'too'].includes(profile.accountType) ? profile.accountType : (profile.accountType === 'company' ? 'too' : 'individual');
-    let ures = await this.pool.query('SELECT * FROM users WHERE phone=$1', [phone]);
+    let ures = isEmail
+      ? await this.pool.query('SELECT * FROM users WHERE LOWER(email)=$1', [idKey])
+      : await this.pool.query('SELECT * FROM users WHERE phone=$1', [identifier]);
     let user = ures.rows[0];
+    if (!user && isEmail && profile.phone) {
+      user = (await this.pool.query('SELECT * FROM users WHERE phone=$1', [profile.phone])).rows[0];
+    }
     if (!user) {
       const uid = 'u_' + crypto.randomBytes(8).toString('hex');
       const ins = await this.pool.query(
-        `INSERT INTO users (id, phone, account_type, name, company_name, company_bin, company_iban, company_contact)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [uid, phone, accType, profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '']
+        `INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [uid, phoneKey, emailVal || null, accType, profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || (isEmail ? idKey : '')]
       );
       user = ins.rows[0];
-    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin) {
+    } else if (profile.accountType || profile.name || profile.companyName || profile.companyBin || emailVal) {
       const upd = await this.pool.query(
         `UPDATE users SET
            account_type=$1,
-           name=COALESCE(NULLIF($2,''), name),
-           company_name=COALESCE(NULLIF($3,''), company_name),
-           company_bin=COALESCE(NULLIF($4,''), company_bin),
-           company_iban=COALESCE(NULLIF($5,''), company_iban),
-           company_contact=COALESCE(NULLIF($6,''), company_contact),
+           email=COALESCE(NULLIF($2,''), email),
+           name=COALESCE(NULLIF($3,''), name),
+           company_name=COALESCE(NULLIF($4,''), company_name),
+           company_bin=COALESCE(NULLIF($5,''), company_bin),
+           company_iban=COALESCE(NULLIF($6,''), company_iban),
+           company_contact=COALESCE(NULLIF($7,''), company_contact),
            updated_at=NOW()
-         WHERE id=$7 RETURNING *`,
-        [profile.accountType ? accType : user.account_type, profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '', user.id]
+         WHERE id=$8 RETURNING *`,
+        [profile.accountType ? accType : user.account_type, emailVal || '', profile.name || '', profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '', user.id]
       );
       user = upd.rows[0];
     }

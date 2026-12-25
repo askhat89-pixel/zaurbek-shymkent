@@ -971,9 +971,13 @@ let checkout = {
   sellerId: 'ip'
 };
 let authDraft = {
-  step: 1, accountType: 'individual', phone: '+7 (701) 555-01-42', name: '',
-  companyName: 'ТОО «Оңтүстік Құрылыс»', companyBin: '200540012345', companyIban: '', companyContact: '', otpCode: '1234'
+  step: 1, channel: 'whatsapp', accountType: 'individual', phone: '+7 (7', email: '', name: '',
+  companyName: 'ТОО «Оңтүстік Құрылыс»', companyBin: '200540012345', companyIban: '', companyContact: '', otpCode: '1234', demoHint: '', waLink: ''
 };
+function normEmailSite(v) {
+  const e = String(v || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
+}
 
 // Auto-read ?api=
 try {
@@ -1279,8 +1283,15 @@ function renderAuthModal() {
             <div class="text-lg">🏢</div><div class="font-black text-xs mt-1">ТОО</div><div class="text-[10.5px] text-slate-500">ИП / ТОО (16%)</div>
           </button>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="authDraft.channel='whatsapp'; renderAuthModal();" class="py-2.5 px-3 rounded-xl border-2 font-extrabold text-xs flex items-center justify-center gap-1.5 ${authDraft.channel!=='email' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-600'}">💬 WhatsApp арқылы</button>
+          <button onclick="authDraft.channel='email'; renderAuthModal();" class="py-2.5 px-3 rounded-xl border-2 font-extrabold text-xs flex items-center justify-center gap-1.5 ${authDraft.channel==='email' ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600'}">📧 Email арқылы</button>
+        </div>
         <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          <div><label class="font-bold text-slate-600 block mb-1">Телефон нөмірі *</label><input data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value" value="${formatKzPhone(authDraft.phone)}" placeholder="+7 (777) 777-77-77" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>
+          ${authDraft.channel==='email'
+            ? `<div><label class="font-bold text-slate-600 block mb-1">Email пошта *</label><input type="email" oninput="authDraft.email=this.value" value="${authDraft.email}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>`
+            : `<div><label class="font-bold text-slate-600 block mb-1">WhatsApp нөмірі *</label><input data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value" value="${formatKzPhone(authDraft.phone)}" placeholder="+7 (777) 777-77-77" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>`
+          }
           ${isComp ? `
             <div><label class="font-bold text-slate-600 block mb-1">Компания атауы (ТОО / ИП) *</label><input oninput="authDraft.companyName=this.value" value="${authDraft.companyName}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
             <div><label class="font-bold text-slate-600 block mb-1">БСН / ИИН (12 сан) *</label><input maxlength="12" oninput="authDraft.companyBin=this.value.replace(/\D/g,'')" value="${authDraft.companyBin}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>
@@ -1290,35 +1301,59 @@ function renderAuthModal() {
             <div><label class="font-bold text-slate-600 block mb-1">Аты-жөніңіз (міндетті емес)</label><input oninput="authDraft.name=this.value" value="${authDraft.name}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
           `}
         </div>
-        <button onclick="siteReqOtp()" class="w-full py-3.5 rounded-xl ${isComp ? 'bg-blue-600' : 'bg-[#E53935]'} text-white font-extrabold text-sm">SMS-код алу →</button>
+        <button onclick="siteReqOtp()" class="w-full py-3.5 rounded-xl ${authDraft.channel==='email' ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-extrabold text-sm">${authDraft.channel==='email' ? '📧 Email-ге код алу →' : '💬 WhatsApp код алу →'}</button>
+        <div class="text-[11px] text-center text-slate-500">SMS-ке ақша кетпейді — WhatsApp немесе Email арқылы тегін тіркелу</div>
         ${state.user ? `<button onclick="siteLogout()" class="w-full py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600">Аккаунттан шығу</button>` : ''}
       </div>`);
   } else {
+    const isEm = authDraft.channel === 'email';
     openModal(`
       <div class="p-6 text-center space-y-4">
-        <div class="text-3xl">📱</div>
-        <h3 class="font-black text-lg">SMS-кодты енгізіңіз</h3>
-        <div class="text-xs text-slate-500">${authDraft.phone} • Демо код: <b class="font-mono text-slate-900">1234</b></div>
-        <input id="siteOtpIn" maxlength="4" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-black py-2.5 rounded-xl bg-slate-100 border border-slate-300" />
+        <div class="text-3xl">${isEm ? '📧' : '💬'}</div>
+        <h3 class="font-black text-lg">${isEm ? 'Email кодын енгізіңіз' : 'WhatsApp кодын енгізіңіз'}</h3>
+        <div class="text-xs text-slate-500">${isEm ? authDraft.email : authDraft.phone}${authDraft.demoHint ? ` • Демо код: <b class="font-mono text-slate-900">${authDraft.demoHint}</b>` : ''}</div>
+        ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 WhatsApp-тан растау</a>` : ''}
+        <input id="siteOtpIn" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-black py-2.5 rounded-xl bg-slate-100 border border-slate-300" />
         <div class="flex gap-2">
           <button onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-slate-200 font-bold text-xs">Артқа</button>
-          <button onclick="siteVerifyOtp()" class="flex-1 py-3 rounded-xl ${isComp ? 'bg-blue-600' : 'bg-[#E53935]'} text-white font-extrabold text-xs">Растау және кіру</button>
+          <button onclick="siteVerifyOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-extrabold text-xs">Растау және кіру</button>
         </div>
       </div>`);
   }
 }
 
 async function siteReqOtp() {
-  const phone = normPhone(authDraft.phone);
-  if (!phone) { toast('Телефонды +7 (7XX) XXX-XX-XX етіп жазыңыз'); return; }
+  const isEm = authDraft.channel === 'email';
+  let payload = { channel: isEm ? 'email' : 'whatsapp' };
+  if (isEm) {
+    const email = normEmailSite(authDraft.email);
+    if (!email) { toast('Дұрыс Email жазыңыз (мыс: name@mail.kz)'); return; }
+    authDraft.email = email;
+    payload.email = email;
+  } else {
+    const phone = normPhone(authDraft.phone);
+    if (!phone) { toast('Телефонды +7 (7XX) XXX-XX-XX етіп жазыңыз'); return; }
+    authDraft.phone = phone;
+    payload.phone = phone;
+  }
   if (['ip', 'too', 'company'].includes(authDraft.accountType)) {
     if (!authDraft.companyName.trim()) { toast('Компания атауын жазыңыз'); return; }
     if (authDraft.companyBin.replace(/\D/g,'').length !== 12) { toast('БСН 12 сан болуы тиіс'); return; }
   }
-  authDraft.phone = phone;
+  authDraft.demoHint = '1234';
+  authDraft.waLink = !isEm ? 'https://wa.me/77024233940?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
   const base = getApiBase();
   if (base) {
-    try { await fetch(base + '/api/auth/request-otp', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ phone }) }); } catch (e) {}
+    try {
+      const r = await fetch(base + '/api/auth/request-otp', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        authDraft.demoHint = j.demoCode || '';
+        if (j.waLink) authDraft.waLink = j.waLink;
+        if (j.demoCode) authDraft.otpCode = j.demoCode;
+        else authDraft.otpCode = '';
+      }
+    } catch (e) {}
   }
   authDraft.step = 2;
   renderAuthModal();
@@ -1326,11 +1361,14 @@ async function siteReqOtp() {
 
 async function siteVerifyOtp() {
   const code = String(document.getElementById('siteOtpIn')?.value || authDraft.otpCode || '').trim();
+  const isEm = authDraft.channel === 'email';
   const base = getApiBase();
   let u = {
-    phone: authDraft.phone, accountType: authDraft.accountType, name: authDraft.name,
+    channel: isEm ? 'email' : 'whatsapp',
+    phone: isEm ? '' : authDraft.phone, email: isEm ? authDraft.email : '',
+    accountType: authDraft.accountType, name: authDraft.name,
     companyName: authDraft.companyName, companyBin: authDraft.companyBin,
-    companyIban: authDraft.companyIban, companyContact: authDraft.companyContact
+    companyIban: authDraft.companyIban, companyContact: authDraft.companyContact || (isEm ? authDraft.email : '')
   };
   if (base) {
     try {

@@ -319,4 +319,31 @@ if (halykSecret && process.env.HALYK_EPAY_CLIENT_ID) {
   console.log('   SKIP: Halyk ePay env not set in test');
 }
 
-console.log('\nALL 16 E2E CHECKS PASSED!');
+console.log('17) Email OTP & WhatsApp OTP registration (no Mobizon SMS)...');
+// Email OTP
+r = await req('POST', '/api/auth/request-otp', { body: { channel: 'email', email: 'buyer.test@zaurbek.kz' } });
+assert.equal(r.status, 200);
+assert.equal(r.json.channel, 'email');
+assert.equal(r.json.demoCode, '1234');
+r = await req('POST', '/api/auth/verify-otp', {
+  body: { channel: 'email', email: 'buyer.test@zaurbek.kz', code: '1234', accountType: 'individual', name: 'Мақсат' },
+});
+assert.equal(r.status, 200);
+assert.equal(r.json.user.email, 'buyer.test@zaurbek.kz');
+assert.equal(r.json.user.phone, '');
+
+// WhatsApp OTP
+r = await req('POST', '/api/auth/request-otp', { body: { channel: 'whatsapp', phone: '+7 (700) 555-35-35' } });
+assert.equal(r.status, 200);
+assert.equal(r.json.channel, 'whatsapp');
+assert.equal(r.json.demoCode, '1234');
+assert.ok(r.json.waLink && r.json.waLink.includes('wa.me/'));
+r = await req('POST', '/api/auth/verify-otp', {
+  body: { channel: 'whatsapp', phone: '+77005553535', code: '1234', accountType: 'ip', companyName: 'ИП Тест', companyBin: '990101300123' },
+});
+assert.equal(r.status, 200);
+assert.equal(r.json.user.phone, '+77005553535');
+assert.equal(r.json.user.accountType, 'ip');
+console.log('   OK: Email OTP & WhatsApp OTP (with wa.me link) verified');
+
+console.log('\nALL 17 E2E CHECKS PASSED!');

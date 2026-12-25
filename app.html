@@ -2667,16 +2667,23 @@ function processPayment() {
 // ====== PHONE OTP AUTH (Жеке тұлға / Компания) ======
 let authDraft = {
   step: 1,
+  channel: 'whatsapp',
   accountType: 'individual',
-  phone: '+7 (701) 555-01-42',
+  phone: '+7 (7',
+  email: '',
   name: '',
   companyName: 'ТОО «Оңтүстік Құрылыс»',
   companyBin: '200540012345',
   companyIban: '',
   companyContact: '',
   otpCode: '1234',
-  demoHint: '1234'
+  demoHint: '1234',
+  waLink: ''
 };
+function normEmailKk(v) {
+  const e = String(v || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
+}
 
 
 function normBuyerType(t) {
@@ -2867,7 +2874,7 @@ function renderAuthModal() {
       <div class="p-4 space-y-3.5 text-xs pb-8">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-extrabold text-base">${isKk ? 'Телефонмен кіру / тіркелу' : 'Вход / регистрация по телефону'}</h3>
+            <h3 class="font-extrabold text-base">${isKk ? 'WhatsApp / Email арқылы кіру' : 'Вход через WhatsApp / Email'}</h3>
             <div class="text-[var(--muted-foreground)]">${isKk ? 'Жеке тұлға немесе Компания ретінде таңдаңыз' : 'Выберите тип аккаунта'}</div>
           </div>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold">×</button>
@@ -2891,11 +2898,23 @@ function renderAuthModal() {
           </button>
         </div>
 
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="authDraft.channel='whatsapp'; renderAuthModal();" class="py-2.5 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel!=='email' ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700' : 'border-[var(--border)] bg-[var(--content)]'}">💬 WhatsApp</button>
+          <button onclick="authDraft.channel='email'; renderAuthModal();" class="py-2.5 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel==='email' ? 'border-blue-600 bg-blue-500/10 text-blue-700' : 'border-[var(--border)] bg-[var(--content)]'}">📧 Email</button>
+        </div>
+
         <div class="space-y-2.5 bg-[var(--content)] rounded-2xl p-3.5 border border-[var(--border)]">
-          <div>
-            <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Телефон нөмірі *' : 'Номер телефона *'}</label>
-            <input id="authPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value" value="${formatKzPhone(authDraft.phone)}" placeholder="+7 (777) 777-77-77" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
-          </div>
+          ${authDraft.channel==='email' ? `
+            <div>
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Email пошта *' : 'Email адрес *'}</label>
+              <input id="authEmailInput" type="email" oninput="authDraft.email=this.value" value="${authDraft.email}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+            </div>
+          ` : `
+            <div>
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'WhatsApp нөмірі *' : 'Номер WhatsApp *'}</label>
+              <input id="authPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value" value="${formatKzPhone(authDraft.phone)}" placeholder="+7 (777) 777-77-77" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+            </div>
+          `}
           ${isComp ? `
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Компания атауы (ТОО / ИП) *' : 'Название компании *'}</label>
@@ -2921,25 +2940,27 @@ function renderAuthModal() {
           `}
         </div>
 
-        <button onclick="requestAuthOtp()" class="w-full py-3.5 rounded-xl ${isComp ? 'bg-blue-600 text-white' : 'brand-red'} text-sm font-extrabold">
-          ${isKk ? 'SMS-код алу →' : 'Получить SMS-код →'}
+        <button onclick="requestAuthOtp()" class="w-full py-3.5 rounded-xl ${authDraft.channel==='email' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} text-sm font-extrabold">
+          ${authDraft.channel==='email' ? (isKk ? '📧 Email-ге код алу →' : '📧 Получить код на Email →') : (isKk ? '💬 WhatsApp код алу →' : '💬 Получить код в WhatsApp →')}
         </button>
-        <div class="text-[11px] text-center text-[var(--muted-foreground)]">${isKk ? 'Демо SMS-код: 1234 (нақты SMS-шлюз кейін қосылады)' : 'Демо SMS-код: 1234'}</div>
+        <div class="text-[11px] text-center text-[var(--muted-foreground)]">${isKk ? 'Тегін тіркелу: WhatsApp немесе Email арқылы' : 'Бесплатно через WhatsApp или Email'}</div>
         <div class="h-6"></div>
       </div>
     `, true);
   } else {
+    const isEm = authDraft.channel === 'email';
     showSheet(`
       <div class="p-5 space-y-4 text-center">
-        <div class="w-12 h-12 rounded-2xl ${isComp ? 'bg-blue-600/15 text-blue-600' : 'bg-[#E53935]/15 text-[#E53935]'} mx-auto flex items-center justify-center text-xl">📱</div>
+        <div class="w-12 h-12 rounded-2xl ${isEm ? 'bg-blue-600/15 text-blue-600' : 'bg-emerald-600/15 text-emerald-600'} mx-auto flex items-center justify-center text-xl">${isEm ? '📧' : '💬'}</div>
         <div>
-          <h3 class="font-extrabold text-base">${isKk ? 'SMS-кодты енгізіңіз' : 'Введите SMS-код'}</h3>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">${authDraft.phone} • ${isKk ? 'Демо код:' : 'Демо-код:'} <b class="font-mono text-[var(--foreground)]">${authDraft.demoHint}</b></p>
+          <h3 class="font-extrabold text-base">${isEm ? (isKk ? 'Email кодын енгізіңіз' : 'Введите код из Email') : (isKk ? 'WhatsApp кодын енгізіңіз' : 'Введите код из WhatsApp')}</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">${isEm ? authDraft.email : authDraft.phone}${authDraft.demoHint ? ` • ${isKk ? 'Демо код:' : 'Демо-код:'} <b class="font-mono text-[var(--foreground)]">${authDraft.demoHint}</b>` : ''}</p>
         </div>
-        <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#E53935]" />
+        ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${isKk ? 'WhatsApp-тан растау' : 'Подтвердить в WhatsApp'}</a>` : ''}
+        <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#E53935]" />
         <div class="flex gap-2">
           <button onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${isKk ? 'Артқа' : 'Назад'}</button>
-          <button onclick="verifyAuthOtp()" class="flex-1 py-3 rounded-xl ${isComp ? 'bg-blue-600 text-white' : 'brand-red'} text-xs font-extrabold">${isKk ? 'Растау және кіру' : 'Войти'}</button>
+          <button onclick="verifyAuthOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-extrabold">${isKk ? 'Растау және кіру' : 'Войти'}</button>
         </div>
         <div class="h-4"></div>
       </div>
@@ -2948,23 +2969,37 @@ function renderAuthModal() {
 }
 
 async function requestAuthOtp() {
-  const phone = normPhoneKk(authDraft.phone);
-  if (!phone) { showToast(state.lang === 'kk' ? 'Телефонды +7 (7XX) XXX-XX-XX етіп жазыңыз' : 'Введите корректный номер +7', '!'); return; }
+  const isEm = authDraft.channel === 'email';
+  let payload = { channel: isEm ? 'email' : 'whatsapp' };
+  if (isEm) {
+    const email = normEmailKk(authDraft.email);
+    if (!email) { showToast(state.lang === 'kk' ? 'Дұрыс Email жазыңыз (мыс: name@mail.kz)' : 'Введите корректный Email', '!'); return; }
+    authDraft.email = email;
+    payload.email = email;
+  } else {
+    const phone = normPhoneKk(authDraft.phone);
+    if (!phone) { showToast(state.lang === 'kk' ? 'Телефонды +7 (7XX) XXX-XX-XX етіп жазыңыз' : 'Введите корректный номер +7', '!'); return; }
+    authDraft.phone = phone;
+    payload.phone = phone;
+  }
   if (['ip', 'too', 'company'].includes(authDraft.accountType)) {
     if (!authDraft.companyName.trim()) { showToast(state.lang === 'kk' ? 'Компания атауын енгізіңіз' : 'Введите название компании', '!'); return; }
     if (String(authDraft.companyBin || '').replace(/\D/g, '').length !== 12) { showToast(state.lang === 'kk' ? 'БСН 12 сан болуы тиіс' : 'БИН должен содержать 12 цифр', '!'); return; }
   }
-  authDraft.phone = phone;
+  authDraft.demoHint = '1234';
+  authDraft.waLink = !isEm ? 'https://wa.me/77024233940?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
   const base = getBuyerApiBase();
   if (base) {
     try {
       const r = await fetch(base + '/api/auth/request-otp', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
+        body: JSON.stringify(payload)
       });
       const j = await r.json();
       if (!r.ok) { showToast(j.error || 'Қате', '!'); return; }
       if (j.demoCode) { authDraft.demoHint = j.demoCode; authDraft.otpCode = j.demoCode; }
+      else { authDraft.demoHint = ''; authDraft.otpCode = ''; }
+      if (j.waLink) authDraft.waLink = j.waLink;
     } catch (e) {}
   }
   authDraft.step = 2;
@@ -2973,15 +3008,18 @@ async function requestAuthOtp() {
 
 async function verifyAuthOtp() {
   const code = String(document.getElementById('authOtpInput')?.value || authDraft.otpCode || '').trim();
+  const isEm = authDraft.channel === 'email';
   const base = getBuyerApiBase();
   let userObj = {
-    phone: authDraft.phone,
+    channel: isEm ? 'email' : 'whatsapp',
+    phone: isEm ? '' : authDraft.phone,
+    email: isEm ? authDraft.email : '',
     accountType: authDraft.accountType,
     name: authDraft.name.trim(),
     companyName: authDraft.companyName.trim(),
     companyBin: String(authDraft.companyBin || '').replace(/\D/g, '').slice(0, 12),
     companyIban: authDraft.companyIban.trim(),
-    companyContact: authDraft.companyContact.trim()
+    companyContact: authDraft.companyContact.trim() || (isEm ? authDraft.email : '')
   };
   if (base) {
     try {
@@ -2990,7 +3028,7 @@ async function verifyAuthOtp() {
         body: JSON.stringify({ ...userObj, code })
       });
       const j = await r.json();
-      if (!r.ok) { showToast(j.error || 'Қате SMS-код', '!'); return; }
+      if (!r.ok) { showToast(j.error || 'Қате растау коды', '!'); return; }
       userObj = j.user;
       try { localStorage.setItem('zaurbek_auth_token', j.sessionToken); } catch (e) {}
     } catch (e) {

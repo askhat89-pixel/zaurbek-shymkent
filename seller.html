@@ -2299,8 +2299,12 @@ function renderStore() {
               <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.telegramConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.telegramConfigured ? 'Қосулы' : 'Бапталмаған'}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
-              <span class="font-semibold">SMS-код</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${!_sysHealth.smsDemoMode ? 'ok-soft' : 'ip-badge'}">${!_sysHealth.smsDemoMode ? _sysHealth.smsProvider : 'Demo 1234'}</span>
+              <span class="font-semibold">WhatsApp OTP</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.whatsappConfigured ? 'ok-soft' : 'too-badge'}">${_sysHealth.authChannels?.whatsappConfigured ? _sysHealth.authChannels.whatsappProvider : 'wa.me сілтеме'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Email OTP</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.emailConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.authChannels?.emailConfigured ? _sysHealth.authChannels.emailProvider : 'Бапталмаған'}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Halyk ePay</span>
