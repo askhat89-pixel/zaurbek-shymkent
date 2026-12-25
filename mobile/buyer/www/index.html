@@ -2997,7 +2997,7 @@ async function requestAuthOtp() {
       if (!r.ok) { showToast(j.error || 'Қате', '!'); return; }
       if (j.demoCode) { authDraft.demoHint = j.demoCode; authDraft.otpCode = j.demoCode; }
       else { authDraft.demoHint = ''; authDraft.otpCode = ''; }
-      if (j.waLink) authDraft.waLink = j.waLink;
+      authDraft.waLink = j.waLink || '';
     } catch (e) {}
   }
   authDraft.step = 2;

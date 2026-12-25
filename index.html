@@ -1314,7 +1314,7 @@ function renderAuthModal() {
         <h3 class="font-black text-lg">${isEm ? 'Email кодын енгізіңіз' : 'WhatsApp кодын енгізіңіз'}</h3>
         <div class="text-xs text-slate-500">${isEm ? authDraft.email : authDraft.phone}${authDraft.demoHint ? ` • Демо код: <b class="font-mono text-slate-900">${authDraft.demoHint}</b>` : ''}</div>
         ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 WhatsApp-тан растау</a>` : ''}
-        <input id="siteOtpIn" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-black py-2.5 rounded-xl bg-slate-100 border border-slate-300" />
+        <input id="siteOtpIn" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-black py-2.5 rounded-xl bg-slate-100 border border-slate-300" />
         <div class="flex gap-2">
           <button onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-slate-200 font-bold text-xs">Артқа</button>
           <button onclick="siteVerifyOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-extrabold text-xs">Растау және кіру</button>
@@ -1350,7 +1350,7 @@ async function siteReqOtp() {
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
         authDraft.demoHint = j.demoCode || '';
-        if (j.waLink) authDraft.waLink = j.waLink;
+        authDraft.waLink = j.waLink || '';
         if (j.demoCode) authDraft.otpCode = j.demoCode;
         else authDraft.otpCode = '';
       }

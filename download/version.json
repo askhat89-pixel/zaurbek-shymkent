@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-25T19:55:34Z",
-  "commit": "ba0fb75",
+  "updatedAt": "2026-12-25T21:49:28Z",
+  "commit": "green-api-otp",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "0a1a905790421e043a6998e7db74866ac7a8418f89b93fa852fc359b3179abc7",
-      "size": 4397141,
-      "caption": "Заурбек — Сатып алушы (Android) • WhatsApp батырмасы түзетілді (ba0fb75)"
+      "sha256": "0330dcf15c2f5a0f823c021b3eec5ecf3a98d1f04fbc480d73be7987bac70553",
+      "size": 4376575,
+      "caption": "Заурбек — Сатып алушы (Android) • Нақты WhatsApp OTP (Green-API) дайын"
     },
     {
       "name": "zaurbek-seller.apk",

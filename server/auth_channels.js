@@ -1,8 +1,8 @@
 // Zaurbek (Shymkent) — Free-friendly Email & WhatsApp OTP Channels (zero external deps)
 // Supports:
 //   Email:    Resend API (RESEND_API_KEY), Brevo API (BREVO_API_KEY), or EMAIL_WEBHOOK_URL
-//   WhatsApp: Meta Cloud API (WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_ID), WHATSAPP_WEBHOOK_URL (Green-API/WAHA/custom),
-//             or zero-cost WhatsApp link fallback when no API key is set.
+//   WhatsApp: Meta Cloud API (WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_ID), Green-API (GREEN_API_INSTANCE_ID + GREEN_API_TOKEN),
+//             WHATSAPP_WEBHOOK_URL (WAHA/custom), or zero-cost WhatsApp link fallback when no API key is set.
 
 export function createAuthChannels({
   emailFrom = 'Zaurbek.kz <noreply@zaurbek.kz>',
@@ -12,6 +12,9 @@ export function createAuthChannels({
   emailWebhookToken = '',
   whatsappCloudToken = '',
   whatsappPhoneId = '',
+  greenApiInstanceId = '',
+  greenApiToken = '',
+  greenApiUrl = 'https://api.green-api.com',
   whatsappWebhookUrl = '',
   whatsappWebhookToken = '',
   storeWhatsappPhone = '77024233940',
@@ -19,7 +22,9 @@ export function createAuthChannels({
 } = {}) {
   const emailProvider = resendApiKey ? 'resend' : (brevoApiKey ? 'brevo' : (emailWebhookUrl ? 'webhook' : 'demo'));
   const hasRealEmail = emailProvider !== 'demo';
-  const waProvider = (whatsappCloudToken && whatsappPhoneId) ? 'meta_cloud' : (whatsappWebhookUrl ? 'webhook' : 'demo');
+  const waProvider = (whatsappCloudToken && whatsappPhoneId)
+    ? 'meta_cloud'
+    : ((greenApiInstanceId && greenApiToken) ? 'green_api' : (whatsappWebhookUrl ? 'webhook' : 'demo'));
   const hasRealWa = waProvider !== 'demo';
   const forceDemo = demoModeEnv === '1';
 
@@ -132,6 +137,27 @@ export function createAuthChannels({
         throw Object.assign(new Error(`WhatsApp Cloud қатесі: ${j.error?.message || r.status}`), { status: 502 });
       }
       return { sent: true, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false };
+    }
+
+    if (waProvider === 'green_api') {
+      const kzDigits = (digits.length === 11 && digits.startsWith('8')) ? ('7' + digits.slice(1)) : digits;
+      const base = String(greenApiUrl || 'https://api.green-api.com').replace(/\/+$/, '');
+      const url = `${base}/waInstance${encodeURIComponent(greenApiInstanceId)}/sendMessage/${encodeURIComponent(greenApiToken)}`;
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chatId: `${kzDigits}@c.us`,
+          message: text,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw Object.assign(new Error(`WhatsApp жіберу қатесі (Green-API): ${j.message || r.status}`), { status: 502 });
+      }
+      const j = await r.json().catch(() => ({}));
+      return { sent: true, channel: 'whatsapp', provider: 'green_api', demoMode: false, idMessage: j.idMessage || null };
     }
 
     const headers = { 'Content-Type': 'application/json' };
