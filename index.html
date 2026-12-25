@@ -1951,7 +1951,7 @@ function renderProfile() {
           <span class="px-2 py-0.5 rounded font-bold ${getBuyerApiBase() ? 'bg-emerald-500/15 text-emerald-700' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${getBuyerApiBase() ? 'Online API' : 'Демо'}</span>
         </div>
         <div class="flex gap-2">
-          <input id="buyerApiInput" value="${getBuyerApiBase()}" placeholder="https://zaurbek-backend.onrender.com" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
+          <input id="buyerApiInput" value="${getBuyerApiBase()}" placeholder="https://api.zaurbek.kz" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
           <button onclick="saveBuyerApiBase(document.getElementById('buyerApiInput').value)" class="px-3 py-2 rounded-xl brand-red font-bold shrink-0">${state.lang === 'kk' ? 'Қосу' : 'Ок'}</button>
         </div>
         <a href="privacy.html" target="_blank" rel="noopener" class="inline-block text-[11px] text-[var(--muted-foreground)] underline">${state.lang === 'kk' ? 'Құпиялылық саясаты / Privacy Policy' : 'Политика конфиденциальности'}</a>
@@ -2941,7 +2941,7 @@ async function logoutUser() {
   } catch (e) {}
 })();
 function getBuyerApiBase() {
-  try { return (localStorage.getItem('zaurbek_api_base') || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+  try { return (localStorage.getItem('zaurbek_api_base') || 'https://api.zaurbek.kz').trim().replace(/\/+$/, ''); } catch (e) { return 'https://api.zaurbek.kz'; }
 }
 function saveBuyerApiBase(val) {
   const clean = String(val || '').trim().replace(/\/+$/, '');

@@ -963,7 +963,7 @@ try {
 } catch (e) {}
 
 function getApiBase() {
-  try { return (localStorage.getItem('zaurbek_api_base') || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+  try { return (localStorage.getItem('zaurbek_api_base') || 'https://api.zaurbek.kz').trim().replace(/\/+$/, ''); } catch (e) { return 'https://api.zaurbek.kz'; }
 }
 async function saveSiteApi() {
   const v = (document.getElementById('siteApiInput').value || '').trim().replace(/\/+$/, '');

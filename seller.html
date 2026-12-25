@@ -651,7 +651,7 @@
 
         <div id="authServerBox" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px;gap:6px;flex-direction:column">
           <label for="authServerUrl" style="font-size:10.5px;font-weight:700;color:#475569">Backend Server URL (міндетті емес):</label>
-          <input id="authServerUrl" type="url" placeholder="https://zaurbek-backend.onrender.com" class="zb-auth-input" style="font-size:12px;padding:8px 10px;font-family:monospace" />
+          <input id="authServerUrl" type="url" placeholder="https://api.zaurbek.kz" class="zb-auth-input" style="font-size:12px;padding:8px 10px;font-family:monospace" />
           <div style="font-size:10px;color:#64748b;line-height:1.35">Сервер URL қосылса, авторизация 100% сервер жағынан тексеріледі.</div>
         </div>
 
@@ -1487,7 +1487,7 @@ async function changeOwnSellerPin() {
   } catch (e) {}
 })();
 function getSellerApiBase() {
-  try { return (localStorage.getItem('zaurbek_api_base') || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+  try { return (localStorage.getItem('zaurbek_api_base') || 'https://api.zaurbek.kz').trim().replace(/\/+$/, ''); } catch (e) { return 'https://api.zaurbek.kz'; }
 }
 function getSellerApiKey() {
   try { return (localStorage.getItem('zaurbek_seller_key') || '').trim(); } catch (e) { return ''; }
@@ -2194,7 +2194,7 @@ function renderStore() {
           <div class="font-extrabold text-sm">☁️ Сервер & Telegram</div>
           <span class="px-2 py-0.5 rounded font-bold ${hasSellerServerAuth() ? 'ok-soft' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${hasSellerServerAuth() ? 'Online API' : 'Демо'}</span>
         </div>
-        <input id="sellerApiInput" value="${getSellerApiBase()}" placeholder="Server URL: https://zaurbek-backend.onrender.com" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
+        <input id="sellerApiInput" value="${getSellerApiBase()}" placeholder="Server URL: https://api.zaurbek.kz" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
         <input id="sellerKeyInput" type="password" value="${getSellerApiKey()}" placeholder="SELLER_API_KEY (міндетті емес)" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
         <div class="grid grid-cols-2 gap-2">
           <button onclick="saveSellerServerConfig()" class="py-2 rounded-xl seller-brand font-bold">Сақтау / Тексеру</button>
