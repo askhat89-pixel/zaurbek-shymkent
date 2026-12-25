@@ -50,7 +50,70 @@
     .anim-slide-up { animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-fade-in { animation: fadeIn 0.2s ease-out forwards; }
     .safe-pb { padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)); }
-    @media (max-width: 1023px) { #appShell { padding-top: env(safe-area-inset-top, 0px); } }
+        /* === Mobile scroll-lock & smooth up/down scrolling fix === */
+    @media (max-width: 1023px) {
+      html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+      }
+      #appShell {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        height: 100dvh;
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    #appMain, #sheetScroll {
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+    }
+    .overflow-x-auto {
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+    #scrollTopBtn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      z-index: 25;
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    @media (min-width: 1024px) {
+      #scrollTopBtn {
+        position: absolute;
+        right: 14px;
+        bottom: 84px;
+      }
+    }
+    #scrollTopBtn.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.92);
+    }
     @media print {
       body * { visibility: hidden !important; }
       #sellerInvoicePrint, #sellerInvoicePrint * { visibility: visible !important; }
@@ -181,7 +244,8 @@
       </header>
 
       <!-- Scrollable Main -->
-      <main id="appMain" class="flex-1 overflow-y-auto no-scrollbar bg-[var(--content)] pb-4"></main>
+      <main id="appMain" class="flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[var(--content)] pb-4"></main>
+      <button id="scrollTopBtn" class="is-hidden" onclick="scrollAppToTop()" aria-label="Жоғары" title="Жоғары">↑</button>
 
       <!-- Bottom Nav (5 Tabs) -->
       <nav class="shrink-0 bg-[var(--card)] border-t border-[var(--border)] px-1 pt-1.5 pb-2 safe-pb grid grid-cols-5 z-20">
@@ -1109,7 +1173,7 @@ function renderStore() {
 
 // ===================== ACTIONS =====================
 
-function switchTab(tab) { state.tab = tab; document.getElementById('appMain').scrollTop = 0; render(); }
+function switchTab(tab) { if (state.tab === tab) { scrollAppToTop(); return; } state.tab = tab; const _m = document.getElementById('appMain'); if (_m) _m.scrollTop = 0; render(); }
 function setEntity(ent) { state.entity = ent; render(); }
 function toggleLang() { state.lang = state.lang === 'kk' ? 'ru' : 'kk'; render(); }
 
@@ -1178,7 +1242,7 @@ function showSheet(html) {
     <div onclick="closeModal()" class="absolute inset-0 bg-black/50 backdrop-blur-[1px]"></div>
     <div class="absolute inset-x-0 bottom-0 max-h-[88%] bg-[var(--card)] rounded-t-[26px] border-t border-[var(--border)] flex flex-col overflow-hidden anim-slide-up shadow-2xl">
       <div class="shrink-0 flex justify-center pt-2 pb-1"><div class="w-10 h-1 rounded-full bg-[var(--border)]"></div></div>
-      <div class="flex-1 overflow-y-auto no-scrollbar">${html}</div>
+      <div id="sheetScroll" class="flex-1 min-h-0 overflow-y-auto no-scrollbar">${html}</div>
     </div>
   `;
 }
@@ -4285,6 +4349,40 @@ function zbDownloadInvoiceFile(inv) {
     if (typeof showToast === 'function') showToast('PDF ашу үшін браузерден ашыңыз');
   }
 }
+
+</script>
+<script>
+
+// ====== SCROLL-TO-TOP & TELEGRAM SWIPE PROTECTION ======
+function scrollAppToTop() {
+  const m = document.getElementById('appMain');
+  if (m) m.scrollTo({ top: 0, behavior: 'smooth' });
+}
+(function initMobileScrollFix() {
+  function bind() {
+    const main = document.getElementById('appMain');
+    const btn = document.getElementById('scrollTopBtn');
+    if (main && btn && !main.dataset.scrollBound) {
+      main.dataset.scrollBound = '1';
+      const syncBtn = () => {
+        if (main.scrollTop > 220) btn.classList.remove('is-hidden');
+        else btn.classList.add('is-hidden');
+      };
+      main.addEventListener('scroll', syncBtn, { passive: true });
+      syncBtn();
+    }
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
 
 </script>
 </body>
