@@ -1378,8 +1378,8 @@ function openCheckoutModal() {
         ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ҚҚС 16%)':'(ИП)'}</button>` : ''}
       </div>
       ${isInv ? `
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 space-y-2">
-          <div class="font-extrabold text-blue-800">ТОО «Electicity SHYM» • ҚҚС 16% • ЭСФ</div>
+        <div class="${isTooSel ? 'bg-blue-50 border-blue-200' : 'bg-amber-50 border-amber-200'} border rounded-2xl p-3.5 space-y-2">
+          <div class="font-extrabold ${isTooSel ? 'text-blue-800' : 'text-amber-800'}">${isTooSel ? 'ТОО «Electicity SHYM» • ҚҚС 16% • ЭСФ' : 'ИП БАТЫРХАН • ҚҚС-сыз (УСН) • Kaspi Bank'}</div>
           <input maxlength="12" oninput="checkout.companyBin=this.value.replace(/\D/g,'')" value="${checkout.companyBin}" placeholder="БСН / ИИН (12 сан)" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-sm" />
           <input oninput="checkout.companyName=this.value" value="${checkout.companyName}" placeholder="ТОО / ИП атауы" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-sm" />
           <input oninput="checkout.companyIban=this.value" value="${checkout.companyIban}" placeholder="Компания шоты (ИИК, міндетті емес)" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-xs" />
