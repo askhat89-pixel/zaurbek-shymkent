@@ -605,7 +605,7 @@
         <span style="display:block;margin-top:6px;color:#64748b;font-size:12px">Веб-панель продавца доступна только с компьютера или ноутбука.</span>
       </p>
       <button type="button" onclick="try{navigator.clipboard.writeText('https://zaurbek.kz/seller.html');this.textContent='✓ Сілтеме көшірілді';}catch(e){}" style="width:100%;padding:12px 14px;border-radius:13px;border:1.5px solid #0F766E;background:#f0fdfa;color:#0F766E;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:10px">📋 zaurbek.kz/seller.html көшіру</button>
-      <a href="site.html" style="display:block;padding:11px 14px;border-radius:13px;background:#0f172a;color:#fff;font-size:13px;font-weight:800;text-decoration:none">← Интернет-дүкенге өту</a>
+      <a href="./" style="display:block;padding:11px 14px;border-radius:13px;background:#0f172a;color:#fff;font-size:13px;font-weight:800;text-decoration:none">← Интернет-дүкенге өту</a>
     </div>
   </div>
 
@@ -659,7 +659,7 @@
       </form>
 
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#64748b">
-        <a href="site.html" style="color:#0F766E;font-weight:700;text-decoration:none" id="authBackStore">← Дүкенге қайту</a>
+        <a href="./" style="color:#0F766E;font-weight:700;text-decoration:none" id="authBackStore">← Дүкенге қайту</a>
         <span style="font-weight:600">zaurbek.kz</span>
       </div>
     </div>
@@ -676,7 +676,7 @@
           </div>
           <div class="min-w-0">
             <div class="font-extrabold text-base leading-tight">Заурбек Бизнес</div>
-            <div class="text-xs text-[var(--muted-foreground)]">💻 Веб-панель (ПК)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">💻 Админ & Сатушы (ПК)</div>
           </div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
@@ -701,7 +701,7 @@
         <div class="text-[var(--muted-foreground)]">Арғынбеков көш., 5/7, 1–2 қабат</div>
         <div class="text-[var(--muted-foreground)]">09:00 – 19:00 • +7 (702) 423-39-40</div>
         <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="block text-center py-2 mt-1 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] font-semibold transition">2ГИС • 4.8 ★</a>
-        <a href="site.html" class="block text-center py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:opacity-85 font-semibold transition">← Интернет-дүкен</a>
+        <a href="./" class="block text-center py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:opacity-85 font-semibold transition">← Интернет-дүкен</a>
       </div>
     </aside>
 
@@ -1541,6 +1541,24 @@ async function sendTelegramTestFromSeller() {
     showToast('Серверге байланыс жоқ');
   }
 }
+let _sysHealth = null;
+let _sysHealthErr = '';
+async function fetchSellerSystemHealth(notify = false) {
+  const base = getSellerApiBase();
+  if (!base) { _sysHealth = null; _sysHealthErr = 'API URL орнатылмаған'; render(); return; }
+  try {
+    const r = await fetch(base + '/api/health', { signal: AbortSignal.timeout(7000) });
+    if (!r.ok) { _sysHealth = null; _sysHealthErr = 'HTTP ' + r.status; if (notify) showToast('Қате: HTTP ' + r.status); render(); return; }
+    _sysHealth = await r.json();
+    _sysHealthErr = '';
+    if (notify) showToast('✓ Жүйе күйі жаңартылды');
+  } catch (e) {
+    _sysHealth = null;
+    _sysHealthErr = 'Байланыс жоқ';
+    if (notify) showToast('Серверге байланыс жоқ');
+  }
+  render();
+}
 function normalizeServerOrder(o) {
   return {
     id: o.id,
@@ -2201,6 +2219,43 @@ function renderStore() {
           <button onclick="sendTelegramTestFromSeller()" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">Тест Telegram</button>
         </div>
         <div class="text-[10.5px] text-[var(--muted-foreground)]">Қосылғанда жаңа тапсырыстар мен «✓ Ақша түсті» батырмасы @zaurbek_shym_bot-қа лезде барады. <a href="privacy.html" target="_blank" rel="noopener" class="underline">Privacy Policy</a></div>
+      </div>
+
+      <!-- Live System Status Card (Admin Monitoring) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-extrabold text-sm">⚡ ${isKk ? 'Жүйе күйі (Админ мониторинг)' : 'Статус системы (Мониторинг)'}</div>
+          <button onclick="fetchSellerSystemHealth(true)" class="px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[11px] font-bold">↻ ${isKk ? 'Жаңарту' : 'Обновить'}</button>
+        </div>
+        ${_sysHealth ? `
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Backend API</span>
+              <span class="px-1.5 py-0.5 rounded ok-soft font-bold">Online</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Telegram бот</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.telegramConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.telegramConfigured ? 'Қосулы' : 'Бапталмаған'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">SMS-код</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${!_sysHealth.smsDemoMode ? 'ok-soft' : 'ip-badge'}">${!_sysHealth.smsDemoMode ? _sysHealth.smsProvider : 'Demo 1234'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Halyk ePay</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'Test' : 'Live') : 'Бапталмаған'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Freedom Pay</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'Test' : 'Live') : 'Бапталмаған'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">База & Қызметкер</span>
+              <span class="px-1.5 py-0.5 rounded too-badge font-bold">${_sysHealth.dbMode} • ${_sysHealth.sellerUserCount || 0}</span>
+            </div>
+          </div>
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">Сілтемелер: <a href="./" target="_blank" rel="noopener" class="underline">zaurbek.kz</a> • <a href="offer.html" target="_blank" rel="noopener" class="underline">Оферта</a> • <a href="verify.html" target="_blank" rel="noopener" class="underline">QR тексеру</a></div>
+        ` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 font-semibold">${escAttr(_sysHealthErr || 'Тексерілуде...')}</div>`}
       </div>
 
       <!-- Couriers -->
