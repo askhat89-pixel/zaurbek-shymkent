@@ -1033,6 +1033,38 @@ function toast(msg) {
 
 function normBT(t) { return t === 'ip' ? 'ip' : (t === 'too' || t === 'company' ? 'too' : 'individual'); }
 function isBizMode() { const bt = normBT((state.user && state.user.accountType) || state.mode); return bt === 'ip' || bt === 'too'; }
+function escHtmlAuth(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function realUserPhone(u) {
+  const p = String((u && u.phone) || '').trim();
+  return p && !p.startsWith('email:') ? p : '';
+}
+function isUserLoggedIn(u) {
+  return Boolean(u && (realUserPhone(u) || (u.email && String(u.email).trim()) || u.id || (u.name && String(u.name).trim()) || (u.companyName && String(u.companyName).trim())));
+}
+function getUserDisplayName(u) {
+  if (!u) return '';
+  const bt = normBT(u.accountType);
+  if (bt === 'too' || bt === 'ip') {
+    return String(u.companyName || '').trim() || String(u.name || '').trim() || (bt === 'too' ? 'ТОО' : 'ИП');
+  }
+  return String(u.name || '').trim() || realUserPhone(u) || String(u.email || '').trim() || 'Жеке тұлға';
+}
+function getUserShortLabel(u) {
+  const bt = normBT(u.accountType);
+  const full = getUserDisplayName(u);
+  const short = full.length > 18 ? full.slice(0, 17) + '…' : full;
+  return (bt === 'too' ? '🏢 ' : (bt === 'ip' ? '🧑‍💼 ' : '👤 ')) + short;
+}
+function getLoginSuccessToast(u) {
+  const bt = normBT(u && u.accountType);
+  const label = getUserDisplayName(u);
+  const bin = String((u && u.companyBin) || '').replace(/\D/g, '');
+  if (bt === 'too') return `🏢 ${label}${bin ? ` (БСН: ${bin})` : ''} — ТОО ретінде кірдіңіз!`;
+  if (bt === 'ip') return `🧑‍💼 ${label}${bin ? ` (ИИН: ${bin})` : ''} — ИП ретінде кірдіңіз!`;
+  return `👤 ${label} — жеке тұлға ретінде кірдіңіз!`;
+}
 function syncModeUI() {
   const bt = normBT((state.user && state.user.accountType) || state.mode);
   const ib = document.getElementById('modeIndBtn');
@@ -1045,11 +1077,15 @@ function syncModeUI() {
   }
   const ab = document.getElementById('authBtn');
   if (ab) {
-    if (state.user && state.user.phone) {
+    if (isUserLoggedIn(state.user)) {
       const ubt = normBT(state.user.accountType);
-      ab.textContent = (ubt === 'too' ? '🏢 ' : (ubt === 'ip' ? '🧑‍💼 ' : '👤 ')) + (ubt !== 'individual' ? (state.user.companyName || (ubt === 'ip' ? 'ИП' : 'ТОО')).slice(0, 14) : (state.user.name || state.user.phone));
+      const bin = String(state.user.companyBin || '').replace(/\D/g, '');
+      const binTxt = (ubt === 'too' || ubt === 'ip') && bin ? ` • ${ubt === 'too' ? 'БСН' : 'ИИН'}: ${bin}` : '';
+      ab.title = getUserDisplayName(state.user) + binTxt;
+      ab.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:9999px;background:#059669;flex-shrink:0"></span><span>${escHtmlAuth(getUserShortLabel(state.user))}</span></span>`;
       ab.className = 'px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap ' + (ubt === 'too' ? 'bg-blue-50 border border-blue-200 text-blue-700' : (ubt === 'ip' ? 'bg-amber-50 border border-amber-200 text-amber-700' : 'bg-emerald-50 border border-emerald-200 text-emerald-700'));
     } else {
+      ab.title = '';
       ab.textContent = state.lang === 'kk' ? 'Кіру' : 'Войти';
       ab.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold hover:border-slate-400 whitespace-nowrap';
     }
@@ -1251,8 +1287,9 @@ function normPhone(raw) {
 }
 
 function openAuthModal() {
-  if (state.user && state.user.phone) {
-    authDraft = { step: 1, accountType: state.user.accountType || state.mode, phone: state.user.phone, name: state.user.name || '', companyName: state.user.companyName || '', companyBin: state.user.companyBin || '', companyIban: state.user.companyIban || '', companyContact: state.user.companyContact || '', otpCode: '1234' };
+  if (isUserLoggedIn(state.user)) {
+    const rPhone = realUserPhone(state.user);
+    authDraft = { step: 1, channel: state.user.channel || (state.user.email && !rPhone ? 'email' : 'whatsapp'), accountType: normBT(state.user.accountType || state.mode), phone: rPhone || '+7 (7', email: state.user.email || '', name: state.user.name || '', companyName: state.user.companyName || '', companyBin: state.user.companyBin || '', companyIban: state.user.companyIban || '', companyContact: state.user.companyContact || '', otpCode: '1234' };
   } else {
     authDraft.step = 1;
     authDraft.accountType = state.mode || 'individual';
@@ -1382,14 +1419,14 @@ async function siteVerifyOtp() {
   } else if (code !== '1234') { toast('Қате код (демо: 1234)'); return; }
   state.user = u;
   state.mode = u.accountType;
-  checkout.phone = u.phone;
+  checkout.phone = realUserPhone(u) || checkout.phone;
   if (['ip', 'too', 'company'].includes(u.accountType)) {
     checkout.sellerId = normBT(u.accountType) === 'too' ? 'too' : 'ip'; checkout.payMethod = 'invoice';
     checkout.companyName = u.companyName; checkout.companyBin = u.companyBin;
     checkout.companyIban = u.companyIban || ''; checkout.companyContact = u.companyContact || '';
   }
   saveSiteState(); syncModeUI(); renderCatalog(); closeModal();
-  toast(u.accountType === 'company' ? '🏢 Компания ретінде кірдіңіз!' : '👤 Жеке тұлға ретінде кірдіңіз!');
+  toast(getLoginSuccessToast(u));
 }
 
 function siteLogout() {
