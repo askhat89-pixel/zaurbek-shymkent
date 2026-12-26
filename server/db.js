@@ -58,6 +58,7 @@ function mapUserRow(r) {
     companyIban: r.company_iban || '',
     companyContact: r.company_contact || '',
     bonus: Number(r.bonus || 0),
+    hasPassword: Boolean(r.password_hash),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -251,6 +252,7 @@ class SqliteStore {
       CREATE INDEX IF NOT EXISTS idx_sync_logs_created ON sync_logs(created_at DESC);
     `);
     try { this.db.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT'); } catch {}
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_synced_at TEXT'); } catch {}
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_doc_number TEXT'); } catch {}
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_last_error TEXT'); } catch {}
@@ -517,6 +519,34 @@ class SqliteStore {
     return { user: mapUserRow(user), sessionToken };
   }
 
+  async setUserPassword(userId, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw Object.assign(new Error('Құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    const existing = this.db.prepare('SELECT * FROM users WHERE id = ?').get(String(userId));
+    if (!existing) return null;
+    this.db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+      .run(hashPassword(String(newPassword)), nowIso(), String(userId));
+    return mapUserRow(this.db.prepare('SELECT * FROM users WHERE id = ?').get(String(userId)));
+  }
+
+  async loginUserWithPassword(identifier, password) {
+    const clean = String(identifier || '').trim();
+    const isEmail = clean.includes('@');
+    const row = isEmail
+      ? this.db.prepare('SELECT * FROM users WHERE lower(email) = ? OR phone = ?').get(clean.toLowerCase(), 'email:' + clean.toLowerCase())
+      : this.db.prepare('SELECT * FROM users WHERE phone = ?').get(clean);
+    if (!row || !row.password_hash || !verifyPassword(String(password || ''), row.password_hash)) {
+      return null;
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const now = nowIso();
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    this.db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(sha256(sessionToken), row.id, now, sessExp);
+    return { user: mapUserRow(row), sessionToken };
+  }
+
   async getSessionUser(token) {
     if (!token) return null;
     const row = this.db.prepare(`
@@ -738,6 +768,7 @@ class PostgresStore {
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
     await this.pool.query(schema);
     await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
+    await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT');
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_synced_at TIMESTAMPTZ');
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_doc_number TEXT');
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_last_error TEXT');
@@ -977,6 +1008,33 @@ class PostgresStore {
     const sessExp = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), user.id, sessExp]);
     return { user: mapUserRow(user), sessionToken };
+  }
+
+  async setUserPassword(userId, newPassword) {
+    if (!newPassword || String(newPassword).length < 4) {
+      throw Object.assign(new Error('Құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    const { rows } = await this.pool.query(
+      'UPDATE users SET password_hash=$1, updated_at=NOW() WHERE id=$2 RETURNING *',
+      [hashPassword(String(newPassword)), String(userId)]
+    );
+    return mapUserRow(rows[0]);
+  }
+
+  async loginUserWithPassword(identifier, password) {
+    const clean = String(identifier || '').trim();
+    const isEmail = clean.includes('@');
+    const { rows } = isEmail
+      ? await this.pool.query('SELECT * FROM users WHERE lower(email)=$1 OR phone=$2 LIMIT 1', [clean.toLowerCase(), 'email:' + clean.toLowerCase()])
+      : await this.pool.query('SELECT * FROM users WHERE phone=$1 LIMIT 1', [clean]);
+    const row = rows[0];
+    if (!row || !row.password_hash || !verifyPassword(String(password || ''), row.password_hash)) {
+      return null;
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), row.id, sessExp]);
+    return { user: mapUserRow(row), sessionToken };
   }
 
   async getSessionUser(token) {

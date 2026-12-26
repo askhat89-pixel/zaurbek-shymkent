@@ -611,7 +611,12 @@
           <div style="font-size:10px;color:#64748b;line-height:1.35">Сервер URL қосылса, авторизация 100% сервер жағынан тексеріледі.</div>
         </div>
 
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:600;color:#334155">
+          <input type="checkbox" id="authRememberChk" checked style="width:16px;height:16px;accent-color:#0B2239" />
+          <span id="authRememberLbl">Нөмірді сақтау (Есте сақтау)</span>
+        </label>
         <button type="submit" id="authSubmitBtn" class="zb-auth-btn" style="margin-top:2px">🔐 Кіру</button>
+        <button type="button" id="authQuickBioBtn" onclick="sellerQuickUnlock()" style="display:none;width:100%;padding:11px;border-radius:13px;border:1.5px solid #FF8C00;background:#fff7ed;color:#0B2239;font-size:13px;font-weight:800;cursor:pointer">🔒 PIN / Face ID-мен кіру</button>
       </form>
 
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#64748b">
@@ -1400,6 +1405,11 @@ async function submitSellerLogin(e) {
       setLockoutState({ fails: 0, until: 0 });
       try { localStorage.setItem(SELLER_TOKEN_KEY, j.sellerToken); } catch (err) {}
       saveSellerSession({ ...j.sellerUser, mode: 'online' });
+      if (window.ZB_SEC) {
+        const rem = document.getElementById('authRememberChk')?.checked !== false;
+        if (rem) window.ZB_SEC.rememberAccount(phone, j.sellerUser.name || phone);
+        else window.ZB_SEC.clearRemember();
+      }
       unlockSellerApp();
       showToast(kk ? `Қош келдіңіз, ${j.sellerUser.name || j.sellerUser.phone}!` : `Добро пожаловать, ${j.sellerUser.name || j.sellerUser.phone}!`);
       return;
@@ -2287,6 +2297,24 @@ function renderStore() {
           <button onclick="copyText('${e.name} | БИН: ${e.bin} | ИИК: ${e.iban} | ${e.bank}')" class="mt-1 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-semibold">${state.lang === 'kk' ? 'Реквизитті көшіру' : 'Копировать реквизиты'}</button>
         </div>
       `).join('')}
+
+      <!-- Security: Quick PIN (30 min auto-lock) & Face ID -->
+      ${(() => {
+        const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-extrabold text-sm">🔐 ${isKk ? 'Жылдам кіру: PIN / Face ID' : 'Быстрый вход: PIN / Face ID'}</div>
+              <span class="px-2 py-0.5 rounded font-bold ${(sc.pinEnabled || sc.bioEnabled) ? 'ok-soft' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${(sc.pinEnabled || sc.bioEnabled) ? '30 мин' : (isKk ? 'Өшірулі' : 'Выкл')}</span>
+            </div>
+            <div class="text-[var(--muted-foreground)]">PIN: <b>${sc.pinEnabled ? '✓' : '—'}</b> • Face ID / Саусақ ізі: <b>${sc.bioEnabled ? '✓' : '—'}</b> • ${isKk ? 'Жабылған соң 30 минуттан кейін сұрайды' : 'Через 30 мин после закрытия'}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openSellerSecurityModal()" class="py-2 rounded-xl seller-brand font-bold">⚙ ${isKk ? 'PIN / Face ID баптау' : 'Настроить'}</button>
+              <button onclick="if(window.ZB_SEC && (sc.pinEnabled || sc.bioEnabled)) window.ZB_SEC.lockNow(); else openSellerSecurityModal();" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${isKk ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
+            </div>
+          </div>
+        `;
+      })()}
 
       <!-- Server & Telegram Card -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
@@ -5741,5 +5769,355 @@ function scrollAppToTop() {
 })();
 
 </script>
+<script>
+function sellerQuickUnlock() {
+  if (window.ZB_SEC) window.ZB_SEC.lockNow();
+}
+function openSellerSecurityModal() {
+  const isKk = state.lang !== 'ru';
+  const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
+  const nativeBio = window.ZB_SEC && window.ZB_SEC.isNativeBio();
+  showSheet(`
+    <div class="p-4 space-y-3.5 text-xs pb-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">🔐 ${isKk ? 'PIN / Face ID (30 мин авто-бұғат)' : 'PIN / Face ID (авто 30 мин)'}</h3>
+          <div class="text-[var(--muted-foreground)]">${isKk ? 'Сатушы PRO жабылған соң 30 минуттан кейін сұрайды' : 'Запрашивается через 30 мин'}</div>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold">×</button>
+      </div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
+        <div class="font-bold text-sm">1. 4 сандық PIN код</div>
+        <input id="sellerNewPin" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-center text-lg tracking-[0.4em]" />
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="saveSellerPin()" class="py-2.5 rounded-xl seller-brand font-bold">${isKk ? 'PIN сақтау' : 'Сохранить PIN'}</button>
+          ${sc.pinEnabled ? `<button onclick="window.ZB_SEC.disablePin(); render(); openSellerSecurityModal();" class="py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">${isKk ? 'Өшіру' : 'Выкл'}</button>` : `<button onclick="closeModal()" class="py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">${isKk ? 'Жабу' : 'Закрыть'}</button>`}
+        </div>
+      </div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізі' : 'Отпечаток пальца'}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? 'Қолжетімді ✓' : 'Android APK ішінде толық істейді'}</div>
+        </div>
+        <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? '✓ Face ID қосылды' : 'Өшірілді');" style="width:20px;height:20px;accent-color:#FF8C00" />
+      </div>
+      ${(sc.pinEnabled || sc.bioEnabled) ? `<button onclick="closeModal(); window.ZB_SEC.lockNow();" class="w-full py-3 rounded-xl border border-[#FF8C00] font-extrabold text-xs" style="color:#0B2239">🔒 ${isKk ? 'Қазір тексеру (Бұғаттау)' : 'Проверить блокировку'}</button>` : ''}
+    </div>
+  `);
+}
+async function saveSellerPin() {
+  const pin = String(document.getElementById('sellerNewPin')?.value || '').replace(/\D/g, '');
+  if (pin.length !== 4) { showToast('4 сан енгізіңіз!', '!'); return; }
+  await window.ZB_SEC.setPin(pin);
+  showToast('✓ Seller PRO PIN сақталды (30 мин авто-бұғат)');
+  render();
+  openSellerSecurityModal();
+}
+// Pre-fill remembered phone on Seller auth gate
+setTimeout(() => {
+  try {
+    const sc = window.ZB_SEC && window.ZB_SEC.load();
+    const ph = document.getElementById('authPhoneInput');
+    if (sc && sc.remember && sc.savedLogin && ph && ph.value === '+7 (7') {
+      ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
+      if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
+    }
+    const qb = document.getElementById('authQuickBioBtn');
+    if (qb && sc && (sc.pinEnabled || sc.bioEnabled) && getSellerSession()) {
+      qb.style.display = 'block';
+    }
+  } catch (e) {}
+}, 250);
+</script>
+
+<script>
+// === Zaurbek Quick Security: Remember Me + Salted SHA-256 4-digit PIN + Face ID/Fingerprint + 30-min Auto-Lock ===
+(function () {
+  const KEY = 'zb_sec_seller_v1';
+  const IDLE_MS = 30 * 60 * 1000; // 30 минут
+  let lockInput = '';
+  let lastTouch = 0;
+
+  function loadSec() {
+    try { return Object.assign({ remember: true, savedLogin: '', savedName: '', pinEnabled: false, pinSalt: '', pinHash: '', bioEnabled: false, lastActiveAt: 0, failCount: 0, lockUntil: 0 }, JSON.parse(localStorage.getItem(KEY) || '{}')); }
+    catch (e) { return { remember: true, savedLogin: '', savedName: '', pinEnabled: false, pinSalt: '', pinHash: '', bioEnabled: false, lastActiveAt: 0, failCount: 0, lockUntil: 0 }; }
+  }
+  function saveSec(obj) {
+    try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  async function sha256Hex(str) {
+    try {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) {}
+    // Deterministic fallback only if WebCrypto unavailable (non-HTTPS local preview)
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 'fb_' + (h >>> 0).toString(16);
+  }
+  function randSalt() {
+    try {
+      const a = new Uint8Array(12);
+      crypto.getRandomValues(a);
+      return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return String(Date.now()) + '_' + Math.random().toString(36).slice(2); }
+  }
+  function isNativeBio() {
+    try { return Boolean(window.ZaurbekBiometric && typeof window.ZaurbekBiometric.isAvailable === 'function' && window.ZaurbekBiometric.isAvailable()); }
+    catch (e) { return false; }
+  }
+  function canUseBio() {
+    if (isNativeBio()) return true;
+    try { return Boolean(window.PublicKeyCredential && location.protocol === 'https:'); } catch (e) { return false; }
+  }
+
+  function ensureLockEl() {
+    let el = document.getElementById('zbLockScreen');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'zbLockScreen';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;background:linear-gradient(160deg,#071626 0%,#0B2239 58%,#163E63 100%);color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow-y:auto;';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function renderDots() {
+    const dots = document.querySelectorAll('#zbLockScreen .zb-pin-dot');
+    dots.forEach((d, idx) => {
+      const filled = idx < lockInput.length;
+      d.style.background = filled ? '#FF8C00' : 'rgba(255,255,255,0.22)';
+      d.style.transform = filled ? 'scale(1.18)' : 'scale(1)';
+      d.style.boxShadow = filled ? '0 0 12px rgba(255,140,0,0.65)' : 'none';
+    });
+  }
+
+  function setLockMsg(txt, isErr) {
+    const m = document.getElementById('zbLockMsg');
+    if (!m) return;
+    m.textContent = txt || '';
+    m.style.color = isErr ? '#fca5a5' : 'rgba(255,255,255,0.72)';
+  }
+
+  function closeLock() {
+    const el = document.getElementById('zbLockScreen');
+    if (el) el.style.display = 'none';
+    lockInput = '';
+    const sec = loadSec();
+    sec.lastActiveAt = Date.now();
+    sec.failCount = 0;
+    sec.lockUntil = 0;
+    saveSec(sec);
+  }
+
+  function showLockScreen(autoTriggerBio) {
+    const sec = loadSec();
+    if (!sec.pinEnabled && !sec.bioEnabled) return;
+    const u = (typeof getSellerSession === 'function' && Boolean(getSellerSession()));
+    if (!u) return;
+    lockInput = '';
+    const el = ensureLockEl();
+    const label = ((typeof getSellerSession === 'function' && getSellerSession()?.name) || '') || sec.savedName || sec.savedLogin || 'Заурбек PRO';
+    const sub = sec.savedLogin ? String(sec.savedLogin) : '';
+    const bioBtnHtml = sec.bioEnabled
+      ? '<button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:68px;height:68px;border-radius:99px;border:1.5px solid rgba(255,140,0,0.55);background:rgba(255,140,0,0.14);color:#FF8C00;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Face ID / Саусақ ізі">🔒</button>'
+      : '<div style="width:68px;height:68px"></div>';
+    el.innerHTML = `
+      <div style="width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div style="width:62px;height:62px;border-radius:18px;background:#fff;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center">
+          <img src="icons/zaurbek-mark.png" alt="Zaurbek" style="width:100%;height:100%;object-fit:contain" />
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:18px;font-weight:900;letter-spacing:-0.01em">Заурбек PRO</div>
+          <div style="font-size:13px;font-weight:700;color:#FF8C00;margin-top:3px">${String(label).replace(/[<>&]/g,'')}</div>
+          ${sub ? `<div style="font-size:11.5px;color:rgba(255,255,255,0.65);font-family:ui-monospace,monospace;margin-top:2px">${String(sub).replace(/[<>&]/g,'')}</div>` : ''}
+        </div>
+        <div id="zbLockMsg" style="font-size:12px;color:rgba(255,255,255,0.75);min-height:18px;text-align:center">
+          ${sec.pinEnabled ? '4 сандық PIN кодты енгізіңіз' : 'Face ID / Саусақ ізімен растаңыз'}
+        </div>
+        ${sec.pinEnabled ? `
+          <div style="display:flex;gap:16px;margin:4px 0 6px">
+            <span class="zb-pin-dot" style="width:14px;height:14px;border-radius:99px;background:rgba(255,255,255,0.22);transition:all .15s"></span>
+            <span class="zb-pin-dot" style="width:14px;height:14px;border-radius:99px;background:rgba(255,255,255,0.22);transition:all .15s"></span>
+            <span class="zb-pin-dot" style="width:14px;height:14px;border-radius:99px;background:rgba(255,255,255,0.22);transition:all .15s"></span>
+            <span class="zb-pin-dot" style="width:14px;height:14px;border-radius:99px;background:rgba(255,255,255,0.22);transition:all .15s"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,68px);gap:14px;justify-content:center">
+            ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" onclick="window.ZB_SEC.tapDigit('${n}')" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.09);color:#fff;font-size:24px;font-weight:700;cursor:pointer">${n}</button>`).join('')}
+            ${bioBtnHtml}
+            <button type="button" onclick="window.ZB_SEC.tapDigit('0')" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.09);color:#fff;font-size:24px;font-weight:700;cursor:pointer">0</button>
+            <button type="button" onclick="window.ZB_SEC.tapBack()" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.85);font-size:20px;font-weight:700;cursor:pointer">⌫</button>
+          </div>
+        ` : `
+          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer">🔒 Face ID / Саусақ ізімен кіру</button>
+        `}
+        <button type="button" onclick="window.ZB_SEC.escapeToLogin()" style="margin-top:8px;border:none;background:transparent;color:rgba(255,255,255,0.72);font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Құпиясөзбен / басқа аккаунтпен кіру</button>
+      </div>
+    `;
+    el.style.display = 'flex';
+    if (autoTriggerBio && sec.bioEnabled && isNativeBio()) {
+      setTimeout(() => window.ZB_SEC.triggerBioUnlock(), 350);
+    }
+  }
+
+  async function tapDigit(d) {
+    const sec = loadSec();
+    if (sec.lockUntil && sec.lockUntil > Date.now()) {
+      const s = Math.ceil((sec.lockUntil - Date.now()) / 1000);
+      setLockMsg(`Тым көп қате! ${s} секунд күтіңіз.`, true);
+      return;
+    }
+    if (lockInput.length >= 4) return;
+    lockInput += String(d);
+    renderDots();
+    if (lockInput.length === 4) {
+      const h = await sha256Hex(sec.pinSalt + ':' + lockInput);
+      if (h === sec.pinHash) {
+        closeLock();
+        if (typeof showToast === 'function') showToast('✓ Қош келдіңіз!');
+      } else {
+        sec.failCount = (sec.failCount || 0) + 1;
+        if (sec.failCount >= 5) {
+          sec.failCount = 0;
+          sec.lockUntil = Date.now() + 60000;
+          setLockMsg('5 қате PIN! 60 секундқа бұғатталды.', true);
+        } else {
+          setLockMsg(`PIN қате (${sec.failCount}/5). Қайта көріңіз.`, true);
+        }
+        saveSec(sec);
+        lockInput = '';
+        setTimeout(renderDots, 180);
+      }
+    }
+  }
+
+  function tapBack() {
+    if (lockInput.length > 0) lockInput = lockInput.slice(0, -1);
+    renderDots();
+  }
+
+  function triggerBioUnlock() {
+    if (isNativeBio()) {
+      window.__zbBiometricResult = function (ok, err) {
+        if (ok) {
+          closeLock();
+          if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
+        } else if (err && err !== 'canceled') {
+          setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
+        }
+      };
+      window.ZaurbekBiometric.authenticate('Заурбек PRO', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+      return;
+    }
+    setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN енгізіңіз (Android APK-да толық істейді)', true);
+  }
+
+  function escapeToLogin() {
+    closeLock();
+    if(typeof sellerLogout==='function') sellerLogout();
+  }
+
+  function touchActive(force) {
+    const now = Date.now();
+    if (!force && now - lastTouch < 15000) return;
+    lastTouch = now;
+    const lockEl = document.getElementById('zbLockScreen');
+    if (lockEl && lockEl.style.display === 'flex') return;
+    const sec = loadSec();
+    sec.lastActiveAt = now;
+    saveSec(sec);
+  }
+
+  function checkIdleLock() {
+    const sec = loadSec();
+    if (!sec.pinEnabled && !sec.bioEnabled) return false;
+    if (!(typeof getSellerSession === 'function' && Boolean(getSellerSession()))) return false;
+    const last = Number(sec.lastActiveAt || 0);
+    if (last > 0 && Date.now() - last >= IDLE_MS) {
+      showLockScreen(true);
+      return true;
+    }
+    return false;
+  }
+
+  window.ZB_SEC = {
+    IDLE_MS,
+    load: loadSec,
+    save: saveSec,
+    isNativeBio,
+    canUseBio,
+    async setPin(pin) {
+      const p = String(pin || '').replace(/\D/g, '');
+      if (p.length !== 4) throw new Error('PIN дәл 4 сан болуы тиіс');
+      const salt = randSalt();
+      const hash = await sha256Hex(salt + ':' + p);
+      const sec = loadSec();
+      sec.pinEnabled = true;
+      sec.pinSalt = salt;
+      sec.pinHash = hash;
+      sec.failCount = 0;
+      sec.lockUntil = 0;
+      sec.lastActiveAt = Date.now();
+      saveSec(sec);
+    },
+    disablePin() {
+      const sec = loadSec();
+      sec.pinEnabled = false;
+      sec.pinSalt = '';
+      sec.pinHash = '';
+      saveSec(sec);
+    },
+    setBio(enabled) {
+      const sec = loadSec();
+      sec.bioEnabled = Boolean(enabled);
+      sec.lastActiveAt = Date.now();
+      saveSec(sec);
+    },
+    rememberAccount(login, name) {
+      const sec = loadSec();
+      sec.remember = true;
+      sec.savedLogin = String(login || '');
+      sec.savedName = String(name || '');
+      sec.lastActiveAt = Date.now();
+      saveSec(sec);
+    },
+    clearRemember() {
+      const sec = loadSec();
+      sec.remember = false;
+      sec.savedLogin = '';
+      sec.savedName = '';
+      sec.pinEnabled = false;
+      sec.pinSalt = '';
+      sec.pinHash = '';
+      sec.bioEnabled = false;
+      saveSec(sec);
+    },
+    lockNow() { showLockScreen(false); },
+    showLockScreen,
+    closeLock,
+    tapDigit,
+    tapBack,
+    triggerBioUnlock,
+    escapeToLogin,
+    checkIdleLock,
+    touchActive,
+  };
+
+  // Lifecycle listeners: stamp lastActiveAt on exit, re-check 30-min lock on return!
+  ['click', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => touchActive(false), { passive: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      touchActive(true);
+    } else if (document.visibilityState === 'visible') {
+      if (!checkIdleLock()) touchActive(true);
+    }
+  });
+  window.addEventListener('pagehide', () => touchActive(true));
+  window.addEventListener('beforeunload', () => touchActive(true));
+  setTimeout(() => { if (!checkIdleLock()) touchActive(true); }, 600);
+})();
+</script>
+
 </body>
 </html>

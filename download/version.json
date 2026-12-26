@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T15:43:52Z",
-  "commit": "safe-zone-icons-navy-orange-theme",
+  "updatedAt": "2026-12-26T19:01:04Z",
+  "commit": "quick-auth-password-pin-30m-biometric",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "eb6ccd3c9c2e7bc972eea9906180fd2bd377103bd284ab7fed64f811c65ece12",
-      "size": 4791051,
-      "caption": "Заурбек — Сатып алушы (Android) • Түзетілген иконка (кесілмейді) + #0B2239/#FF8C00 жаңа дизайн"
+      "sha256": "c73bb2666cbe26f10ce9bf5c6178670f4c2afe0053533dbbb9263956d2c84fae",
+      "size": 4890889,
+      "caption": "Заурбек — Сатып алушы (Android) • Құпиясөз + Есте сақтау + 4 сандық PIN (30 мин) + Face ID / Саусақ ізі"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "66d5fccc61f748afc080e22b2efd1c0d149eefea8371510017e69d25b93e2d52",
-      "size": 4810236,
-      "caption": "Заурбек — Сатушы PRO (Android) • Түзетілген PRO иконка + #0B2239/#FF8C00 жаңа дизайн"
+      "sha256": "d477ca3463acc9ff9d5c4c5a81b8d285299dd0866d6160cdb7b5e6a006311c0d",
+      "size": 4887562,
+      "caption": "Заурбек — Сатушы PRO (Android) • Есте сақтау + 4 сандық PIN (30 мин) + Face ID / Саусақ ізі"
     }
   ]
 }

@@ -1,6 +1,13 @@
 package kz.zaurbek.seller;
 
 import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
+import android.os.CancellationSignal;
+import androidx.core.content.ContextCompat;
+import org.json.JSONObject;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -78,6 +85,7 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             // Expose native Android A4 Print / Save as PDF bridge to JS
             getBridge().getWebView().addJavascriptInterface(new AndroidPrintBridge(), "AndroidPrint");
+            getBridge().getWebView().addJavascriptInterface(new AndroidBiometricBridge(), "ZaurbekBiometric");
 
             // Route external bank/WhatsApp/tel links to native phone apps
             getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
@@ -180,6 +188,106 @@ public class MainActivity extends BridgeActivity {
             }
             Toast.makeText(this, "Тиісті қосымша телефоныңызда табылмады", Toast.LENGTH_SHORT).show();
             return e instanceof ActivityNotFoundException;
+        }
+    }
+
+
+    private void deliverBiometricResult(final boolean ok, final String errMsg) {
+        runOnUiThread(() -> {
+            WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
+            if (wv == null) return;
+            String safeErr = JSONObject.quote(errMsg != null ? errMsg : "");
+            wv.evaluateJavascript(
+                    "if(window.__zbBiometricResult){window.__zbBiometricResult(" + (ok ? "true" : "false") + "," + safeErr + ");}",
+                    null
+            );
+        });
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 9421) {
+            deliverBiometricResult(resultCode == RESULT_OK, resultCode == RESULT_OK ? "" : "canceled");
+        }
+    }
+
+    public class AndroidBiometricBridge {
+        @JavascriptInterface
+        public boolean isAvailable() {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    BiometricManager bm = getSystemService(BiometricManager.class);
+                    if (bm != null) {
+                        int res = bm.canAuthenticate(
+                                BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                        | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                        );
+                        if (res == BiometricManager.BIOMETRIC_SUCCESS) return true;
+                    }
+                }
+                KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                return km != null && km.isKeyguardSecure();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void authenticate(final String title, final String subtitle) {
+            runOnUiThread(() -> {
+                String safeTitle = (title != null && !title.trim().isEmpty()) ? title : "Заурбек — Кіруді растау";
+                String safeSub = (subtitle != null && !subtitle.trim().isEmpty()) ? subtitle : "Face ID, саусақ ізі немесе экран құлпы";
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        BiometricPrompt.Builder b = new BiometricPrompt.Builder(MainActivity.this)
+                                .setTitle(safeTitle)
+                                .setSubtitle(safeSub);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            b.setAllowedAuthenticators(
+                                    BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                            | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                                            | BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                            );
+                        } else {
+                            b.setDeviceCredentialAllowed(true);
+                        }
+                        BiometricPrompt prompt = b.build();
+                        prompt.authenticate(
+                                new CancellationSignal(),
+                                ContextCompat.getMainExecutor(MainActivity.this),
+                                new BiometricPrompt.AuthenticationCallback() {
+                                    @Override
+                                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                        deliverBiometricResult(true, "");
+                                    }
+                                    @Override
+                                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                        deliverBiometricResult(false, errString != null ? errString.toString() : "error");
+                                    }
+                                    @Override
+                                    public void onAuthenticationFailed() {
+                                        // Wait for retry or final error
+                                    }
+                                }
+                        );
+                        return;
+                    }
+                    KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                    if (km != null && km.isKeyguardSecure()) {
+                        Intent intent = km.createConfirmDeviceCredentialIntent(safeTitle, safeSub);
+                        if (intent != null) {
+                            startActivityForResult(intent, 9421);
+                            return;
+                        }
+                    }
+                    deliverBiometricResult(false, "unavailable");
+                } catch (Exception e) {
+                    deliverBiometricResult(false, e.getMessage() != null ? e.getMessage() : "error");
+                }
+            });
         }
     }
 

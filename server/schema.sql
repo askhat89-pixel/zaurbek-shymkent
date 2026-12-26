@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   phone TEXT UNIQUE NOT NULL,
   email TEXT,
+  password_hash TEXT,
   account_type TEXT NOT NULL DEFAULT 'individual' CHECK (account_type IN ('individual', 'ip', 'too', 'company')),
   name TEXT,
   company_name TEXT,

@@ -463,6 +463,36 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     }
 
+    if (req.method === 'POST' && pathname === '/api/auth/set-password') {
+      const user = await store.getSessionUser(getBearer());
+      if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
+      const body = await readJson(req);
+      const pw = String(body.password || '').trim();
+      if (pw.length < 4) return sendJson(res, 400, { error: 'Құпиясөз кемі 4 таңба болуы тиіс' });
+      const updated = await store.setUserPassword(user.id, pw);
+      return sendJson(res, 200, { ok: true, user: updated });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth/login-password') {
+      const body = await readJson(req);
+      const rawLogin = String(body.login || body.phone || body.email || '').trim();
+      const password = String(body.password || '');
+      const identifier = rawLogin.includes('@') ? normEmail(rawLogin) : normPhone(rawLogin);
+      if (!identifier || !password) {
+        return sendJson(res, 400, { error: 'Логин (телефон/email) және құпиясөз енгізіңіз' });
+      }
+      const rlKey = 'buyer:' + identifier;
+      const waitSec = checkSellerRateLimit(rlKey);
+      if (waitSec > 0) return sendJson(res, 429, { error: `Тым көп қате әрекет! ${waitSec} секунд күтіңіз.` });
+      const result = await store.loginUserWithPassword(identifier, password);
+      if (!result) {
+        const lockSec = recordSellerLoginFail(rlKey);
+        return sendJson(res, 401, { error: lockSec > 0 ? `5 қате әрекет! ${lockSec} секундқа бұғатталды.` : 'Логин немесе құпиясөз қате (немесе әлі құпиясөз орнатылмаған)' });
+      }
+      clearSellerLoginFail(rlKey);
+      return sendJson(res, 200, result);
+    }
+
     if (req.method === 'GET' && pathname === '/api/auth/me') {
       const user = await store.getSessionUser(getBearer());
       if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
