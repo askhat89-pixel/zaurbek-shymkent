@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T10:13:09Z",
-  "commit": "remove-cashback-promo-free-delivery",
+  "updatedAt": "2026-12-26T15:20:27Z",
+  "commit": "new-zaurbek-logo-and-icons",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "0ac29f1dd0fd9271975aa7b862ea6a3a319867cb1ffe52470dd95696a24a786c",
-      "size": 4362246,
-      "caption": "Заурбек — Сатып алушы (Android) • Кэшбек, промокод және тегін жеткізу алынды (тек Өзі алып кету 0 ₸), ҚҚС +16%, 2× Артқа растау"
+      "sha256": "a35001cd6dbb765ded89e8d292967eeb5f1b2f6fa71d27e7f21e9f6fbe13fa8f",
+      "size": 4791051,
+      "caption": "Заурбек — Сатып алушы (Android) • Жаңа логотип + 1С каталог синхрондауы + WhatsApp/Email OTP"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "ca4c04df7e8d2a2b82ffea6ce26941e4bee3913d03e114a82c76df3fd67f0222",
-      "size": 4552127,
-      "caption": "Заурбек — Сатушы PRO (Android) • +7(702)210-05-32, 2× Артқа растау, сыртқы сілтемелер"
+      "sha256": "a038231c83ccd078686007cb7a4bc29726d26aaea8eb89c951af0cadda75bab7",
+      "size": 4811346,
+      "caption": "Заурбек — Сатушы PRO (Android) • Жаңа логотип (PRO) + 1С статусы/сурет жүктеу"
     }
   ]
 }
