@@ -59,12 +59,22 @@ export function createPaymentGateway({
   halykClientSecret = '',
   halykTerminalId = '',
   halykTestMode = '1',
+  kaspiPayLink = '',
+  kaspiApiUrl = '',
+  kaspiApiToken = '',
+  kaspiWebhookSecret = '',
   webhookSecret = '',
   publicBaseUrl = '',
   storeSiteUrl = 'https://zaurbek.kz',
 } = {}) {
   const hasFreedom = Boolean(freedomMerchantId && freedomSecretKey);
   const hasHalyk = Boolean(halykClientId && halykClientSecret && halykTerminalId);
+  const cleanKaspiLink = /^https:\/\/(pay\.)?kaspi\.kz\//i.test(String(kaspiPayLink || '').trim())
+    ? String(kaspiPayLink).trim()
+    : '';
+  const hasKaspiLink = Boolean(cleanKaspiLink);
+  const hasKaspiApi = Boolean(kaspiApiUrl && kaspiApiToken);
+  const hasKaspi = hasKaspiLink || hasKaspiApi;
   const halykIsTest = halykTestMode === '1';
   const halykOauthUrl = halykIsTest
     ? 'https://test-epay-oauth.epayment.kz/oauth2/token'
@@ -78,18 +88,22 @@ export function createPaymentGateway({
 
   function getPublicStatus() {
     const providers = [];
-    if (hasFreedom) providers.push('freedompay');
+    if (hasKaspi) providers.push('kaspi');
     if (hasHalyk) providers.push('halyk');
+    if (hasFreedom) providers.push('freedompay');
     return {
-      onlineCardEnabled: hasFreedom || hasHalyk,
+      onlineCardEnabled: hasFreedom || hasHalyk || hasKaspi,
       providers,
-      provider: hasHalyk ? 'halyk' : (hasFreedom ? 'freedompay' : 'demo'),
+      provider: hasHalyk ? 'halyk' : (hasFreedom ? 'freedompay' : (hasKaspi ? 'kaspi' : 'demo')),
+      kaspiPayEnabled: hasKaspi,
+      kaspiMode: hasKaspiApi ? 'api' : (hasKaspiLink ? 'link' : 'demo'),
+      kaspiPayLink: cleanKaspiLink,
       freedomPayEnabled: hasFreedom,
       freedomTestMode: freedomTestMode === '1',
       halykPayEnabled: hasHalyk,
       halykTestMode: halykIsTest,
-      testMode: hasHalyk ? halykIsTest : (freedomTestMode === '1'),
-      webhookConfigured: Boolean(webhookSecret),
+      testMode: hasHalyk ? halykIsTest : (hasFreedom ? (freedomTestMode === '1') : !hasKaspi),
+      webhookConfigured: Boolean(webhookSecret || kaspiWebhookSecret),
       invoiceEnabled: true,
     };
   }
@@ -272,6 +286,58 @@ export function createPaymentGateway({
     return `<?xml version="1.0" encoding="utf-8"?>\n<response><pg_status>${escapeXml(resp.pg_status)}</pg_status><pg_description>${escapeXml(resp.pg_description)}</pg_description><pg_salt>${escapeXml(resp.pg_salt)}</pg_salt><pg_sig>${escapeXml(sig)}</pg_sig></response>`;
   }
 
+  async function initKaspiPayment(order, opts = {}) {
+    if (!hasKaspi) {
+      throw Object.assign(new Error('Kaspi Pay бапталмаған (KASPI_PAY_LINK немесе KASPI_PAY_API_URL / KASPI_PAY_TOKEN)'), { status: 503 });
+    }
+    if (hasKaspiApi) {
+      const base = String(publicBaseUrl || '').replace(/\/+$/, '');
+      const r = await fetch(kaspiApiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Auth-Token': kaspiApiToken,
+        },
+        body: JSON.stringify({
+          orderId: String(order.id),
+          amount: Number(order.total || 0),
+          currency: 'KZT',
+          phone: String(order.phone || '').replace(/\D/g, ''),
+          description: String(opts.description || `Заурбек (Шымкент) — ${order.id}`).slice(0, 140),
+          callbackUrl: base ? `${base}/api/payments/kaspi/callback` : '',
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || (!j.redirectUrl && !j.paymentUrl && !j.qrCode)) {
+        throw Object.assign(new Error(`Kaspi Pay API қатесі: ${j.message || r.status}`), { status: 502 });
+      }
+      return {
+        provider: 'kaspi',
+        mode: 'api',
+        paymentId: j.paymentId || j.id || order.id,
+        redirectUrl: j.redirectUrl || j.paymentUrl || '',
+        qrCode: j.qrCode || '',
+        awaitManualConfirm: false,
+        testMode: false,
+      };
+    }
+    return {
+      provider: 'kaspi',
+      mode: 'link',
+      paymentId: order.id,
+      redirectUrl: cleanKaspiLink,
+      awaitManualConfirm: true,
+      testMode: false,
+    };
+  }
+
+  function verifyKaspiCallback(supplied) {
+    const secret = kaspiWebhookSecret || webhookSecret;
+    if (!secret) return false;
+    return safeEqual(supplied, secret);
+  }
+
   function verifyWebhookSecret(supplied) {
     if (!webhookSecret) return false;
     return safeEqual(supplied, webhookSecret);
@@ -280,12 +346,17 @@ export function createPaymentGateway({
   return {
     hasFreedom,
     hasHalyk,
-    hasOnlinePay: hasFreedom || hasHalyk,
+    hasKaspi,
+    hasKaspiLink,
+    hasKaspiApi,
+    hasOnlinePay: hasFreedom || hasHalyk || hasKaspi,
     getPublicStatus,
     initFreedomPayment,
     initHalykPayment,
+    initKaspiPayment,
     verifyHalykCallback,
     verifyFreedomCallback,
+    verifyKaspiCallback,
     buildFreedomXmlResponse,
     verifyWebhookSecret,
   };

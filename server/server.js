@@ -284,6 +284,10 @@ const payments = createPaymentGateway({
   halykClientSecret: process.env.HALYK_EPAY_CLIENT_SECRET || '',
   halykTerminalId: process.env.HALYK_EPAY_TERMINAL_ID || '',
   halykTestMode: process.env.HALYK_EPAY_TEST_MODE ?? '1',
+  kaspiPayLink: process.env.KASPI_PAY_LINK || '',
+  kaspiApiUrl: process.env.KASPI_PAY_API_URL || '',
+  kaspiApiToken: process.env.KASPI_PAY_TOKEN || '',
+  kaspiWebhookSecret: process.env.KASPI_WEBHOOK_SECRET || '',
   webhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
   publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
   storeSiteUrl: process.env.STORE_SITE_URL || 'https://zaurbek.kz',
@@ -631,7 +635,7 @@ const server = http.createServer(async (req, res) => {
     // 5. Create order (Buyer public endpoint)
     if (req.method === 'POST' && pathname === '/api/orders') {
       const body = await readJson(req);
-      const payMethod = ['card', 'qr', 'installment', 'cod', 'invoice'].includes(body.payMethod) ? body.payMethod : 'card';
+      const payMethod = ['card', 'qr', 'installment', 'cod', 'invoice', 'kaspi', 'halyk', 'freedompay'].includes(body.payMethod) ? body.payMethod : 'card';
       const isInvoice = payMethod === 'invoice';
       const sessionUser = await store.getSessionUser(getBearer());
       const rawBuyerType = body.buyerType || (sessionUser ? sessionUser.accountType : (isInvoice ? 'too' : 'individual'));
@@ -660,8 +664,13 @@ const server = http.createServer(async (req, res) => {
         : items.map(it => `${it.title || it.name || 'Тауар'} ×${Number(it.qty || 1)}`).join(', ');
 
       // STRICT: invoice orders ALWAYS start locked as awaiting_payment (-1)
-      // When Halyk ePay or Freedom Pay is enabled, card/qr orders wait for verified gateway callback
-      const needsOnlinePay = payments.hasOnlinePay && (payMethod === 'card' || payMethod === 'qr');
+      // When Kaspi Pay, Halyk ePay, or Freedom Pay is enabled, online orders wait for confirmation
+      const needsOnlinePay = (
+        (payMethod === 'kaspi' && payments.hasKaspi) ||
+        (payMethod === 'halyk' && payments.hasHalyk) ||
+        (payMethod === 'freedompay' && payments.hasFreedom) ||
+        (payments.hasOnlinePay && (payMethod === 'card' || payMethod === 'qr'))
+      );
       const mustAwait = isInvoice || needsOnlinePay;
       const order = await store.createOrder({
         id,
@@ -770,19 +779,40 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, alreadyPaid: true, orderId: order.id });
       }
       const reqProvider = String(body.provider || '').toLowerCase();
-      const chosen = reqProvider === 'halyk' || reqProvider === 'freedompay'
+      const chosen = ['kaspi', 'halyk', 'freedompay'].includes(reqProvider)
         ? reqProvider
-        : (payments.hasHalyk ? 'halyk' : 'freedompay');
+        : (payments.hasKaspi ? 'kaspi' : (payments.hasHalyk ? 'halyk' : 'freedompay'));
       const opts = {
         lang: body.lang === 'ru' ? 'ru' : 'kk',
         mode: body.mode === 'qr' ? 'qr' : 'payform',
         successUrl: body.successUrl || '',
         failureUrl: body.failureUrl || '',
       };
-      const initRes = chosen === 'halyk'
-        ? await payments.initHalykPayment(order, opts)
-        : await payments.initFreedomPayment(order, opts);
+      const initRes = chosen === 'kaspi'
+        ? await payments.initKaspiPayment(order, opts)
+        : (chosen === 'halyk'
+          ? await payments.initHalykPayment(order, opts)
+          : await payments.initFreedomPayment(order, opts));
       return sendJson(res, 200, { ok: true, orderId: order.id, ...initRes });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/payments/kaspi/callback') {
+      const hdr = req.headers['x-kaspi-webhook-secret'] || req.headers['x-payment-webhook-secret'] || '';
+      if (!payments.verifyKaspiCallback(hdr)) {
+        return sendJson(res, 401, { ok: false, error: 'Invalid Kaspi webhook secret' });
+      }
+      const body = await readJson(req);
+      const orderId = String(body.orderId || body.order_id || url.searchParams.get('orderId') || '').trim();
+      const st = String(body.status || '').toLowerCase();
+      const isSuccess = body.paid === true || st === 'paid' || st === 'approved' || st === 'completed';
+      if (isSuccess && orderId) {
+        const r = await store.confirmOrderPayment(orderId, 'kaspi_pay');
+        if (r && !r.alreadyPaid) {
+          await tg.notifyPaymentConfirmed(r.order, 'kaspi_pay');
+        }
+        return sendJson(res, 200, { ok: true, orderId, accepted: true, alreadyPaid: Boolean(r?.alreadyPaid) });
+      }
+      return sendJson(res, 200, { ok: true, orderId, accepted: false });
     }
 
     if (req.method === 'POST' && pathname === '/api/payments/halyk/callback') {

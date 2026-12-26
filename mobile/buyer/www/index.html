@@ -2301,7 +2301,10 @@ function renderCheckoutSheet() {
             </div>
             <div>
               <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')}</label>
-              <input data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value" value="${formatKzPhone(checkoutDraft.phone)}" placeholder="+7 (777) 777-77-77" type="tel" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm font-mono" />
+              <div class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkoutDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkoutDraft.phone)}</span></div>
+                <input data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button onclick="checkoutDraft.speed='standard'; renderCheckoutSheet();" class="p-2 rounded-xl border text-left text-xs ${checkoutDraft.speed === 'standard' ? 'border-[#00A859] bg-[var(--card)]' : 'border-[var(--border)]'}">
@@ -2350,6 +2353,9 @@ function renderCheckoutSheet() {
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${t('paymentMethod')}</div>
           <div class="space-y-2">
             ${[
+              { id: 'kaspi', title: 'Kaspi Pay / QR', sub: (state.lang === 'kk' ? 'Kaspi қосымшасы арқылы төлеу' : 'Оплата через Kaspi'), badge: (_livePayStatus.kaspiPayEnabled ? (_livePayStatus.kaspiMode === 'api' ? 'LIVE' : 'QR') : 'KASPI') },
+              { id: 'halyk', title: 'Halyk ePay', sub: (state.lang === 'kk' ? 'Halyk Bank • Visa / MasterCard / QR' : 'Halyk Bank • Карта / QR'), badge: (_livePayStatus.halykPayEnabled ? (_livePayStatus.halykTestMode ? 'TEST' : 'LIVE') : 'HALYK') },
+              { id: 'freedompay', title: 'Freedom Pay', sub: (state.lang === 'kk' ? 'Кез келген банк картасы (PayBox)' : 'Любая карта банка (PayBox)'), badge: (_livePayStatus.freedomPayEnabled ? (_livePayStatus.freedomTestMode ? 'TEST' : 'LIVE') : 'FREEDOM') },
               { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' },
               { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR' },
               { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' },
@@ -2367,12 +2373,25 @@ function renderCheckoutSheet() {
                       <div class="text-xs text-[var(--muted-foreground)] truncate">${pm.sub}</div>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'installment' ? 'kaspi-badge' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
+                  <span class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'installment' || pm.id === 'kaspi' ? 'kaspi-badge' : pm.id === 'halyk' ? 'bg-emerald-600 text-white' : pm.id === 'freedompay' ? 'bg-blue-600 text-white' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
                 </button>
               `;
             }).join('')}
           </div>
         </div>
+
+        ${['kaspi', 'halyk', 'freedompay'].includes(checkoutDraft.payMethod) ? `
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 text-xs space-y-1.5">
+            ${(() => {
+              const pm = checkoutDraft.payMethod;
+              const live = pm === 'kaspi' ? _livePayStatus.kaspiPayEnabled : pm === 'halyk' ? _livePayStatus.halykPayEnabled : _livePayStatus.freedomPayEnabled;
+              const label = pm === 'kaspi' ? 'Kaspi Pay / QR' : pm === 'halyk' ? 'Halyk ePay (Homebank)' : 'Freedom Pay (PayBox.kz)';
+              return live
+                ? `<div class="font-extrabold text-emerald-700">✓ ${label} — ${state.lang === 'kk' ? 'қосулы!' : 'подключён!'}</div><div class="text-[var(--muted-foreground)]">${pm === 'kaspi' && _livePayStatus.kaspiMode === 'link' ? (state.lang === 'kk' ? 'Тапсырыс жасалған соң Kaspi төлем сілтемесі ашылады. Ақша түскенін сатушы растағанда тапсырыс жіберіледі.' : 'После оформления откроется ссылка Kaspi Pay. После подтверждения оплаты заказ отправится.') : (state.lang === 'kk' ? 'Тапсырыс жасалған соң банктің қауіпсіз төлем парақшасы ашылады.' : 'После оформления откроется защищённая страница оплаты банка.')}</div>`
+                : `<div class="font-extrabold text-amber-600">⚠ ${label} — ${state.lang === 'kk' ? 'демо-режим (кілттері әлі қосылмаған)' : 'демо-режим (ключи банка ещё не добавлены)'}</div><div class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Банктен кілт / Kaspi сілтемесі сервердің .env файлына қосылған соң нақты төлем бірден іске қосылады.' : 'После добавления ключей банка / ссылки Kaspi в .env сервера откроется реальная оплата.'}</div>`;
+            })()}
+          </div>
+        ` : ''}
 
         ${checkoutDraft.payMethod === 'card' ? `
           <div class="space-y-2.5 bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3">
@@ -2485,7 +2504,7 @@ function renderCheckoutSheet() {
         </div>
 
         <!-- Easy-to-tap Primary CTA placed safely ABOVE the bottom edge / phone system buttons -->
-        <button onclick="submitCheckout()" class="w-full py-4 rounded-2xl ${checkoutDraft.payMethod === 'qr' ? 'brand-green' : checkoutDraft.payMethod === 'invoice' ? 'bg-blue-600 text-white' : 'brand-red'} text-sm font-extrabold active:scale-[0.98] transition shadow-md">
+        <button onclick="submitCheckout()" class="w-full py-4 rounded-2xl ${checkoutDraft.payMethod === 'qr' || checkoutDraft.payMethod === 'halyk' ? 'bg-emerald-600 text-white' : (checkoutDraft.payMethod === 'invoice' || checkoutDraft.payMethod === 'freedompay') ? 'bg-blue-600 text-white' : 'brand-red'} text-sm font-extrabold active:scale-[0.98] transition shadow-md">
           ${checkoutDraft.payMethod === 'qr' ? t('qrConfirm')
             : checkoutDraft.payMethod === 'invoice' ? (state.lang === 'kk' ? `📄 Счет на оплату шығару • ${fmt(total)}` : `📄 Выставить счёт на оплату • ${fmt(total)}`)
             : checkoutDraft.payMethod === 'cash' ? t('confirmOrderBtn')
@@ -2541,6 +2560,44 @@ function generateQrSvg(seed) {
     }
   }
   return `<svg width="${n * cell}" height="${n * cell}" viewBox="0 0 ${n * cell} ${n * cell}">${corner(0, 0)}${corner(n - 3, 0)}${corner(0, n - 3)}${rects}<rect x="${5 * cell}" y="${5 * cell}" width="${3 * cell}" height="${3 * cell}" rx="4" fill="#E53935"/><text x="${6.5 * cell}" y="${7 * cell}" text-anchor="middle" fill="#fff" font-size="11" font-weight="900" font-family="sans-serif">⚡</text></svg>`;
+}
+
+let _livePayStatus = { kaspiPayEnabled: false, kaspiMode: 'demo', kaspiPayLink: '', halykPayEnabled: false, halykTestMode: true, freedomPayEnabled: false, freedomTestMode: true };
+async function refreshLivePayStatus() {
+  const base = (typeof getBuyerApiBase === 'function') ? getBuyerApiBase() : '';
+  if (!base) return;
+  try {
+    const r = await fetch(base + '/api/health');
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.payments) _livePayStatus = { ..._livePayStatus, ...j.payments };
+    }
+  } catch (e) {}
+}
+refreshLivePayStatus();
+
+function loadExternalScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector('script[data-zb-pay="' + src + '"]')) return resolve();
+    const sc = document.createElement('script');
+    sc.src = src; sc.async = true; sc.dataset.zbPay = src;
+    sc.onload = () => resolve();
+    sc.onerror = () => reject(new Error('Төлем скрипті жүктелмеді'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function launchOnlineGatewayPayment(order, provider) {
+  const base = getBuyerApiBase();
+  if (!base || !order.accessToken) return null;
+  const r = await fetch(base + '/api/payments/init', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: order.id, accessToken: order.accessToken, provider, lang: state.lang === 'ru' ? 'ru' : 'kk' })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'Төлем парақшасын ашу қатесі');
+  return j;
 }
 
 function submitCheckout() {
@@ -2599,12 +2656,15 @@ function processPayment() {
     </div>
   `);
 
-  setTimeout(() => {
+  setTimeout(async () => {
     const { subtotal, wholesaleDiscount, discount, deliveryFee, total } = cartTotals();
     const bonusEarned = Math.round(total * 0.05);
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
-    const payLabel = checkoutDraft.payMethod === 'card' ? `Visa / Gold •••• ${last4}`
+    const payLabel = checkoutDraft.payMethod === 'kaspi' ? 'Kaspi Pay / QR'
+      : checkoutDraft.payMethod === 'halyk' ? 'Halyk ePay'
+      : checkoutDraft.payMethod === 'freedompay' ? 'Freedom Pay (PayBox)'
+      : checkoutDraft.payMethod === 'card' ? `Visa / Gold •••• ${last4}`
       : checkoutDraft.payMethod === 'qr' ? 'Kaspi QR (Демо)'
       : checkoutDraft.payMethod === 'installment' ? `0·0·${checkoutDraft.installTerm} (${fmt(Math.ceil(total / checkoutDraft.installTerm))})`
       : checkoutDraft.payMethod === 'invoice' ? `Шот / ЭСФ (${checkoutDraft.companyBin})`
@@ -2614,11 +2674,13 @@ function processPayment() {
     const dateStr = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     const isInvoice = checkoutDraft.payMethod === 'invoice';
+    const pmNow = checkoutDraft.payMethod;
+    const isLiveGateway = (pmNow === 'kaspi' && _livePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && _livePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && _livePayStatus.freedomPayEnabled);
     const primarySeller = isBusinessUser() ? (checkoutDraft.sellerId === 'too' ? 'too' : 'ip') : 'ip';
     const order = {
       id, sellerId: primarySeller, date: dateStr,
-      statusIndex: isInvoice ? -1 : 0,
-      paymentStatus: isInvoice ? 'awaiting_payment' : 'paid',
+      statusIndex: (isInvoice || isLiveGateway) ? -1 : 0,
+      paymentStatus: (isInvoice || isLiveGateway) ? 'awaiting_payment' : 'paid',
       deliveryType: checkoutDraft.deliveryType,
       districtId: checkoutDraft.districtId,
       address: checkoutDraft.deliveryType === 'pickup' ? STORE.addrKk : checkoutDraft.address,
@@ -2634,8 +2696,12 @@ function processPayment() {
     };
 
     state.orders.unshift(order);
-    if (!isInvoice) state.bonus += bonusEarned;
-    pushOrderToServer(order);
+    if (!isInvoice && !isLiveGateway) state.bonus += bonusEarned;
+    if (isLiveGateway) {
+      await pushOrderToServer(order);
+    } else {
+      pushOrderToServer(order);
+    }
     state.cart = [];
     state.promoCode = '';
     saveState();
@@ -2644,6 +2710,34 @@ function processPayment() {
     if (isInvoice) {
       openInvoice(order.id);
       return;
+    }
+    if (isLiveGateway) {
+      try {
+        const initRes = await launchOnlineGatewayPayment(order, pmNow);
+        if (initRes && initRes.mode === 'payform' && initRes.scriptUrl && initRes.paymentObject) {
+          await loadExternalScriptOnce(initRes.scriptUrl);
+          if (window.halyk && typeof window.halyk.pay === 'function') {
+            window.halyk.pay(initRes.paymentObject);
+          }
+        }
+        const payUrl = initRes && initRes.redirectUrl ? initRes.redirectUrl : '';
+        const btnBg = pmNow === 'halyk' ? 'bg-emerald-600 text-white' : (pmNow === 'freedompay' ? 'bg-blue-600 text-white' : 'brand-red');
+        showSheet(`
+          <div class="p-6 text-center space-y-4">
+            <div class="text-4xl">${pmNow === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
+            <div class="space-y-1">
+              <h3 class="text-lg font-extrabold">${order.payLabel}</h3>
+              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id + ' жасалды • ' + fmt(order.total) : 'Заказ #' + order.id + ' создан • ' + fmt(order.total)}</div>
+            </div>
+            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${order.payLabel} ${state.lang === 'kk' ? 'арқылы төлеу' : 'оплатить'}</a>` : ''}
+            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Төлем жасаған соң сатушы «✓ Ақша түсті» басып тапсырысты жібереді.' : 'После оплаты продавец подтвердит поступление и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
+            <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
+          </div>
+        `);
+        return;
+      } catch (gwErr) {
+        showToast(gwErr.message || 'Төлем жүйесі қатесі', '!');
+      }
     }
 
     showSheet(`
@@ -2766,6 +2860,22 @@ function getLoginSuccessToast(u) {
 
 // === STRICT KZ PHONE MASK: +7 (777) 777-77-77 (digits only, locked +7 (7 prefix) ===
 const KZ_PHONE_PREFIX = '+7 (7';
+const KZ_PHONE_TEMPLATE = '+7 (700) 000-00-00';
+function kzPhoneGhostTail(val) {
+  const f = formatKzPhone(val);
+  return f.length < KZ_PHONE_TEMPLATE.length ? KZ_PHONE_TEMPLATE.slice(f.length) : '';
+}
+function syncKzPhoneGhost(el) {
+  if (!el) return;
+  const wrap = el.closest && el.closest('.kz-phone-wrap');
+  if (!wrap) return;
+  const f = formatKzPhone(el.value);
+  const lead = wrap.querySelector('.kz-ghost-lead');
+  const tail = wrap.querySelector('.kz-ghost-tail');
+  if (lead) lead.textContent = f;
+  if (tail) tail.textContent = KZ_PHONE_TEMPLATE.slice(f.length);
+}
+
 function isKzPhoneField(el) {
   return Boolean(el && (el.dataset && el.dataset.kzPhone === '1'));
 }
@@ -2806,6 +2916,7 @@ function clampKzCaret(el) {
       el.value = formatted;
       el.dispatchEvent(new Event('input', { bubbles: false }));
     }
+    syncKzPhoneGhost(el);
     requestAnimationFrame(() => {
       try { const end = el.value.length; el.setSelectionRange(end, end); } catch (err) {}
     });
@@ -2835,6 +2946,7 @@ function clampKzCaret(el) {
         const nextTail = extractKzTailDigits(el.value).slice(0, -1);
         el.value = formatKzPhone('77' + nextTail);
         try { const endP = el.value.length; el.setSelectionRange(endP, endP); } catch (err) {}
+        syncKzPhoneGhost(el);
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }
       return;
@@ -2962,12 +3074,15 @@ function renderAuthModal() {
           ${authDraft.channel==='email' ? `
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Email пошта *' : 'Email адрес *'}</label>
-              <input id="authEmailInput" type="email" oninput="authDraft.email=this.value" value="${authDraft.email}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <input id="authEmailInput" type="email" oninput="authDraft.email=this.value" value="${escHtmlAuth(authDraft.email && authDraft.email !== 'undefined' ? authDraft.email : '')}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
           ` : `
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'WhatsApp нөмірі *' : 'Номер WhatsApp *'}</label>
-              <input id="authPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value" value="${formatKzPhone(authDraft.phone)}" placeholder="+7 (777) 777-77-77" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <div class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(authDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(authDraft.phone)}</span></div>
+                <input id="authPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(authDraft.phone)}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+              </div>
             </div>
           `}
           ${isComp ? `
@@ -3009,7 +3124,7 @@ function renderAuthModal() {
         <div class="w-12 h-12 rounded-2xl ${isEm ? 'bg-blue-600/15 text-blue-600' : 'bg-emerald-600/15 text-emerald-600'} mx-auto flex items-center justify-center text-xl">${isEm ? '📧' : '💬'}</div>
         <div>
           <h3 class="font-extrabold text-base">${isEm ? (isKk ? 'Email кодын енгізіңіз' : 'Введите код из Email') : (isKk ? 'WhatsApp кодын енгізіңіз' : 'Введите код из WhatsApp')}</h3>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">${isEm ? authDraft.email : authDraft.phone}${authDraft.demoHint ? ` • ${isKk ? 'Демо код:' : 'Демо-код:'} <b class="font-mono text-[var(--foreground)]">${authDraft.demoHint}</b>` : ''}</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">${isEm ? escHtmlAuth(authDraft.email || '') : escHtmlAuth(authDraft.phone || '')}${authDraft.demoHint ? ` • ${isKk ? 'Демо код:' : 'Демо-код:'} <b class="font-mono text-[var(--foreground)]">${authDraft.demoHint}</b>` : ''}</p>
         </div>
         ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${isKk ? 'WhatsApp-тан растау' : 'Подтвердить в WhatsApp'}</a>` : ''}
         <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#E53935]" />

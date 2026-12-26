@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T07:10:02Z",
-  "commit": "auth-display-toast-fix",
+  "updatedAt": "2026-12-26T07:34:02Z",
+  "commit": "kaspi-halyk-freedom-ghost-mask",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "3b6697fe341c7dfa2a6a57735a6d48a70b921ce9fcfba7f4a7ca08fab80141c9",
-      "size": 4464181,
-      "caption": "Заурбек — Сатып алушы (Android) • Аты-жөні, ИП/ТОО/Жеке кіру хабарламасы және Email кіру түзетілді"
+      "sha256": "0914fe9e537c2624574a8c583b2ca42e3f1d49217fed6d36cc817da530b9f175",
+      "size": 4402088,
+      "caption": "Заурбек — Сатып алушы (Android) • Kaspi/Halyk/Freedom төлем, көмескі телефон маскасы, Email undefined түзетілді"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "fab82ac9c2ad8ccd84db3d9b0c0f00429a8847dde417b73529539bc1744bf2b9",
-      "size": 4482095,
-      "caption": "Заурбек — Сатушы PRO (Android)"
+      "sha256": "b32d2bd173731787259ab278ae8eccf54b902e66de28b2f1ee8fa583bce7ec50",
+      "size": 4481398,
+      "caption": "Заурбек — Сатушы PRO (Android) • Көмескі телефон маскасы + Kaspi Pay мониторинг"
     }
   ]
 }

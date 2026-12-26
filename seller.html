@@ -583,7 +583,10 @@
       <form onsubmit="submitSellerLogin(event)" style="display:flex;flex-direction:column;gap:12px">
         <div>
           <label for="authPhoneInput" id="authPhoneLabel" style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.03em">Телефон нөмірі</label>
-          <input id="authPhoneInput" type="tel" inputmode="numeric" autocomplete="username" maxlength="18" value="+7 (7" placeholder="+7 (777) 777-77-77" class="zb-auth-input" required />
+          <div class="kz-phone-wrap" style="position:relative;border-radius:13px;border:1.5px solid #cbd5e1;background:#f8fafc">
+            <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:600;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">+7 (7</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">00) 000-00-00</span></div>
+            <input id="authPhoneInput" type="tel" inputmode="numeric" autocomplete="username" maxlength="18" value="+7 (7" oninput="syncKzPhoneGhost(this)" style="position:relative;width:100%;padding:12px 14px;border:none;background:transparent;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:600;outline:none" required />
+          </div>
         </div>
 
         <div>
@@ -990,6 +993,22 @@ function normSellerPhone(raw) {
 }
 
 const KZ_PHONE_PREFIX = '+7 (7';
+const KZ_PHONE_TEMPLATE = '+7 (700) 000-00-00';
+function kzPhoneGhostTail(val) {
+  const f = formatKzPhone(val);
+  return f.length < KZ_PHONE_TEMPLATE.length ? KZ_PHONE_TEMPLATE.slice(f.length) : '';
+}
+function syncKzPhoneGhost(el) {
+  if (!el) return;
+  const wrap = el.closest && el.closest('.kz-phone-wrap');
+  if (!wrap) return;
+  const f = formatKzPhone(el.value);
+  const lead = wrap.querySelector('.kz-ghost-lead');
+  const tail = wrap.querySelector('.kz-ghost-tail');
+  if (lead) lead.textContent = f;
+  if (tail) tail.textContent = KZ_PHONE_TEMPLATE.slice(f.length);
+}
+
 function isSellerPhoneField(el) {
   return Boolean(el && (el.id === 'authPhoneInput' || el.id === 'empPhoneInput'));
 }
@@ -2305,6 +2324,10 @@ function renderStore() {
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Email OTP</span>
               <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.emailConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.authChannels?.emailConfigured ? _sysHealth.authChannels.emailProvider : 'Бапталмаған'}</span>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
+              <span class="font-semibold">Kaspi Pay</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.kaspiPayEnabled ? 'ok-soft' : 'ip-badge'}">${_sysHealth.payments?.kaspiPayEnabled ? (_sysHealth.payments.kaspiMode === 'api' ? 'API Live' : 'Link/QR') : 'Бапталмаған'}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Halyk ePay</span>
