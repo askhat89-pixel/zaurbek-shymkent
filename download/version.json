@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T15:20:27Z",
-  "commit": "new-zaurbek-logo-and-icons",
+  "updatedAt": "2026-12-26T15:43:52Z",
+  "commit": "safe-zone-icons-navy-orange-theme",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "a35001cd6dbb765ded89e8d292967eeb5f1b2f6fa71d27e7f21e9f6fbe13fa8f",
+      "sha256": "eb6ccd3c9c2e7bc972eea9906180fd2bd377103bd284ab7fed64f811c65ece12",
       "size": 4791051,
-      "caption": "Заурбек — Сатып алушы (Android) • Жаңа логотип + 1С каталог синхрондауы + WhatsApp/Email OTP"
+      "caption": "Заурбек — Сатып алушы (Android) • Түзетілген иконка (кесілмейді) + #0B2239/#FF8C00 жаңа дизайн"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "a038231c83ccd078686007cb7a4bc29726d26aaea8eb89c951af0cadda75bab7",
-      "size": 4811346,
-      "caption": "Заурбек — Сатушы PRO (Android) • Жаңа логотип (PRO) + 1С статусы/сурет жүктеу"
+      "sha256": "66d5fccc61f748afc080e22b2efd1c0d149eefea8371510017e69d25b93e2d52",
+      "size": 4810236,
+      "caption": "Заурбек — Сатушы PRO (Android) • Түзетілген PRO иконка + #0B2239/#FF8C00 жаңа дизайн"
     }
   ]
 }

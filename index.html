@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Заурбек — Шымкенттегі электротовар және құрылыс материалдары интернет-дүкені</title>
   <meta name="description" content="Шымкент қаласы бойынша жеткізуі бар электротовар және құрылыс материалдары. ИП БАТЫРХАН (УСН) және ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ • Счет на оплату)." />
-  <meta name="theme-color" content="#E53935" />
+  <meta name="theme-color" content="#0B2239" />
   <meta property="og:title" content="Заурбек — Электротовар және құрылыс материалдары" />
   <meta property="og:description" content="Шымкент бойынша жеткізу • Арғынбеков көш., 5/7 • 09:00–19:00" />
   <meta property="og:url" content="https://zaurbek.kz/" />
@@ -36,15 +36,15 @@
       --fg: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --brand: #E53935;
-      --brand-dark: #c62828;
+      --brand: #0B2239;
+      --brand-dark: #143757;
       --b2b: #2563eb;
       --ok: #059669;
     }
     html { scroll-behavior: smooth; }
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .hero-grad { background: linear-gradient(125deg, #0f172a 0%, #1e293b 58%, #7f1d1d 100%); }
+    .hero-grad { background: linear-gradient(125deg, #0B2239 0%, #123352 60%, #D97706 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media print { .no-print { display: none !important; } }
@@ -60,6 +60,7 @@
 .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .border-emerald-600{border-color:#059669}
 
+.bg-\[\#0B2239\]{background-color:#0B2239}.hover\:bg-\[\#143757\]:hover{background-color:#143757}.border-\[\#FF8C00\]{border-color:#FF8C00}.focus\:border-\[\#FF8C00\]:focus{border-color:#FF8C00}.text-\[\#E07000\]{color:#E07000}.hover\:text-\[\#E07000\]:hover{color:#E07000}
 </style>
   <style>
     :root {
@@ -68,15 +69,15 @@
       --fg: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --brand: #E53935;
-      --brand-dark: #c62828;
+      --brand: #0B2239;
+      --brand-dark: #143757;
       --b2b: #2563eb;
       --ok: #059669;
     }
     html { scroll-behavior: smooth; }
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .hero-grad { background: linear-gradient(125deg, #0f172a 0%, #1e293b 58%, #7f1d1d 100%); }
+    .hero-grad { background: linear-gradient(125deg, #0B2239 0%, #123352 60%, #D97706 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media print { .no-print { display: none !important; } }
@@ -117,7 +118,7 @@
       <!-- Search -->
       <div class="relative flex-1 min-w-[200px] order-3 lg:order-2 w-full lg:w-auto">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="siteSearch" oninput="setSearch(this.value)" placeholder="Кабель, автомат, цемент, AlinEX, перфоратор..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-[#E53935] transition" />
+        <input id="siteSearch" oninput="setSearch(this.value)" placeholder="Кабель, автомат, цемент, AlinEX, перфоратор..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-[#FF8C00] transition" />
       </div>
 
       <!-- Actions -->
@@ -134,7 +135,7 @@
           📦 <span>Тапсырыс</span>
         </button>
         <button onclick="openAuthModal()" id="authBtn" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold hover:border-slate-400 whitespace-nowrap">Кіру</button>
-        <button onclick="openCartDrawer()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#E53935] hover:bg-[#c62828] text-white text-xs font-extrabold transition shadow-sm whitespace-nowrap">
+        <button onclick="openCartDrawer()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B2239] hover:bg-[#143757] text-white text-xs font-extrabold transition shadow-sm whitespace-nowrap">
           <span>🛒</span>
           <span id="cartCountLabel">0</span>
           <span class="hidden sm:inline border-l border-white/30 pl-2 tabular-nums" id="cartSumLabel">0 ₸</span>
@@ -158,7 +159,7 @@
           Жеке тұлғаларға бөлшек бағамен Kaspi QR / карта / 0·0·12, ал компанияларға (ТОО / ИП) QR-коды бар ресми «Счет на оплату» және ЭСФ-пен сатып алыңыз.
         </p>
         <div class="flex flex-wrap gap-2.5 pt-1">
-          <a href="#catalog" class="px-5 py-3 rounded-xl bg-[#E53935] hover:bg-[#c62828] font-extrabold text-sm transition shadow">Каталогты қарау ↓</a>
+          <a href="#catalog" class="px-5 py-3 rounded-xl bg-[#0B2239] hover:bg-[#143757] font-extrabold text-sm transition shadow">Каталогты қарау ↓</a>
           <button onclick="quickSwitchMode('too'); openAuthModal();" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 font-bold text-sm transition">🏢 Компания (B2B) тіркелу</button>
           <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="px-4 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 font-bold text-sm transition">2ГИС карта</a>
         </div>
@@ -247,7 +248,7 @@
       <div class="space-y-2">
         <div class="font-bold text-white mb-2">Онлайн сервер (API)</div>
         <input id="siteApiInput" placeholder="https://api.zaurbek.kz" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-[11px]" />
-        <button onclick="saveSiteApi()" class="w-full py-2 rounded-lg bg-[#E53935] text-white font-bold">Сақтау / Тексеру</button>
+        <button onclick="saveSiteApi()" class="w-full py-2 rounded-lg bg-[#0B2239] text-white font-bold">Сақтау / Тексеру</button>
         <div id="siteApiStatus" class="text-[11px] text-slate-400">Демо режим</div>
       </div>
     </div>
@@ -1154,14 +1155,14 @@ function renderCatalog() {
       <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col hover:shadow-md hover:border-slate-300 transition">
         <button onclick="openProductModal('${p.id}')" class="relative aspect-square rounded-xl bg-slate-50 overflow-hidden mb-2.5 flex items-center justify-center">
           ${productArt(p)}
-          ${disc ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#E53935] text-white text-[10px] font-black">−${disc}%</span>` : ''}
+          ${disc ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#0B2239] text-white text-[10px] font-black">−${disc}%</span>` : ''}
           ${p.express ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">2 сағ</span>` : ''}
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
           <span class="font-bold">${p.brand}</span>
           <span class="text-amber-500 font-bold">★ ${p.rating}</span>
         </div>
-        <button onclick="openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E53935]">${pTitle(p)}</button>
+        <button onclick="openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E07000]">${pTitle(p)}</button>
         <div class="mt-2 pt-2 border-t border-slate-100 flex-1 flex flex-col justify-end gap-2">
           <div>
             <div class="flex items-baseline gap-2">
@@ -1176,7 +1177,7 @@ function renderCatalog() {
                  <span>${inCart.qty}</span>
                  <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white/15">+</button>
                </div>`
-            : `<button onclick="addToCart('${p.id}')" class="w-full py-2.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#E53935] hover:bg-[#c62828]'} text-white text-xs font-extrabold transition">+ Себетке</button>`}
+            : `<button onclick="addToCart('${p.id}')" class="w-full py-2.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#0B2239] hover:bg-[#143757]'} text-white text-xs font-extrabold transition">+ Себетке</button>`}
         </div>
       </div>`;
   }).join('');
@@ -1251,7 +1252,7 @@ function renderCartDrawer() {
       ${isComp ? `<div class="flex justify-between text-blue-600 font-bold"><span>ҚҚС 16% (ішінде)</span><span>${fmt(t.vat16)}</span></div>` : ''}
       <div class="flex justify-between text-base font-black pt-2 border-t border-slate-200"><span>Барлығы</span><span>${fmt(t.total)}</span></div>
     </div>
-    <button onclick="closeCartDrawer(); openCheckoutModal();" class="w-full py-3.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#E53935] hover:bg-[#c62828]'} text-white font-extrabold text-sm">
+    <button onclick="closeCartDrawer(); openCheckoutModal();" class="w-full py-3.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#0B2239] hover:bg-[#143757]'} text-white font-extrabold text-sm">
       ${isComp ? '📄 Счет на оплату рәсімдеу' : 'Рәсімдеу және төлеу'} • ${fmt(t.total)}
     </button>`;
 }
@@ -1276,11 +1277,11 @@ function openProductModal(id) {
       </div>
       <div class="aspect-[16/10] max-w-sm mx-auto rounded-2xl bg-slate-50 overflow-hidden">${productArt(p)}</div>
       <h3 class="text-lg font-black">${pTitle(p)}</h3>
-      <div class="text-2xl font-black text-[#E53935]">${fmt(p.price)}</div>
+      <div class="text-2xl font-black text-[#E07000]">${fmt(p.price)}</div>
       <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 text-xs">
         ${(specs || []).map(([k, v]) => `<div class="px-3.5 py-2 flex justify-between"><span class="text-slate-500">${k}</span><span class="font-bold">${v}</span></div>`).join('')}
       </div>
-      <button onclick="addToCart('${p.id}'); closeModal();" class="w-full py-3.5 rounded-xl bg-[#E53935] text-white font-extrabold text-sm">+ Себетке қосу</button>
+      <button onclick="addToCart('${p.id}'); closeModal();" class="w-full py-3.5 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">+ Себетке қосу</button>
     </div>`);
 }
 
@@ -1318,7 +1319,7 @@ function renderAuthModal() {
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">×</button>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <button onclick="authDraft.accountType='individual'; renderAuthModal();" class="p-3 rounded-2xl border-2 text-left ${_bt==='individual' ? 'border-[#E53935] bg-red-50' : 'border-slate-200'}">
+          <button onclick="authDraft.accountType='individual'; renderAuthModal();" class="p-3 rounded-2xl border-2 text-left ${_bt==='individual' ? 'border-[#FF8C00] bg-red-50' : 'border-slate-200'}">
             <div class="text-lg">👤</div><div class="font-black text-xs mt-1">Жеке тұлға</div><div class="text-[10.5px] text-slate-500">Тек ИП-дан</div>
           </button>
           <button onclick="authDraft.accountType='ip'; renderAuthModal();" class="p-3 rounded-2xl border-2 text-left ${_bt==='ip' ? 'border-amber-500 bg-amber-50' : 'border-slate-200'}">
@@ -1483,8 +1484,8 @@ function openCheckoutModal() {
       </div>
       ${!state.user ? `<button onclick="openAuthModal()" class="w-full py-2.5 rounded-xl bg-slate-100 border border-slate-200 font-bold text-slate-700 hover:border-slate-400">🔐 Телефонмен кіру (Жеке тұлға / Компания) →</button>` : ''}
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="checkout.deliveryType='delivery'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='delivery'?'border-[#E53935] bg-red-50':'border-slate-200'}">🚚 Курьермен жеткізу</button>
-        <button onclick="checkout.deliveryType='pickup'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='pickup'?'border-[#E53935] bg-red-50':'border-slate-200'}">🏪 Өзі алып кету</button>
+        <button onclick="checkout.deliveryType='delivery'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='delivery'?'border-[#FF8C00] bg-red-50':'border-slate-200'}">🚚 Курьермен жеткізу</button>
+        <button onclick="checkout.deliveryType='pickup'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='pickup'?'border-[#FF8C00] bg-red-50':'border-slate-200'}">🏪 Өзі алып кету</button>
       </div>
       <div class="space-y-2">
         <div class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
@@ -1502,7 +1503,7 @@ function openCheckoutModal() {
           </div>
         </div>` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">Сатушы: ИП БАТЫРХАН (жеке тұлғаларға тек ИП-дан • ҚҚС-сыз)</div>`}
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#E53935] bg-red-50 text-[#b91c1c]':'border-slate-200'}">🟥 Kaspi Pay / QR <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></button>
+        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#FF8C00] bg-red-50 text-[#b91c1c]':'border-slate-200'}">🟥 Kaspi Pay / QR <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></button>
         <button onclick="checkout.payMethod='halyk'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='halyk'?'border-emerald-600 bg-emerald-50 text-emerald-700':'border-slate-200'}">🟩 Halyk ePay <span class="text-[10px] font-extrabold ${sitePayStatus.halykPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.halykPayEnabled?(sitePayStatus.halykTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         <button onclick="checkout.payMethod='freedompay'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='freedompay'?'border-blue-600 bg-blue-50 text-blue-700':'border-slate-200'}">🟦 Freedom Pay <span class="text-[10px] font-extrabold ${sitePayStatus.freedomPayEnabled?'text-blue-600':'text-slate-400'}">${sitePayStatus.freedomPayEnabled?(sitePayStatus.freedomTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ТОО • ҚҚС 16%)':'(ИП • ҚҚС-сыз)'}</button>` : ''}
@@ -1523,7 +1524,7 @@ function openCheckoutModal() {
           : `<div class="flex justify-between text-amber-700 font-semibold"><span>Салық режимі:</span><span>ҚҚС-сыз (УСН)</span></div>`}
         <div class="flex justify-between pt-1 border-t border-slate-200"><span>Жалпы төлеу:</span><span class="font-black text-base">${fmt(t.total)}</span></div>
       </div>
-      <button onclick="submitSiteOrder()" class="w-full py-3.5 rounded-xl ${isInv ? 'bg-blue-600' : 'bg-[#E53935]'} text-white font-extrabold text-sm">
+      <button onclick="submitSiteOrder()" class="w-full py-3.5 rounded-xl ${isInv ? 'bg-blue-600' : 'bg-[#0B2239]'} text-white font-extrabold text-sm">
         ${isInv ? '📄 Счет на оплату шығару' : 'Төлеу және тапсырыс беру'} • ${fmt(t.total)}
       </button>
     </div>`);
@@ -1582,7 +1583,7 @@ async function submitSiteOrder() {
           if (window.halyk && typeof window.halyk.pay === 'function') window.halyk.pay(pj.paymentObject);
         }
         const payUrl = pj.redirectUrl || '';
-        const bg = pmNow === 'halyk' ? 'bg-emerald-600' : pmNow === 'freedompay' ? 'bg-blue-600' : 'bg-[#E53935]';
+        const bg = pmNow === 'halyk' ? 'bg-emerald-600' : pmNow === 'freedompay' ? 'bg-blue-600' : 'bg-[#0B2239]';
         const bApp = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
         if (payUrl && /Android|iPhone|iPad/i.test(navigator.userAgent)) { setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250); }
         openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">${pmNow==='kaspi'?'🟥':pmNow==='halyk'?'🟩':'🟦'}</div><h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id}</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасын ашу</a>` : ''}<div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Соманы көшіріп Kaspi-де төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
@@ -1590,7 +1591,7 @@ async function submitSiteOrder() {
       }
     } catch (e) {}
   }
-  openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">✅</div><h3 class="font-black text-xl">Тапсырыс қабылданды!</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ${fmt(order.total)}</div>${['kaspi','halyk','freedompay'].includes(pmNow) && !isLiveGw ? `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold">Демо-режим: ${order.payLabel} банк кілттері сервердің .env файлына қосылған соң нақты төлем ашылады.</div>` : ''}<button onclick="closeModal(); openOrdersModal();" class="px-6 py-3 rounded-xl bg-[#E53935] text-white font-extrabold text-sm">Тапсырыстарым</button></div>`);
+  openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">✅</div><h3 class="font-black text-xl">Тапсырыс қабылданды!</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ${fmt(order.total)}</div>${['kaspi','halyk','freedompay'].includes(pmNow) && !isLiveGw ? `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold">Демо-режим: ${order.payLabel} банк кілттері сервердің .env файлына қосылған соң нақты төлем ашылады.</div>` : ''}<button onclick="closeModal(); openOrdersModal();" class="px-6 py-3 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">Тапсырыстарым</button></div>`);
 }
 
 function siteInvObj(o) {

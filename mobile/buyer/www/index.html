@@ -28,9 +28,9 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .brand-red { background-color: #E53935; color: #FFFFFF; }
-    .brand-red-text { color: #E53935; }
-    .brand-red-soft { background-color: rgba(229, 57, 53, 0.12); color: #E53935; }
+    .brand-red { background-color: #0B2239; color: #FFFFFF; }
+    .brand-red-text { color: #E07000; }
+    .brand-red-soft { background-color: rgba(255, 140, 0, 0.14); color: #0B2239; }
     .brand-green { background-color: #00A859; color: #FFFFFF; }
     .brand-green-text { color: #00A859; }
     .brand-green-soft { background-color: rgba(0, 168, 89, 0.12); color: #00A859; }
@@ -168,6 +168,7 @@
 .text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}
 .bg-blue-500\/10{background-color:rgb(59 130 246 / 0.1)}
 .border-amber-400\/70{border-color:rgb(251 191 36 / 0.7)}
+.bg-\[\#0B2239\]{background-color:#0B2239}.border-\[\#FF8C00\]{border-color:#FF8C00}.text-\[\#E07000\]{color:#E07000}.focus\:border-\[\#FF8C00\]:focus{border-color:#FF8C00}.hover\:text-\[\#E07000\]:hover{color:#E07000}.hover\:border-\[\#FF8C00\]:hover{border-color:#FF8C00}
 </style>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -176,9 +177,9 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .brand-red { background-color: #E53935; color: #FFFFFF; }
-    .brand-red-text { color: #E53935; }
-    .brand-red-soft { background-color: rgba(229, 57, 53, 0.12); color: #E53935; }
+    .brand-red { background-color: #0B2239; color: #FFFFFF; }
+    .brand-red-text { color: #E07000; }
+    .brand-red-soft { background-color: rgba(255, 140, 0, 0.14); color: #0B2239; }
     .brand-green { background-color: #00A859; color: #FFFFFF; }
     .brand-green-text { color: #00A859; }
     .brand-green-soft { background-color: rgba(0, 168, 89, 0.12); color: #00A859; }
@@ -423,7 +424,7 @@
         <!-- Search Bar (shown on Home & Categories) -->
         <div id="searchWrap" class="relative flex items-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="absolute left-3 text-[var(--muted-foreground)] pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="searchInput" type="text" oninput="handleSearch(this.value)" class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[#E53935] transition" placeholder="Кабель, автомат, цемент, AlinEX..." />
+          <input id="searchInput" type="text" oninput="handleSearch(this.value)" class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[#FF8C00] transition" placeholder="Кабель, автомат, цемент, AlinEX..." />
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-[var(--border)] text-[var(--foreground)] items-center justify-center text-xs font-bold">×</button>
         </div>
       </header>
@@ -1401,7 +1402,7 @@ function render() {
 function renderHome() {
   const banners = [
     {
-      bg: 'linear-gradient(135deg, #E53935 0%, #B71C1C 100%)',
+      bg: 'linear-gradient(135deg, #0B2239 0%, #163E63 62%, #E07000 100%)',
       tag: 'ЗАУРБЕК • 2ГИС 4.8★',
       title: state.lang === 'kk' ? 'Электротовар және құрылыс' : 'Электротовары и стройматериалы',
       sub: state.lang === 'kk' ? 'Арғынбеков 5/7 • Көтерме және бөлшек' : 'Аргынбекова 5/7 • Опт и розница',
@@ -1612,7 +1613,7 @@ function renderCategories() {
         <div class="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wide">${t('popularQueries')}</div>
         <div class="flex flex-wrap gap-1.5">
           ${popular.map(word => `
-            <button onclick="quickSearch('${word}')" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:border-[#E53935] transition">${word}</button>
+            <button onclick="quickSearch('${word}')" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:border-[#FF8C00] transition">${word}</button>
           `).join('')}
         </div>
       </div>
@@ -1645,7 +1646,7 @@ function renderCart() {
           <h2 class="text-base font-extrabold">${t('cartTitle')}</h2>
           <div class="text-xs text-[var(--muted-foreground)]">${t('directSellerBadge')}</div>
         </div>
-        <button onclick="clearCart()" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[#E53935]">${state.lang === 'kk' ? 'Тазалау' : 'Очистить'}</button>
+        <button onclick="clearCart()" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[#E07000]">${state.lang === 'kk' ? 'Тазалау' : 'Очистить'}</button>
       </div>
 
       <!-- Cart Items -->
@@ -1665,7 +1666,7 @@ function renderCart() {
                 <div>
                   <div class="flex items-start justify-between gap-2">
                     <div class="text-xs font-bold leading-snug line-clamp-2 cursor-pointer" onclick="openProduct('${p.id}')">${pTitle(p)}</div>
-                    <button onclick="removeFromCart('${p.id}','${sid}')" class="text-[var(--muted-foreground)] hover:text-[#E53935] text-sm font-bold px-1 shrink-0">×</button>
+                    <button onclick="removeFromCart('${p.id}','${sid}')" class="text-[var(--muted-foreground)] hover:text-[#E07000] text-sm font-bold px-1 shrink-0">×</button>
                   </div>
                   <div class="text-xs text-[var(--muted-foreground)] mt-0.5 flex items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded text-xs font-bold ${sid === 'too' ? 'brand-blue-soft' : 'brand-amber-soft'}">${sel.name}</span>
@@ -2035,7 +2036,7 @@ function openDistrictModal() {
         ${DISTRICTS.map(d => {
           const active = state.districtId === d.id;
           return `
-            <button onclick="pickDistrict('${d.id}')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition ${active ? 'border-[#E53935] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">
+            <button onclick="pickDistrict('${d.id}')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition ${active ? 'border-[#FF8C00] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">
               <div class="min-w-0">
                 <div class="font-bold text-sm text-[var(--foreground)]">${distName(d)}</div>
                 <div class="text-xs text-[var(--muted-foreground)] truncate">${state.lang === 'kk' ? d.areasKk : d.areasRu}</div>
@@ -2119,9 +2120,9 @@ function renderProductSheet() {
           ${(isBusinessUser() ? SELLERS : [SELLERS[0]]).map(sel => {
             const act = activeSellerId === sel.id;
             return `
-              <button onclick="activeSellerId='${sel.id}'; renderProductSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#E53935] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
+              <button onclick="activeSellerId='${sel.id}'; renderProductSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#FF8C00] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${act ? 'border-[#E53935]' : 'border-[var(--muted-foreground)]'}">
+                  <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${act ? 'border-[#FF8C00]' : 'border-[var(--muted-foreground)]'}">
                     ${act ? `<div class="w-2 h-2 rounded-full brand-red"></div>` : ''}
                   </div>
                   <div class="min-w-0">
@@ -2181,7 +2182,7 @@ function renderProductSheet() {
       </div>
 
       <div class="shrink-0 cta-bar bg-[var(--card)] border-t border-[var(--border)] flex gap-2">
-        <button onclick="addToCart('${p.id}', false, activeSellerId); closeModal();" class="flex-1 py-3 rounded-xl border border-[#E53935] brand-red-text text-xs font-extrabold">${t('addCart')}</button>
+        <button onclick="addToCart('${p.id}', false, activeSellerId); closeModal();" class="flex-1 py-3 rounded-xl border border-[#FF8C00] brand-red-text text-xs font-extrabold">${t('addCart')}</button>
         <button onclick="addToCart('${p.id}', true, activeSellerId)" class="flex-1 py-3 rounded-xl brand-red text-xs font-extrabold">${t('buyNow')}</button>
       </div>
     </div>
@@ -2223,8 +2224,8 @@ function renderCheckoutSheet() {
         <div class="space-y-2">
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${t('deliveryMethod')}</div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="checkoutDraft.deliveryType='courier'; renderCheckoutSheet();" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition ${checkoutDraft.deliveryType === 'courier' ? 'border-[#E53935] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">${t('courier')}</button>
-            <button onclick="checkoutDraft.deliveryType='pickup'; renderCheckoutSheet();" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition ${checkoutDraft.deliveryType === 'pickup' ? 'border-[#E53935] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">${t('pickup')}</button>
+            <button onclick="checkoutDraft.deliveryType='courier'; renderCheckoutSheet();" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition ${checkoutDraft.deliveryType === 'courier' ? 'border-[#FF8C00] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">${t('courier')}</button>
+            <button onclick="checkoutDraft.deliveryType='pickup'; renderCheckoutSheet();" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition ${checkoutDraft.deliveryType === 'pickup' ? 'border-[#FF8C00] brand-red-soft' : 'border-[var(--border)] bg-[var(--content)]'}">${t('pickup')}</button>
           </div>
         </div>
 
@@ -2259,7 +2260,7 @@ function renderCheckoutSheet() {
             </div>
           </div>
         ` : `
-          <div class="p-3.5 rounded-2xl border border-[#E53935] brand-red-soft space-y-1">
+          <div class="p-3.5 rounded-2xl border border-[#FF8C00] brand-red-soft space-y-1">
             <div class="font-extrabold text-sm text-[var(--foreground)]">${STORE.name} — ${state.lang === 'kk' ? 'Бас дүкен' : 'Главный магазин'}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? STORE.addrKk : STORE.addrRu}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${STORE.hours} • ${STORE.phone}</div>
@@ -2303,9 +2304,9 @@ function renderCheckoutSheet() {
             ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП БАТЫРХАН • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
               const act = checkoutDraft.payMethod === pm.id;
               return `
-                <button onclick="checkoutDraft.payMethod='${pm.id}'; renderCheckoutSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#E53935] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
+                <button onclick="checkoutDraft.payMethod='${pm.id}'; renderCheckoutSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#FF8C00] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${act ? 'border-[#E53935]' : 'border-[var(--muted-foreground)]'}">
+                    <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${act ? 'border-[#FF8C00]' : 'border-[var(--muted-foreground)]'}">
                       ${act ? `<div class="w-2 h-2 rounded-full brand-red"></div>` : ''}
                     </div>
                     <div class="min-w-0">
@@ -2571,7 +2572,7 @@ function open3dsModal() {
         <h3 class="font-extrabold text-base">${t('smsTitle')}</h3>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">${t('smsDesc')} <b class="font-mono text-[var(--foreground)]">1234</b></p>
       </div>
-      <input id="smsCodeInput" maxlength="4" value="1234" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#E53935]" />
+      <input id="smsCodeInput" maxlength="4" value="1234" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#FF8C00]" />
       <div class="flex gap-2 pt-1">
         <button onclick="renderCheckoutSheet()" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${state.lang === 'kk' ? 'Артқа' : 'Назад'}</button>
         <button onclick="confirm3ds()" class="flex-1 py-3 rounded-xl brand-red text-xs font-extrabold">${t('smsConfirm')}</button>
@@ -2993,7 +2994,7 @@ function renderAuthModal() {
         </div>
 
         <div class="grid grid-cols-3 gap-1.5">
-          <button onclick="authDraft.accountType='individual'; renderAuthModal();" class="p-2.5 rounded-2xl border-2 text-left transition ${_bt === 'individual' ? 'border-[#E53935] bg-[#E53935]/5' : 'border-[var(--border)] bg-[var(--content)]'}">
+          <button onclick="authDraft.accountType='individual'; renderAuthModal();" class="p-2.5 rounded-2xl border-2 text-left transition ${_bt === 'individual' ? 'border-[#FF8C00] bg-[#0B2239]/5' : 'border-[var(--border)] bg-[var(--content)]'}">
             <div class="text-base">👤</div>
             <div class="font-extrabold text-xs mt-1 leading-tight">${isKk ? 'Жеке тұлға' : 'Физ. лицо'}</div>
             <div class="text-[9.5px] text-[var(--muted-foreground)] leading-tight mt-0.5">${isKk ? 'Тек ИП-дан' : 'Только ИП'}</div>
@@ -3072,7 +3073,7 @@ function renderAuthModal() {
           <p class="text-xs text-[var(--muted-foreground)] mt-1">${isEm ? escHtmlAuth(authDraft.email || '') : escHtmlAuth(authDraft.phone || '')}${authDraft.demoHint ? ` • ${isKk ? 'Демо код:' : 'Демо-код:'} <b class="font-mono text-[var(--foreground)]">${authDraft.demoHint}</b>` : ''}</p>
         </div>
         ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${isKk ? 'WhatsApp-тан растау' : 'Подтвердить в WhatsApp'}</a>` : ''}
-        <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#E53935]" />
+        <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#FF8C00]" />
         <div class="flex gap-2">
           <button onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${isKk ? 'Артқа' : 'Назад'}</button>
           <button onclick="verifyAuthOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-extrabold">${isKk ? 'Растау және кіру' : 'Войти'}</button>
