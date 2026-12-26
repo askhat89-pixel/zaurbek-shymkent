@@ -29,6 +29,7 @@ loadDotEnv();
 
 const PORT = Number(process.env.PORT || 8787);
 const SELLER_API_KEY = process.env.SELLER_API_KEY || '';
+const ONEC_API_KEY = process.env.ONEC_API_KEY || '';
 const SELLER_ADMIN_PHONE = process.env.SELLER_ADMIN_PHONE || '';
 const SELLER_ADMIN_PASSWORD = process.env.SELLER_ADMIN_PASSWORD || '';
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -111,7 +112,7 @@ function setCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', getCorsOrigin(req.headers.origin));
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-seller-key, x-telegram-bot-api-secret-token, x-payment-webhook-secret');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-seller-key, x-1c-key, x-telegram-bot-api-secret-token, x-payment-webhook-secret');
 }
 
 function sendJson(res, status, data) {
@@ -190,6 +191,26 @@ async function requireSeller(req, res, { adminOnly = false } = {}) {
     return null;
   }
   return auth;
+}
+
+async function requireOneCOrSeller(req, res) {
+  const oneCKey = String(req.headers['x-1c-key'] || '').trim();
+  const authHeader = String(req.headers.authorization || '').trim();
+  const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  if (ONEC_API_KEY && (safeEqual(oneCKey, ONEC_API_KEY) || safeEqual(bearer, ONEC_API_KEY))) {
+    return { mode: '1c_key', actor: '1c_agent', user: { id: '1c_agent', role: 'admin', name: '1C Sync Agent' } };
+  }
+  const sellerAuth = await getSellerAuth(req);
+  if (sellerAuth) {
+    return { ...sellerAuth, actor: sellerAuth.user?.phone || 'seller' };
+  }
+  const hasConfigured = Boolean(ONEC_API_KEY) || Boolean(SELLER_API_KEY) || (await store.countSellerUsers()) > 0;
+  if (!hasConfigured) {
+    sendJson(res, 503, { error: '1С API кілті серверде бапталмаған (ONEC_API_KEY орнатыңыз)' });
+    return null;
+  }
+  sendJson(res, 401, { error: 'Рұқсат жоқ: жарамды X-1C-Key немесе сатушы сессиясы қажет' });
+  return null;
 }
 
 function fmtMoney(n) {
@@ -319,6 +340,7 @@ const server = http.createServer(async (req, res) => {
         payments: payments.getPublicStatus(),
         sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
         sellerUserCount,
+        onecConfigured: Boolean(ONEC_API_KEY),
         time: new Date().toISOString(),
       });
     }
@@ -599,11 +621,115 @@ const server = http.createServer(async (req, res) => {
       const list = Array.isArray(body.products) ? body.products : [];
       if (!list.length) return sendJson(res, 400, { error: 'products тізімі бос' });
       const results = [];
+      let failed = 0;
       for (const item of list.slice(0, 500)) {
-        if (!item.id) continue;
+        if (!item || !item.id) { failed += 1; continue; }
         results.push(await store.upsertProduct(item));
       }
-      return sendJson(res, 200, { count: results.length, products: results });
+      const direction = String(body.source || 'csv_import');
+      await store.recordSyncLog({
+        direction: ['1c_to_site', 'csv_import', 'xml_import', 'paste_import'].includes(direction) ? direction : 'csv_import',
+        status: failed > 0 ? 'partial' : 'ok',
+        itemsTotal: list.length,
+        itemsOk: results.length,
+        itemsFailed: failed,
+        summary: `Seller PRO импорт: ${results.length} тауар жаңартылды`,
+      });
+      const missingPhotoCount = results.filter(r => !r.image_url).length;
+      return sendJson(res, 200, { count: results.length, failed, missingPhotoCount, products: results });
+    }
+
+    // 2b. Two-way 1C OData / HTTP Sync API
+    if (req.method === 'GET' && pathname === '/api/1c/status') {
+      if (!(await requireOneCOrSeller(req, res))) return;
+      const st = await store.getSyncStatus();
+      return sendJson(res, 200, {
+        ok: true,
+        onecConfigured: Boolean(ONEC_API_KEY),
+        ...st,
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/1c/sync/products') {
+      if (!(await requireOneCOrSeller(req, res))) return;
+      const body = await readJson(req, 16 * 1024 * 1024);
+      const list = Array.isArray(body.products) ? body.products : [];
+      if (!list.length) return sendJson(res, 400, { error: 'products тізімі бос' });
+      let okCount = 0;
+      let failed = 0;
+      let missingPhotoCount = 0;
+      for (const raw of list.slice(0, 1000)) {
+        const id = String(raw?.id || raw?.sku || '').trim();
+        const titleKk = String(raw?.titleKk || raw?.title || raw?.name || '').trim();
+        if (!id || !titleKk) { failed += 1; continue; }
+        const sellerId = raw?.sellerId === 'too' || raw?.entity === 'too' ? 'too' : 'ip';
+        const saved = await store.upsertProduct({
+          id,
+          sku: String(raw?.sku || id).trim(),
+          sellerId,
+          category: raw?.category === 'build' || raw?.group === 'build' ? 'build' : 'electro',
+          titleKk,
+          titleRu: String(raw?.titleRu || titleKk).trim(),
+          price: Math.max(0, Math.round(Number(raw?.price) || 0)),
+          wholesalePrice: raw?.wholesalePrice != null ? Math.max(0, Math.round(Number(raw.wholesalePrice) || 0)) : null,
+          stock: Math.max(0, Math.round(Number(raw?.stock ?? raw?.qty) || 0)),
+          unit: String(raw?.unit || 'дана').trim(),
+          imageUrl: raw?.imageUrl || '',
+          source: '1c',
+        });
+        okCount += 1;
+        if (!saved?.image_url) missingPhotoCount += 1;
+      }
+      const note = body.batchInfo ? ` (${String(body.batchInfo).slice(0, 60)})` : '';
+      await store.recordSyncLog({
+        direction: '1c_to_site',
+        status: failed > 0 ? (okCount > 0 ? 'partial' : 'error') : 'ok',
+        itemsTotal: list.length,
+        itemsOk: okCount,
+        itemsFailed: failed,
+        summary: `1С → Сайт${note}: ${okCount} тауар жаңартылды, суретсіз: ${missingPhotoCount}`,
+      });
+      return sendJson(res, 200, { ok: true, count: okCount, failed, missingPhotoCount });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/1c/orders/pending') {
+      if (!(await requireOneCOrSeller(req, res))) return;
+      const onlyPaid = url.searchParams.get('onlyPaid') === '1';
+      const sellerId = url.searchParams.get('sellerId') || undefined;
+      const limit = Number(url.searchParams.get('limit') || 50);
+      const orders = await store.listPendingOneCOrders({ onlyPaid, sellerId, limit });
+      return sendJson(res, 200, {
+        ok: true,
+        count: orders.length,
+        entities: ENTITIES,
+        orders: orders.map(stripSecretOrderFields),
+      });
+    }
+
+    const oneCAckMatch = pathname.match(/^\/api\/1c\/orders\/([^/]+)\/ack$/);
+    if (req.method === 'POST' && oneCAckMatch) {
+      const auth = await requireOneCOrSeller(req, res);
+      if (!auth) return;
+      const orderId = decodeURIComponent(oneCAckMatch[1]);
+      const body = await readJson(req);
+      const ok = body.ok !== false && !body.error;
+      const updated = await store.ackOneCOrder(orderId, {
+        ok,
+        docNumber: String(body.docNumber || body.onecDocNumber || ''),
+        docRef: String(body.docRef || ''),
+        error: String(body.error || ''),
+        actor: auth.actor || '1c_agent',
+      });
+      if (!updated) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      await store.recordSyncLog({
+        direction: 'site_to_1c',
+        status: ok ? 'ok' : 'error',
+        itemsTotal: 1,
+        itemsOk: ok ? 1 : 0,
+        itemsFailed: ok ? 0 : 1,
+        summary: ok ? `Сайт → 1С: #${orderId} → ${updated.onecDocNumber}` : `Сайт → 1С қате (#${orderId}): ${updated.onecLastError}`,
+      });
+      return sendJson(res, 200, { ok: true, order: stripSecretOrderFields(updated) });
     }
 
     const photoMatch = pathname.match(/^\/api\/products\/([^/]+)\/photo$/);

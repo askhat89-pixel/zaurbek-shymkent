@@ -113,6 +113,9 @@ function mapOrderRow(r) {
     date: fmtDateKk(r.created_at),
     createdAt: r.created_at,
     paidAt: r.paid_at || null,
+    onecSyncedAt: r.onec_synced_at || null,
+    onecDocNumber: r.onec_doc_number || '',
+    onecLastError: r.onec_last_error || '',
     updatedAt: r.updated_at,
   };
 }
@@ -234,9 +237,23 @@ class SqliteStore {
         created_at TEXT NOT NULL,
         expires_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS sync_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        direction TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ok',
+        items_total INTEGER NOT NULL DEFAULT 0,
+        items_ok INTEGER NOT NULL DEFAULT 0,
+        items_failed INTEGER NOT NULL DEFAULT 0,
+        summary TEXT,
+        created_at TEXT NOT NULL
+      );
       CREATE INDEX IF NOT EXISTS idx_seller_sessions_user ON seller_sessions(seller_user_id);
+      CREATE INDEX IF NOT EXISTS idx_sync_logs_created ON sync_logs(created_at DESC);
     `);
     try { this.db.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_synced_at TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_doc_number TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_last_error TEXT'); } catch {}
   }
 
   async seedIfEmpty() {
@@ -646,6 +663,63 @@ class SqliteStore {
     return mapSellerUserRow(this.db.prepare('SELECT * FROM seller_users WHERE id = ?').get(sellerUserId));
   }
 
+  async recordSyncLog({ direction, status = 'ok', itemsTotal = 0, itemsOk = 0, itemsFailed = 0, summary = '' }) {
+    const now = nowIso();
+    this.db.prepare(`
+      INSERT INTO sync_logs (direction, status, items_total, items_ok, items_failed, summary, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(String(direction || '1c_to_site'), String(status || 'ok'), Number(itemsTotal) || 0, Number(itemsOk) || 0, Number(itemsFailed) || 0, String(summary || '').slice(0, 500), now);
+    return this.db.prepare('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 1').get();
+  }
+
+  async getSyncStatus() {
+    const productCount = Number(this.db.prepare('SELECT COUNT(*) AS c FROM products').get().c || 0);
+    const missingPhotoCount = Number(this.db.prepare("SELECT COUNT(*) AS c FROM products WHERE image_url IS NULL OR image_url = ''").get().c || 0);
+    const pendingOrderCount = Number(this.db.prepare("SELECT COUNT(*) AS c FROM orders WHERE onec_synced_at IS NULL AND payment_status != 'cancelled'").get().c || 0);
+    const syncedOrderCount = Number(this.db.prepare('SELECT COUNT(*) AS c FROM orders WHERE onec_synced_at IS NOT NULL').get().c || 0);
+    const logs = this.db.prepare('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 15').all().map(r => ({
+      id: r.id,
+      direction: r.direction,
+      status: r.status,
+      itemsTotal: Number(r.items_total),
+      itemsOk: Number(r.items_ok),
+      itemsFailed: Number(r.items_failed),
+      summary: r.summary || '',
+      createdAt: r.created_at,
+    }));
+    return { productCount, missingPhotoCount, pendingOrderCount, syncedOrderCount, lastSync: logs[0] || null, logs };
+  }
+
+  async listPendingOneCOrders({ onlyPaid = false, sellerId, limit = 50 } = {}) {
+    let sql = "SELECT * FROM orders WHERE onec_synced_at IS NULL AND payment_status != 'cancelled'";
+    const params = [];
+    if (onlyPaid) sql += " AND payment_status = 'paid'";
+    if (sellerId) { sql += ' AND seller_id = ?'; params.push(sellerId); }
+    sql += ' ORDER BY created_at ASC LIMIT ?';
+    params.push(Math.max(1, Math.min(200, Number(limit) || 50)));
+    return this.db.prepare(sql).all(...params).map(mapOrderRow);
+  }
+
+  async ackOneCOrder(id, { ok = true, docNumber = '', docRef = '', error = '', actor = '1c_agent' } = {}) {
+    const existing = this.db.prepare('SELECT * FROM orders WHERE id = ?').get(String(id));
+    if (!existing) return null;
+    const now = nowIso();
+    if (ok) {
+      const refStr = String(docNumber || docRef || 'OK').slice(0, 120);
+      this.db.prepare('UPDATE orders SET onec_synced_at = ?, onec_doc_number = ?, onec_last_error = NULL, updated_at = ? WHERE id = ?')
+        .run(now, refStr, now, String(id));
+      this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(String(id), actor, '1c_synced', `1С құжаты: ${refStr}`, now);
+    } else {
+      const errStr = String(error || '1С белгісіз қатесі').slice(0, 300);
+      this.db.prepare('UPDATE orders SET onec_last_error = ?, updated_at = ? WHERE id = ?')
+        .run(errStr, now, String(id));
+      this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(String(id), actor, '1c_error', errStr, now);
+    }
+    return mapOrderRow(this.db.prepare('SELECT * FROM orders WHERE id = ?').get(String(id)));
+  }
+
 }
 
 class PostgresStore {
@@ -664,6 +738,9 @@ class PostgresStore {
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
     await this.pool.query(schema);
     await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_synced_at TIMESTAMPTZ');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_doc_number TEXT');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_last_error TEXT');
   }
 
   async seedIfEmpty() {
@@ -1052,6 +1129,73 @@ class PostgresStore {
       [hashPassword(newPassword), sellerUserId]
     );
     return mapSellerUserRow(rows[0]);
+  }
+
+  async recordSyncLog({ direction, status = 'ok', itemsTotal = 0, itemsOk = 0, itemsFailed = 0, summary = '' }) {
+    const { rows } = await this.pool.query(
+      'INSERT INTO sync_logs (direction, status, items_total, items_ok, items_failed, summary) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+      [String(direction || '1c_to_site'), String(status || 'ok'), Number(itemsTotal) || 0, Number(itemsOk) || 0, Number(itemsFailed) || 0, String(summary || '').slice(0, 500)]
+    );
+    return rows[0];
+  }
+
+  async getSyncStatus() {
+    const productCount = Number((await this.pool.query('SELECT COUNT(*)::int AS c FROM products')).rows[0]?.c || 0);
+    const missingPhotoCount = Number((await this.pool.query("SELECT COUNT(*)::int AS c FROM products WHERE image_url IS NULL OR image_url = ''")).rows[0]?.c || 0);
+    const pendingOrderCount = Number((await this.pool.query("SELECT COUNT(*)::int AS c FROM orders WHERE onec_synced_at IS NULL AND payment_status != 'cancelled'")).rows[0]?.c || 0);
+    const syncedOrderCount = Number((await this.pool.query('SELECT COUNT(*)::int AS c FROM orders WHERE onec_synced_at IS NOT NULL')).rows[0]?.c || 0);
+    const { rows } = await this.pool.query('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 15');
+    const logs = rows.map(r => ({
+      id: r.id,
+      direction: r.direction,
+      status: r.status,
+      itemsTotal: Number(r.items_total),
+      itemsOk: Number(r.items_ok),
+      itemsFailed: Number(r.items_failed),
+      summary: r.summary || '',
+      createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    }));
+    return { productCount, missingPhotoCount, pendingOrderCount, syncedOrderCount, lastSync: logs[0] || null, logs };
+  }
+
+  async listPendingOneCOrders({ onlyPaid = false, sellerId, limit = 50 } = {}) {
+    const conds = ["onec_synced_at IS NULL", "payment_status != 'cancelled'"];
+    const params = [];
+    if (onlyPaid) conds.push("payment_status = 'paid'");
+    if (sellerId) { params.push(sellerId); conds.push(`seller_id = $${params.length}`); }
+    params.push(Math.max(1, Math.min(200, Number(limit) || 50)));
+    const { rows } = await this.pool.query(
+      `SELECT * FROM orders WHERE ${conds.join(' AND ')} ORDER BY created_at ASC LIMIT $${params.length}`,
+      params
+    );
+    return rows.map(mapOrderRow);
+  }
+
+  async ackOneCOrder(id, { ok = true, docNumber = '', docRef = '', error = '', actor = '1c_agent' } = {}) {
+    const cur = (await this.pool.query('SELECT * FROM orders WHERE id=$1', [String(id)])).rows[0];
+    if (!cur) return null;
+    if (ok) {
+      const refStr = String(docNumber || docRef || 'OK').slice(0, 120);
+      await this.pool.query(
+        'UPDATE orders SET onec_synced_at=NOW(), onec_doc_number=$1, onec_last_error=NULL, updated_at=NOW() WHERE id=$2',
+        [refStr, String(id)]
+      );
+      await this.pool.query(
+        'INSERT INTO order_events (order_id, actor, event_type, note) VALUES ($1,$2,$3,$4)',
+        [String(id), actor, '1c_synced', `1С құжаты: ${refStr}`]
+      );
+    } else {
+      const errStr = String(error || '1С белгісіз қатесі').slice(0, 300);
+      await this.pool.query(
+        'UPDATE orders SET onec_last_error=$1, updated_at=NOW() WHERE id=$2',
+        [errStr, String(id)]
+      );
+      await this.pool.query(
+        'INSERT INTO order_events (order_id, actor, event_type, note) VALUES ($1,$2,$3,$4)',
+        [String(id), actor, '1c_error', errStr]
+      );
+    }
+    return mapOrderRow((await this.pool.query('SELECT * FROM orders WHERE id=$1', [String(id)])).rows[0]);
   }
 
 }

@@ -1146,6 +1146,10 @@ function copyText(txt) {
 // ===================== STUDIO PRODUCT SVGs =====================
 
 function productSvg(id, size = 108) {
+  const _livePr = (typeof getProduct === 'function') ? getProduct(id) : null;
+  if (_livePr && _livePr.imageUrl) {
+    return `<img src="${String(_livePr.imageUrl).replace(/"/g, '&quot;')}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:10px" loading="lazy"/>`;
+  }
   const map = {
     e1: `<svg viewBox="0 0 120 120" width="${size}" height="${size}">
       <ellipse cx="60" cy="96" rx="40" ry="9" fill="#000" opacity="0.14"/>
@@ -3283,6 +3287,54 @@ async function syncBuyerOrdersFromServer() {
   if (changed) { saveState(); render(); }
 }
 setInterval(() => { if (getBuyerApiBase() && state.tab === 'orders') syncBuyerOrdersFromServer(); }, 10000);
+
+async function loadLiveProductsFromServer() {
+  const base = getBuyerApiBase();
+  if (!base) return;
+  try {
+    const r = await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return;
+    const j = await r.json();
+    const rows = Array.isArray(j.products) ? j.products : [];
+    if (!rows.length) return;
+    let changed = false;
+    for (const pr of rows) {
+      const id = String(pr.id || '');
+      if (!id) continue;
+      const isBuild = pr.category === 'build';
+      const mapped = {
+        id,
+        sku: pr.sku || id,
+        group: isBuild ? 'build' : 'electro',
+        cat: isBuild ? 'cement' : 'cable',
+        sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
+        titleKk: pr.title_kk || pr.title_ru || id,
+        titleRu: pr.title_ru || pr.title_kk || id,
+        price: Math.max(0, Number(pr.price) || 0),
+        stock: Math.max(0, Number(pr.stock) || 0),
+        unit: pr.unit || 'дана',
+        imageUrl: pr.image_url || '',
+        brand: pr.source === '1c' ? '1С' : 'Заурбек',
+        rating: 4.9,
+        reviewsCount: 1,
+        express: true,
+        hit: false,
+        specsKk: { 'Қойма': `${Number(pr.stock) || 0} ${pr.unit || 'дана'}`, 'Дереккөз': pr.source === '1c' ? '1С база' : 'Каталог' },
+        specsRu: { 'Склад': `${Number(pr.stock) || 0} ${pr.unit || 'шт'}`, 'Источник': pr.source === '1c' ? 'База 1С' : 'Каталог' },
+        reviews: [],
+      };
+      const idx = PRODUCTS.findIndex(x => x.id === id);
+      if (idx >= 0) {
+        Object.assign(PRODUCTS[idx], mapped);
+      } else {
+        PRODUCTS.unshift(mapped);
+      }
+      changed = true;
+    }
+    if (changed) render();
+  } catch (e) {}
+}
+setTimeout(loadLiveProductsFromServer, 350);
 
 function buildBuyerInvObj(o) {
   const isToo = (o.sellerId || 'too') === 'too';

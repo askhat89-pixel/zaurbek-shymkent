@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS orders (
   bonus_earned INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   paid_at TIMESTAMPTZ,
+  onec_synced_at TIMESTAMPTZ,
+  onec_doc_number TEXT,
+  onec_last_error TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -109,7 +112,19 @@ CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_products_seller ON products(seller_id, category);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS sync_logs (
+  id BIGSERIAL PRIMARY KEY,
+  direction TEXT NOT NULL, -- 1c_to_site, site_to_1c, csv_import, xml_import
+  status TEXT NOT NULL DEFAULT 'ok', -- ok, partial, error
+  items_total INTEGER NOT NULL DEFAULT 0,
+  items_ok INTEGER NOT NULL DEFAULT 0,
+  items_failed INTEGER NOT NULL DEFAULT 0,
+  summary TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_seller_sessions_user ON seller_sessions(seller_user_id);
+CREATE INDEX IF NOT EXISTS idx_sync_logs_created ON sync_logs(created_at DESC);
 
 -- Note for Supabase: Enable RLS if exposing tables directly to the browser.
 -- With server/server.js, keep DB access strictly server-side using DATABASE_URL.

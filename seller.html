@@ -2623,7 +2623,7 @@ function renderUploadHub() {
                 <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold">1C</span>
                 <span class="font-extrabold text-sm">1С:Предприятие / УТ / Розница</span>
               </div>
-              <span class="px-2 py-0.5 rounded ip-badge font-bold">${isKk ? 'Демо API' : 'Демо API'}</span>
+              <span id="c1LiveBadge" class="px-2 py-0.5 rounded ip-badge font-bold">${isKk ? 'Тексерілуде...' : 'Проверка...'}</span>
             </div>
             <div class="text-[var(--muted-foreground)] leading-relaxed">${isKk
               ? '1С-тен шыққан CommerceML XML файлын (import.xml / offers.xml) тікелей осы жерде жүктеңіз немесе OData/HTTP API арқылы автоматты синхрондауды баптаңыз.'
@@ -2656,10 +2656,15 @@ function renderUploadHub() {
               <label class="flex items-center gap-1.5"><input type="checkbox" checked /> ${isKk ? 'ИП / ТОО бөлек' : 'Раздельно ИП/ТОО'}</label>
               <label class="flex items-center gap-1.5"><input type="checkbox" checked /> ${isKk ? 'Тапсырыс → 1С' : 'Заказы → 1С'}</label>
             </div>
-            <button onclick="run1cDemoSync()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xs">
-              ⟳ ${isKk ? '1С-пен тест синхрондау (Демо)' : 'Тестовая синхронизация с 1С (Демо)'}
-            </button>
-            <div id="c1SyncLog" class="hidden font-mono text-xs bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 space-y-1"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="refreshOneCStatusPanel()" class="py-2.5 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xs">
+                ⟳ ${isKk ? '1С статусын жаңарту' : 'Обновить статус 1С'}
+              </button>
+              <button onclick="loadMissing1cProductsFromServer()" class="py-2.5 rounded-xl seller-brand font-extrabold text-xs">
+                📷 ${isKk ? 'Суретсіз тауарлар' : 'Товары без фото'}
+              </button>
+            </div>
+            <div id="c1SyncLog" class="font-mono text-xs bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 space-y-1 text-[var(--muted-foreground)]">${isKk ? 'Серверден 1С күйін көру үшін «1С статусын жаңарту» басыңыз.' : 'Нажмите «Обновить статус 1С» для проверки синхронизации.'}</div>
           </div>
 
           <div id="importPreview">${renderImportPreview()}</div>
@@ -2747,6 +2752,7 @@ function handleCsvFile(input) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
+    pendingImportSource = 'csv_import';
     pendingImportItems = parseRowsText(String(ev.target.result || ''));
     const pv = document.getElementById('importPreview');
     if (pv) pv.innerHTML = renderImportPreview();
@@ -2756,20 +2762,66 @@ function handleCsvFile(input) {
 }
 
 function parseBulkLines(val) {
+  pendingImportSource = 'paste_import';
   pendingImportItems = parseRowsText(val || '');
   const pv = document.getElementById('importPreview');
   if (pv) pv.innerHTML = renderImportPreview();
 }
 
-function commitBulkImport() {
+let pendingImportSource = 'csv_import';
+async function commitBulkImport() {
   if (!pendingImportItems.length) return;
-  const n = pendingImportItems.length;
-  state.stock = [...pendingImportItems, ...state.stock];
+  const items = pendingImportItems.slice();
+  const n = items.length;
+  state.stock = [...items, ...state.stock];
   pendingImportItems = [];
   saveSeller();
+
+  // Push straight to api.zaurbek.kz SQLite database when authenticated online
+  let serverCount = 0;
+  let serverErr = '';
+  const base = getSellerApiBase();
+  if (base && (getSellerToken() || getSellerApiKey())) {
+    const payload = items.map(it => ({
+      id: it.id,
+      sku: it.sku || it.id,
+      sellerId: it.entity === 'too' ? 'too' : 'ip',
+      category: it.group === 'build' ? 'build' : 'electro',
+      titleKk: it.name,
+      titleRu: it.name,
+      price: Number(it.price) || 0,
+      stock: Number(it.qty) || 0,
+      unit: it.unit || 'дана',
+      imageUrl: it.photo || '',
+      source: it.source || (pendingImportSource === 'xml_import' ? '1c' : 'manual'),
+    }));
+    try {
+      for (let i = 0; i < payload.length; i += 250) {
+        const chunk = payload.slice(i, i + 250);
+        const r = await fetch(base + '/api/products/bulk', {
+          method: 'POST',
+          headers: getSellerHeaders(),
+          body: JSON.stringify({ products: chunk, source: pendingImportSource }),
+          signal: AbortSignal.timeout(20000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        serverCount += Number(j.count || chunk.length);
+      }
+    } catch (err) {
+      serverErr = err.message || 'server error';
+    }
+  }
+
   closeModal();
   render();
-  showToast(state.lang === 'kk' ? `+${n} тауар қоймаға жүктелді!` : `+${n} товаров загружено!`);
+  if (serverCount > 0) {
+    showToast(state.lang === 'kk' ? `✓ +${serverCount} тауар серверге сақталды!` : `✓ +${serverCount} товаров сохранено на сервере!`);
+  } else if (serverErr) {
+    showToast(state.lang === 'kk' ? `Локалды сақталды (сервер қатесі: ${serverErr})` : `Локально сохранено (ошибка сервера: ${serverErr})`);
+  } else {
+    showToast(state.lang === 'kk' ? `+${n} тауар қоймаға жүктелді!` : `+${n} товаров загружено!`);
+  }
 }
 
 function downloadCsvTemplate() {
@@ -2830,7 +2882,22 @@ function attachPhotoToItem(itemId, input, reopenQueue = false) {
         it.photo = dataUrl;
         saveSeller();
         render();
-        showToast(state.lang === 'kk' ? 'Сурет сақталды!' : 'Фото сохранено!');
+        const base = getSellerApiBase();
+        if (base && (getSellerToken() || getSellerApiKey())) {
+          fetch(`${base}/api/products/${encodeURIComponent(itemId)}/photo`, {
+            method: 'PATCH',
+            headers: getSellerHeaders(),
+            body: JSON.stringify({ imageUrl: dataUrl }),
+            signal: AbortSignal.timeout(12000),
+          }).then(r => {
+            if (r.ok) showToast(state.lang === 'kk' ? '☁️ Сурет серверге сақталды!' : '☁️ Фото сохранено на сервере!');
+            else showToast(state.lang === 'kk' ? 'Сурет локалды сақталды' : 'Фото сохранено локально');
+          }).catch(() => {
+            showToast(state.lang === 'kk' ? 'Сурет локалды сақталды' : 'Фото сохранено локально');
+          });
+        } else {
+          showToast(state.lang === 'kk' ? 'Сурет сақталды!' : 'Фото сохранено!');
+        }
         if (reopenQueue) open1cPhotoQueue();
       }
     };
@@ -2858,6 +2925,10 @@ function open1cPhotoQueue() {
       <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden">
         <div class="h-full ok-bg transition-all" style="width:${pct}%"></div>
       </div>
+
+      <button onclick="loadMissing1cProductsFromServer()" class="w-full py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] font-bold text-xs">
+        ☁️ ${isKk ? 'Серверден суретсіз 1С тауарларын жүктеу' : 'Загрузить товары 1С без фото с сервера'}
+      </button>
 
       ${missing.length === 0 ? `
         <div class="py-8 text-center space-y-2">
@@ -2963,6 +3034,7 @@ function handle1cXml(input) {
         const entity = entTxt === 'too' ? 'too' : (entTxt === 'ip' ? 'ip' : 'both');
         parsed.push({ id: 'c1_' + Date.now() + '_' + idx, source: '1c', photo: '', group, entity, name, price, qty, unit });
       });
+      pendingImportSource = 'xml_import';
       pendingImportItems = parsed;
       const pv = document.getElementById('importPreview');
       if (pv) pv.innerHTML = renderImportPreview();
@@ -2972,6 +3044,80 @@ function handle1cXml(input) {
     }
   };
   reader.readAsText(file, 'utf-8');
+}
+
+async function refreshOneCStatusPanel() {
+  const isKk = state.lang === 'kk';
+  const log = document.getElementById('c1SyncLog');
+  const badge = document.getElementById('c1LiveBadge');
+  const base = getSellerApiBase();
+  if (!base || !(getSellerToken() || getSellerApiKey())) {
+    if (log) log.innerHTML = `<div class="text-amber-600 font-bold">⚠️ ${isKk ? 'Серверге кіріп тұрған жоқсыз (онлайн авторизация қажет).' : 'Нет онлайн-авторизации на сервере.'}</div>`;
+    return;
+  }
+  if (log) log.innerHTML = `<div>⟳ ${isKk ? 'api.zaurbek.kz/api/1c/status тексерілуде...' : 'Проверка api.zaurbek.kz/api/1c/status...'}</div>`;
+  try {
+    const r = await fetch(base + '/api/1c/status', { headers: getSellerHeaders(), signal: AbortSignal.timeout(8000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    if (badge) {
+      badge.textContent = j.onecConfigured ? (isKk ? '1С API қосулы' : '1С API активен') : (isKk ? 'ONEC_API_KEY жоқ' : 'Нет ONEC_API_KEY');
+      badge.className = 'px-2 py-0.5 rounded font-bold ' + (j.onecConfigured ? 'bg-emerald-500/15 text-emerald-700' : 'ip-badge');
+    }
+    const logsHtml = (j.logs || []).slice(0, 5).map(l =>
+      `<div class="text-[11px] border-t border-[var(--border)] pt-1">${l.status === 'ok' ? '✓' : '⚠'} ${String(l.createdAt || '').slice(5, 16).replace('T', ' ')} — ${escHtmlSeller(l.summary || l.direction)}</div>`
+    ).join('');
+    if (log) {
+      log.innerHTML = `
+        <div class="text-emerald-600 font-bold">✓ ${isKk ? 'Сервермен байланыс OK' : 'Связь с сервером OK'}</div>
+        <div>${isKk ? 'Базадағы тауар' : 'Товаров в базе'}: <b>${j.productCount}</b> (${isKk ? 'суретсіз' : 'без фото'}: <b>${j.missingPhotoCount}</b>)</div>
+        <div>${isKk ? '1С-ке жіберуді күтуде' : 'Ожидают выгрузки в 1С'}: <b>${j.pendingOrderCount}</b> • ${isKk ? 'Синхрондалған' : 'Выгружено'}: <b>${j.syncedOrderCount}</b></div>
+        ${logsHtml}
+      `;
+    }
+  } catch (err) {
+    if (log) log.innerHTML = `<div class="text-red-600 font-bold">✕ ${escHtmlSeller(err.message || 'error')}</div>`;
+  }
+}
+
+async function loadMissing1cProductsFromServer() {
+  const isKk = state.lang === 'kk';
+  const base = getSellerApiBase();
+  if (!base) { showToast(isKk ? 'Сервер URL бапталмаған' : 'URL сервера не задан'); return; }
+  try {
+    const r = await fetch(base + '/api/products?missingPhoto=1', { signal: AbortSignal.timeout(10000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    const rows = Array.isArray(j.products) ? j.products : [];
+    let added = 0;
+    for (const pr of rows) {
+      const id = String(pr.id);
+      if (state.stock.some(x => x.id === id)) continue;
+      state.stock.unshift({
+        id,
+        sku: pr.sku || id,
+        source: pr.source || '1c',
+        photo: pr.image_url || '',
+        group: pr.category === 'build' ? 'build' : 'electro',
+        entity: pr.seller_id === 'too' ? 'too' : 'ip',
+        name: pr.title_kk || pr.title_ru || id,
+        price: Number(pr.price) || 0,
+        qty: Number(pr.stock) || 0,
+        unit: pr.unit || 'дана',
+      });
+      added += 1;
+    }
+    saveSeller();
+    render();
+    open1cPhotoQueue();
+    showToast(isKk ? `☁️ Серверден ${rows.length} суретсіз тауар (+${added} жаңа)` : `☁️ С сервера: ${rows.length} товаров без фото (+${added} новых)`);
+  } catch (err) {
+    showToast('✕ ' + (err.message || 'error'));
+  }
+}
+
+function escHtmlSeller(v) {
+  return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function run1cDemoSync() {
