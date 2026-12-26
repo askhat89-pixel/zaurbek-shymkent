@@ -698,7 +698,7 @@ const server = http.createServer(async (req, res) => {
         deliveryFee,
         total,
         vat16,
-        bonusEarned: isInvoice ? 0 : Math.round(total * 0.05),
+        bonusEarned: 0,
       });
 
       const telegram = await tg.notifyNewOrder(order);

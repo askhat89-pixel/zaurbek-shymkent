@@ -1183,7 +1183,7 @@ function cartTotals() {
   state.cart.forEach(it => { const p = getProduct(it.productId); if (p) { subtotal += p.price * it.qty; qtyAll += it.qty; } });
   const wholesaleDiscount = qtyAll >= 5 ? Math.round(subtotal * 0.10) : 0;
   const dist = DISTRICTS.find(d => d.id === checkout.districtId) || DISTRICTS[0];
-  const deliveryFee = (subtotal === 0 || checkout.deliveryType === 'pickup' || subtotal >= 50000) ? 0 : (dist.fee || 1500);
+  const deliveryFee = (subtotal === 0 || checkout.deliveryType === 'pickup') ? 0 : (dist.fee || 1500);
   const baseTotal = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
   const isTooNow = isBizMode() && checkout.sellerId === 'too';
   const vat16 = isTooNow ? Math.round(baseTotal * 0.16) : 0;
@@ -1243,7 +1243,7 @@ function renderCartDrawer() {
     <div class="text-xs space-y-1.5">
       <div class="flex justify-between"><span class="text-slate-500">Тауарлар (${t.qtyAll} дана)</span><span class="font-bold">${fmt(t.subtotal)}</span></div>
       ${t.wholesaleDiscount ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Көтерме жеңілдік (−10%)</span><span>−${fmt(t.wholesaleDiscount)}</span></div>` : ''}
-      <div class="flex justify-between"><span class="text-slate-500">Жеткізу</span><span class="font-bold">${t.deliveryFee ? fmt(t.deliveryFee) : 'Тегін'}</span></div>
+      <div class="flex justify-between"><span class="text-slate-500">Жеткізу</span><span class="font-bold">${checkout.deliveryType === 'pickup' ? 'Өзі алып кету (0 ₸)' : fmt(t.deliveryFee)}</span></div>
       ${isComp ? `<div class="flex justify-between text-blue-600 font-bold"><span>ҚҚС 16% (ішінде)</span><span>${fmt(t.vat16)}</span></div>` : ''}
       <div class="flex justify-between text-base font-black pt-2 border-t border-slate-200"><span>Барлығы</span><span>${fmt(t.total)}</span></div>
     </div>

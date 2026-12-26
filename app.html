@@ -359,14 +359,6 @@
         <div class="pt-2 border-t border-[var(--border)] space-y-2 text-xs">
           <div class="font-semibold text-[var(--foreground)]" data-i18n="sideTestTitle">Тест деректері</div>
           <div class="flex items-center justify-between gap-2 bg-[var(--content)] rounded-lg px-2.5 py-2 border border-[var(--card-border)]">
-            <span class="text-[var(--muted-foreground)]" data-i18n="sidePromo">Промокод (-10%):</span>
-            <button onclick="copyText('ZAUR10')" class="font-mono font-bold brand-red-text hover:underline">ZAUR10</button>
-          </div>
-          <div class="flex items-center justify-between gap-2 bg-[var(--content)] rounded-lg px-2.5 py-2 border border-[var(--card-border)]">
-            <span class="text-[var(--muted-foreground)]" data-i18n="sideFreePromo">Тегін жеткізу:</span>
-            <button onclick="copyText('ABAY')" class="font-mono font-bold brand-green-text hover:underline">ABAY</button>
-          </div>
-          <div class="flex items-center justify-between gap-2 bg-[var(--content)] rounded-lg px-2.5 py-2 border border-[var(--card-border)]">
             <span class="text-[var(--muted-foreground)]">3DS SMS код:</span>
             <span class="font-mono font-bold">1234</span>
           </div>
@@ -543,8 +535,6 @@ const I18N = {
     storeAddrShort: 'Арғынбеков көш., 5/7, 1–2 қабат',
     sideDesc: 'Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).',
     sideTestTitle: 'Тест деректері',
-    sidePromo: 'Промокод (-10%):',
-    sideFreePromo: 'Тегін жеткізу:',
     sideQuickTitle: 'Шымкент жеткізу аймақтары',
     sideSandboxTitle: 'Төлем режимі: Демо',
     sideSandboxDesc: 'Нақты ақша шешілмейді. Сатуға шығарғанда Kaspi Pay, Freedom Pay, Epay Halyk немесе CloudPayments API қосылады.',
@@ -575,13 +565,10 @@ const I18N = {
     emptySearchSub: 'Басқа сөзбен іздеп көріңіз немесе сүзгіні тазалаңыз',
     resetFilters: 'Сүзгіні тазалау',
     popularQueries: 'Жиі ізделетіндер',
-    leftForFree: 'Тегін жеткізуге дейін:',
-    freeDeliveryUnlocked: 'Шымкент бойынша тегін жеткізу ашылды!',
     cartTitle: 'Себет',
     cartEmpty: 'Себетіңіз бос',
     cartEmptySub: '«Заурбек» дүкенінен электротовар мен құрылыс материалдарын таңдаңыз',
     goCatalog: 'Каталогқа өту',
-    promoPlaceholder: 'Промокод (ZAUR10 / ABAY)',
     apply: 'Қолдану',
     subtotal: 'Тауарлар',
     discount: 'Жеңілдік',
@@ -589,7 +576,6 @@ const I18N = {
     delivery: 'Жеткізу',
     free: 'Тегін',
     total: 'Барлығы',
-    bonusEarn: 'Бонус (5%):',
     checkoutBtn: 'Тапсырысты рәсімдеу',
     checkoutTitle: 'Рәсімдеу және төлем',
     deliveryMethod: 'Алу тәсілі',
@@ -635,12 +621,11 @@ const I18N = {
     trackOrder: 'Тапсырысты бақылау',
     ordersTitle: 'Менің тапсырыстарым',
     ordersEmpty: 'Әзірше тапсырыстар жоқ',
-    ordersEmptySub: 'Алғашқы тапсырысты рәсімдеп, 5% бонус алыңыз',
+    ordersEmptySub: 'Алғашқы тапсырысыңызды каталогтан таңдаңыз',
     courierLabel: 'Курьер',
     receiptTitle: 'Электронды фискалды чек',
     copied: 'Көшірілді',
     profileTitle: 'Дүкен және профиль',
-    bonusBalance: 'Бонус балансы',
     favorites: 'Таңдаулылар',
     addresses: 'Жеткізу ауданы',
     paymentCards: 'Сақталған карталар',
@@ -665,8 +650,6 @@ const I18N = {
     storeAddrShort: 'ул. Аргынбекова, 5/7, 1–2 этаж',
     sideDesc: 'Приложение покупателя. 2 продавца: ИП БАТЫРХАН (розница, без НДС) и ТОО «Electicity SHYM» (опт, НДС 16% / ЭСФ).',
     sideTestTitle: 'Тестовые данные',
-    sidePromo: 'Промокод (-10%):',
-    sideFreePromo: 'Беспл. доставка:',
     sideQuickTitle: 'Зоны доставки Шымкент',
     sideSandboxTitle: 'Режим оплаты: Демо',
     sideSandboxDesc: 'Реальные деньги не списываются. Для запуска подключаются API Kaspi Pay, Freedom Pay, Epay Halyk или CloudPayments.',
@@ -697,13 +680,10 @@ const I18N = {
     emptySearchSub: 'Попробуйте другой запрос или сбросьте фильтры',
     resetFilters: 'Сбросить фильтры',
     popularQueries: 'Часто ищут',
-    leftForFree: 'До бесплатной доставки:',
-    freeDeliveryUnlocked: 'Бесплатная доставка по Шымкенту доступна!',
     cartTitle: 'Корзина',
     cartEmpty: 'Корзина пуста',
     cartEmptySub: 'Выберите электротовары и стройматериалы из магазина «Заурбек»',
     goCatalog: 'В каталог',
-    promoPlaceholder: 'Промокод (ZAUR10 / ABAY)',
     apply: 'Применить',
     subtotal: 'Товары',
     discount: 'Скидка',
@@ -711,7 +691,6 @@ const I18N = {
     delivery: 'Доставка',
     free: 'Бесплатно',
     total: 'Итого',
-    bonusEarn: 'Бонусы (5%):',
     checkoutBtn: 'Оформить заказ',
     checkoutTitle: 'Оформление и оплата',
     deliveryMethod: 'Способ получения',
@@ -757,12 +736,11 @@ const I18N = {
     trackOrder: 'Отследить заказ',
     ordersTitle: 'Мои заказы',
     ordersEmpty: 'Заказов пока нет',
-    ordersEmptySub: 'Оформите первый заказ и получите 5% бонусов',
+    ordersEmptySub: 'Выберите товары для первого заказа в каталоге',
     courierLabel: 'Курьер',
     receiptTitle: 'Электронный фискальный чек',
     copied: 'Скопировано',
     profileTitle: 'Магазин и профиль',
-    bonusBalance: 'Баланс бонусов',
     favorites: 'Избранное',
     addresses: 'Район доставки',
     paymentCards: 'Сохранённые карты',
@@ -1020,7 +998,7 @@ const DEFAULT_STATE = {
   ],
   favorites: ['e7', 'b2'],
   promoCode: '',
-  bonus: 3450,
+  bonus: 0,
   orders: [
     {
       id: 'ZB-48102',
@@ -1039,7 +1017,7 @@ const DEFAULT_STATE = {
       wholesaleDiscount: 0,
       deliveryFee: 0,
       total: 32800,
-      bonusEarned: 1640,
+      bonusEarned: 0,
       courier: { name: 'Әлібек Нұрланұлы', phone: '+7 (707) 312-44-10', vehicle: 'Hyundai Porter • 742 ZMA 17' },
       items: [
         { productId: 'e9', qty: 1 },
@@ -1081,6 +1059,8 @@ function loadState() {
   try {
     const raw = localStorage.getItem('zaurbek_ecosystem_v1');
     if (raw) st = { ...st, ...JSON.parse(raw) };
+    st.promoCode = '';
+    st.bonus = 0;
     const sRaw = localStorage.getItem('zaurbek_seller_orders_v1');
     if (sRaw) {
       const sOrders = JSON.parse(sRaw);
@@ -1134,23 +1114,19 @@ function cartTotals() {
     }
     count += item.qty;
   });
-  let discount = 0;
-  let freeByPromo = false;
-  if (state.promoCode === 'ZAUR10') discount = Math.round((subtotal - wholesaleDiscount) * 0.10);
-  if (state.promoCode === 'ABAY') freeByPromo = true;
+  const discount = 0;
   const dist = getDistrict(checkoutDraft.districtId || state.districtId);
-  const freeThreshold = 25000;
   let deliveryFee = 0;
-  if (checkoutDraft.deliveryType === 'pickup' || freeByPromo || (checkoutDraft.speed === 'standard' && subtotal >= freeThreshold)) {
+  if (subtotal === 0 || checkoutDraft.deliveryType === 'pickup') {
     deliveryFee = 0;
   } else {
     deliveryFee = checkoutDraft.speed === 'express' ? dist.expFee : dist.stdFee;
   }
-  const baseTotal = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
+  const baseTotal = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
   const _activeSeller = (typeof isBusinessUser === 'function' && isBusinessUser() && checkoutDraft.sellerId === 'too') ? 'too' : 'ip';
   const vatAmount = _activeSeller === 'too' ? Math.round(baseTotal * 0.16) : 0;
   const total = baseTotal + vatAmount;
-  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, baseTotal, total, freeThreshold, freeByPromo, tooSubtotal, ipSubtotal, vatAmount, vat16: vatAmount, activeSeller: _activeSeller };
+  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, baseTotal, total, tooSubtotal, ipSubtotal, vatAmount, vat16: vatAmount, activeSeller: _activeSeller };
 }
 
 function showToast(msg, icon = '✓') {
@@ -1439,15 +1415,8 @@ function renderHome() {
       bg: 'linear-gradient(135deg, #00A859 0%, #047857 100%)',
       tag: '0 · 0 · 12',
       title: state.lang === 'kk' ? 'Шымкент бойынша жеткізу' : 'Доставка по Шымкенту',
-      sub: state.lang === 'kk' ? '25 000 ₸-ден жоғары тегін жеткізу' : 'Бесплатно от 25 000 ₸ стандарт',
+      sub: state.lang === 'kk' ? 'Аудан бойынша жылдам • 09:00–19:00' : 'Быстро по районам • 09:00–19:00',
       action: "setFilter('express')"
-    },
-    {
-      bg: 'linear-gradient(135deg, #0F172A 0%, #334155 100%)',
-      tag: 'ZAUR10',
-      title: state.lang === 'kk' ? 'Онлайн тапсырысқа −10%' : 'Скидка −10% на онлайн-заказ',
-      sub: state.lang === 'kk' ? 'Себетте ZAUR10 промокодын қолданыңыз' : 'Введите промокод ZAUR10 в корзине',
-      action: "copyText('ZAUR10')"
     }
   ];
 
@@ -1671,10 +1640,7 @@ function renderCart() {
     `;
   }
 
-  const { subtotal, wholesaleDiscount, discount, deliveryFee, total, freeThreshold, freeByPromo } = cartTotals();
-  const remaining = Math.max(0, freeThreshold - subtotal);
-  const pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
-  const bonusEarn = Math.round(total * 0.05);
+  const { subtotal, wholesaleDiscount, deliveryFee, total } = cartTotals();
 
   return `
     <div class="p-3.5 space-y-3">
@@ -1684,19 +1650,6 @@ function renderCart() {
           <div class="text-xs text-[var(--muted-foreground)]">${t('directSellerBadge')}</div>
         </div>
         <button onclick="clearCart()" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[#E53935]">${state.lang === 'kk' ? 'Тазалау' : 'Очистить'}</button>
-      </div>
-
-      <!-- Free Delivery Progress -->
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
-        <div class="text-xs font-semibold">
-          ${remaining === 0 || freeByPromo
-            ? `<span class="brand-green-text">✓ ${t('freeDeliveryUnlocked')}</span>`
-            : `<span>${t('leftForFree')} <b class="brand-red-text tabular-nums">${fmt(remaining)}</b></span>`
-          }
-        </div>
-        <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden">
-          <div class="h-full rounded-full transition-all duration-300 ${remaining === 0 || freeByPromo ? 'brand-green' : 'brand-red'}" style="width:${freeByPromo ? 100 : pct}%"></div>
-        </div>
       </div>
 
       <!-- Cart Items -->
@@ -1743,25 +1696,14 @@ function renderCart() {
         <span class="font-bold brand-green-text">${t('optRetail')}</span>
       </div>
 
-      <!-- Promo Code -->
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex gap-2">
-        <input id="promoInput" value="${state.promoCode}" type="text" placeholder="${t('promoPlaceholder')}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-semibold uppercase focus:outline-none focus:border-[#E53935]" />
-        <button onclick="applyPromo()" class="px-4 py-2 rounded-xl bg-[var(--foreground)] text-[var(--card)] text-xs font-bold shrink-0">${t('apply')}</button>
-      </div>
-
       <!-- Summary -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
         <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('subtotal')}</span><span class="font-semibold tabular-nums">${fmt(subtotal)}</span></div>
         ${wholesaleDiscount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('wholesaleDiscount')}</span><span class="font-bold tabular-nums">−${fmt(wholesaleDiscount)}</span></div>` : ''}
-        ${discount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('discount')} (${state.promoCode})</span><span class="font-bold tabular-nums">−${fmt(discount)}</span></div>` : ''}
-        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')} (${checkoutDraft.deliveryType === 'pickup' ? t('pickup') : distName(getDistrict(state.districtId))})</span><span class="font-semibold tabular-nums ${deliveryFee === 0 ? 'brand-green-text' : ''}">${deliveryFee === 0 ? t('free') : fmt(deliveryFee)}</span></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')} (${checkoutDraft.deliveryType === 'pickup' ? t('pickup') : distName(getDistrict(state.districtId))})</span><span class="font-semibold tabular-nums ${checkoutDraft.deliveryType === 'pickup' ? 'brand-green-text' : ''}">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
         <div class="pt-2 border-t border-[var(--border)] flex justify-between items-baseline">
           <span class="text-sm font-bold">${t('total')}</span>
           <span class="text-lg font-extrabold tabular-nums">${fmt(total)}</span>
-        </div>
-        <div class="flex justify-between items-center pt-0.5">
-          <span class="text-[var(--muted-foreground)]">${t('bonusEarn')}</span>
-          <span class="px-2 py-0.5 rounded-md brand-green-soft font-bold tabular-nums">+${fmt(bonusEarn)}</span>
         </div>
       </div>
 
@@ -1929,14 +1871,10 @@ function renderProfile() {
         </div>
       </div>
 
-      <!-- Bonus Card -->
-      <div style="background:linear-gradient(135deg,#00A859,#047857)" class="rounded-2xl p-4 text-white flex items-center justify-between gap-3">
-        <div>
-          <div class="text-xs text-white/85 font-medium">${t('bonusBalance')}</div>
-          <div class="text-2xl font-extrabold tabular-nums mt-0.5">${fmt(state.bonus)}</div>
-          <div class="text-xs text-white/85 mt-1">${state.lang === 'kk' ? 'Әр сатып алудан 5% қайтады' : '5% кешбэк с каждого заказа'}</div>
-        </div>
-        <button onclick="toggleLang()" class="px-3 py-2 rounded-xl bg-white/20 text-xs font-bold">${state.lang === 'kk' ? 'ҚАЗ / РУС' : 'РУС / ҚАЗ'}</button>
+      <!-- Language Switch -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="text-sm font-semibold">${state.lang === 'kk' ? 'Қосымша тілі' : 'Язык приложения'}</div>
+        <button onclick="toggleLang()" class="px-3.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-bold">${state.lang === 'kk' ? 'ҚАЗ / РУС' : 'РУС / ҚАЗ'}</button>
       </div>
 
       <!-- Menu -->
@@ -2035,19 +1973,7 @@ function removeFromCart(productId, sellerId = null) {
 
 function clearCart() { state.cart = []; saveState(); render(); }
 
-function applyPromo() {
-  const val = (document.getElementById('promoInput')?.value || '').trim().toUpperCase();
-  if (val === 'ZAUR10' || val === 'ABAY') {
-    state.promoCode = val;
-    showToast(val === 'ZAUR10' ? '−10%!' : t('freeDeliveryUnlocked'));
-  } else if (!val) {
-    state.promoCode = '';
-  } else {
-    showToast(state.lang === 'kk' ? 'Промокод табылмады (ZAUR10, ABAY)' : 'Промокод не найден (ZAUR10, ABAY)', '!');
-  }
-  saveState();
-  render();
-}
+function applyPromo() { state.promoCode = ''; saveState(); render(); }
 
 function advanceOrder(orderId) {
   const o = state.orders.find(x => x.id === orderId);
@@ -2328,7 +2254,7 @@ function renderCheckoutSheet() {
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button onclick="checkoutDraft.speed='standard'; renderCheckoutSheet();" class="p-2 rounded-xl border text-left text-xs ${checkoutDraft.speed === 'standard' ? 'border-[#00A859] bg-[var(--card)]' : 'border-[var(--border)]'}">
                 <div class="font-bold">${t('standard')}</div>
-                <div class="text-[var(--muted-foreground)]">${subtotal >= 25000 ? t('free') : fmt(d.stdFee)}</div>
+                <div class="text-[var(--muted-foreground)]">${fmt(d.stdFee)}</div>
               </button>
               <button onclick="checkoutDraft.speed='express'; renderCheckoutSheet();" class="p-2 rounded-xl border text-left text-xs ${checkoutDraft.speed === 'express' ? 'border-[#00A859] bg-[var(--card)]' : 'border-[var(--border)]'}">
                 <div class="font-bold">${t('express')}</div>
@@ -2515,8 +2441,7 @@ function renderCheckoutSheet() {
         <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-1.5 text-xs">
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('subtotal')}</span><span class="tabular-nums font-semibold">${fmt(subtotal)}</span></div>
           ${wholesaleDiscount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('wholesaleDiscount')}</span><span class="tabular-nums font-bold">−${fmt(wholesaleDiscount)}</span></div>` : ''}
-          ${discount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('discount')}</span><span class="tabular-nums font-bold">−${fmt(discount)}</span></div>` : ''}
-          <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')}</span><span class="tabular-nums font-semibold">${deliveryFee === 0 ? t('free') : fmt(deliveryFee)}</span></div>
+          <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')}</span><span class="tabular-nums font-semibold">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
           ${_isTooSel
             ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ҚҚС-сыз сома' : 'Сумма без НДС'}</span><span class="tabular-nums font-semibold">${fmt(baseTotal)}</span></div>
                <div class="flex justify-between text-blue-600 font-bold"><span>+ ҚҚС (16%):</span><span class="tabular-nums">+${fmt(vatAmount)}</span></div>`
@@ -2678,7 +2603,7 @@ function processPayment() {
 
   setTimeout(async () => {
     const { subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vatAmount, total } = cartTotals();
-    const bonusEarned = Math.round(total * 0.05);
+    const bonusEarned = 0;
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
     const payLabel = checkoutDraft.payMethod === 'kaspi' ? 'Kaspi Pay / QR'
@@ -2716,7 +2641,6 @@ function processPayment() {
     };
 
     state.orders.unshift(order);
-    if (!isInvoice && !isLiveGateway) state.bonus += bonusEarned;
     if (isLiveGateway) {
       await pushOrderToServer(order);
     } else {
@@ -2779,7 +2703,6 @@ function processPayment() {
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">№:</span><span class="font-mono font-bold">#${order.id}</span></div>
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('paymentMethod')}:</span><span class="font-semibold">${order.payLabel}</span></div>
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('total')}:</span><span class="font-extrabold tabular-nums">${fmt(order.total)}</span></div>
-          <div class="flex justify-between brand-green-text"><span>${t('bonusEarn')}</span><span class="font-bold tabular-nums">+${fmt(order.bonusEarned)}</span></div>
         </div>
         <div class="flex gap-2">
           <button onclick="openReceipt('${order.id}')" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('viewReceipt')}</button>
