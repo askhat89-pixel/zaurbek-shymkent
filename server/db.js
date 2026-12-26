@@ -586,6 +586,25 @@ class SqliteStore {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
   }
 
+  async listCustomers({ type = 'all', q = '', limit = 200 } = {}) {
+    const allRows = this.db.prepare('SELECT * FROM users ORDER BY updated_at DESC').all().map(mapUserRow);
+    const normT = (at) => (at === 'company' ? 'too' : (['ip', 'too'].includes(at) ? at : 'individual'));
+    const counts = { all: allRows.length, individual: 0, ip: 0, too: 0 };
+    for (const u of allRows) counts[normT(u.accountType)] += 1;
+    let filtered = allRows;
+    if (['individual', 'ip', 'too'].includes(type)) {
+      filtered = filtered.filter(u => normT(u.accountType) === type);
+    }
+    const qs = String(q || '').trim().toLowerCase();
+    if (qs) {
+      filtered = filtered.filter(u =>
+        [u.name, u.companyName, u.companyBin, u.phone, u.email, u.companyContact]
+          .some(v => String(v || '').toLowerCase().includes(qs))
+      );
+    }
+    return { counts, customers: filtered.slice(0, Math.max(1, Math.min(500, Number(limit) || 200))) };
+  }
+
   async countSellerUsers() {
     return Number(this.db.prepare('SELECT COUNT(*) AS c FROM seller_users WHERE active = 1').get().c || 0);
   }
@@ -1126,6 +1145,26 @@ class PostgresStore {
   async deleteSellerSession(token) {
     if (!token) return;
     await this.pool.query('DELETE FROM seller_sessions WHERE token_hash=$1', [sha256(token)]);
+  }
+
+  async listCustomers({ type = 'all', q = '', limit = 200 } = {}) {
+    const { rows } = await this.pool.query('SELECT * FROM users ORDER BY updated_at DESC LIMIT 1000');
+    const allRows = rows.map(mapUserRow);
+    const normT = (at) => (at === 'company' ? 'too' : (['ip', 'too'].includes(at) ? at : 'individual'));
+    const counts = { all: allRows.length, individual: 0, ip: 0, too: 0 };
+    for (const u of allRows) counts[normT(u.accountType)] += 1;
+    let filtered = allRows;
+    if (['individual', 'ip', 'too'].includes(type)) {
+      filtered = filtered.filter(u => normT(u.accountType) === type);
+    }
+    const qs = String(q || '').trim().toLowerCase();
+    if (qs) {
+      filtered = filtered.filter(u =>
+        [u.name, u.companyName, u.companyBin, u.phone, u.email, u.companyContact]
+          .some(v => String(v || '').toLowerCase().includes(qs))
+      );
+    }
+    return { counts, customers: filtered.slice(0, Math.max(1, Math.min(500, Number(limit) || 200))) };
   }
 
   async listSellerUsers() {

@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T19:01:04Z",
-  "commit": "quick-auth-password-pin-30m-biometric",
+  "updatedAt": "2026-12-26T21:39:34Z",
+  "commit": "admin-toggle-fingerprint-lockfix-split-login-customers-db",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "c73bb2666cbe26f10ce9bf5c6178670f4c2afe0053533dbbb9263956d2c84fae",
-      "size": 4890889,
-      "caption": "Заурбек — Сатып алушы (Android) • Құпиясөз + Есте сақтау + 4 сандық PIN (30 мин) + Face ID / Саусақ ізі"
+      "sha256": "ea694a0a1f87468e1b92316c00514b9bd375d1b0c88aa3130cbc322bdccc4841",
+      "size": 4892057,
+      "caption": "Заурбек — Сатып алушы (Android) • Бөлек телефон/email жолақтары, саусақ ізі SVG, Бұғаттау түзетілді"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "d477ca3463acc9ff9d5c4c5a81b8d285299dd0866d6160cdb7b5e6a006311c0d",
-      "size": 4887562,
-      "caption": "Заурбек — Сатушы PRO (Android) • Есте сақтау + 4 сандық PIN (30 мин) + Face ID / Саусақ ізі"
+      "sha256": "21f286ef39dbf9bb6aa6c5f23adb2934bd2746e051bf957bfae2f92f91e18cfa",
+      "size": 4872092,
+      "caption": "Заурбек — Сатушы PRO (Android) • Клиенттер базасы (Жеке/ИП/ТОО), Админ Қосу/Сөндіру, саусақ ізі SVG"
     }
   ]
 }

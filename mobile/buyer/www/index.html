@@ -1888,7 +1888,7 @@ function renderProfile() {
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="openSecuritySetupModal()" class="py-2 rounded-xl brand-red font-bold">${state.lang === 'kk' ? '⚙ Баптау / Құпиясөз' : '⚙ Настроить / Пароль'}</button>
-              <button onclick="if(window.ZB_SEC && (sc.pinEnabled || sc.bioEnabled)) window.ZB_SEC.lockNow(); else openSecuritySetupModal();" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${state.lang === 'kk' ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
+              <button onclick="triggerQuickLockFromBtn(openSecuritySetupModal)" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${state.lang === 'kk' ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
             </div>
           </div>
         `;
@@ -3040,8 +3040,15 @@ function renderAuthModal() {
         <div class="space-y-2.5 bg-[var(--content)] rounded-2xl p-3.5 border border-[var(--border)]">
           ${authDraft.channel==='password' ? `
             <div>
-              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Телефон немесе Email *' : 'Телефон или Email *'}</label>
-              <input id="authLoginInput" type="text" oninput="authDraft.login=this.value" value="${escHtmlAuth(authDraft.login || (window.ZB_SEC && window.ZB_SEC.load().savedLogin) || '')}" placeholder="+7 (702) 000-00-00 / name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Телефон нөмірі' : 'Номер телефона'}</label>
+              <div class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(authDraft.loginPhone || ((window.ZB_SEC && window.ZB_SEC.load().savedLogin && !String(window.ZB_SEC.load().savedLogin).includes('@')) ? window.ZB_SEC.load().savedLogin : '+7 (7'))}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(authDraft.loginPhone || ((window.ZB_SEC && window.ZB_SEC.load().savedLogin && !String(window.ZB_SEC.load().savedLogin).includes('@')) ? window.ZB_SEC.load().savedLogin : '+7 (7'))}</span></div>
+                <input id="authLoginPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.loginPhone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(authDraft.loginPhone || ((window.ZB_SEC && window.ZB_SEC.load().savedLogin && !String(window.ZB_SEC.load().savedLogin).includes('@')) ? window.ZB_SEC.load().savedLogin : '+7 (7'))}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+              </div>
+            </div>
+            <div>
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'немесе Email' : 'или Email'}</label>
+              <input id="authLoginEmailInput" type="email" oninput="authDraft.loginEmail=this.value" value="${escHtmlAuth(authDraft.loginEmail || ((window.ZB_SEC && window.ZB_SEC.load().savedLogin && String(window.ZB_SEC.load().savedLogin).includes('@')) ? window.ZB_SEC.load().savedLogin : ''))}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Құпиясөз *' : 'Пароль *'}</label>
@@ -3101,7 +3108,7 @@ function renderAuthModal() {
         `}
         ${(window.ZB_SEC && isUserLoggedIn(state.user) && (window.ZB_SEC.load().pinEnabled || window.ZB_SEC.load().bioEnabled)) ? `
           <button onclick="closeModal(); window.ZB_SEC.lockNow();" class="w-full py-3 rounded-xl border border-[#FF8C00] bg-[var(--card)] text-xs font-extrabold" style="color:#0B2239">
-            🔒 ${isKk ? 'PIN / Face ID-мен кіру' : 'Войти по PIN / Face ID'}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>${isKk ? 'PIN / Face ID-мен кіру' : 'Войти по PIN / Face ID'}
           </button>
         ` : ''}
         <div class="text-[11px] text-center text-[var(--muted-foreground)]">${isKk ? 'Тегін тіркелу: WhatsApp немесе Email арқылы' : 'Бесплатно через WhatsApp или Email'}</div>
@@ -6204,10 +6211,13 @@ function scrollAppToTop() {
 <script>
 async function loginWithBuyerPassword() {
   const isKk = state.lang === 'kk';
-  const rawLogin = String(document.getElementById('authLoginInput')?.value || authDraft.login || '').trim();
+  const rawEmail = String(document.getElementById('authLoginEmailInput')?.value || authDraft.loginEmail || '').trim();
+  const rawPhone = String(document.getElementById('authLoginPhoneInput')?.value || authDraft.loginPhone || '').trim();
+  const cleanPhone = normPhoneKk(rawPhone);
+  const rawLogin = rawEmail && rawEmail.includes('@') ? rawEmail : cleanPhone;
   const password = String(document.getElementById('authPassInput')?.value || authDraft.password || '');
   if (!rawLogin || !password) {
-    showToast(isKk ? 'Телефон/Email және құпиясөзді енгізіңіз' : 'Введите логин и пароль', '!');
+    showToast(isKk ? 'Телефон нөмірін (+7 7XX...) немесе Email және құпиясөзді енгізіңіз' : 'Введите телефон или Email и пароль', '!');
     return;
   }
   const base = getBuyerApiBase();
@@ -6407,7 +6417,7 @@ async function saveQuickPin() {
     const label = (typeof getUserDisplayName === 'function' ? getUserDisplayName(state.user) : '') || sec.savedName || sec.savedLogin || 'Заурбек';
     const sub = sec.savedLogin ? String(sec.savedLogin) : '';
     const bioBtnHtml = sec.bioEnabled
-      ? '<button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:68px;height:68px;border-radius:99px;border:1.5px solid rgba(255,140,0,0.55);background:rgba(255,140,0,0.14);color:#FF8C00;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Face ID / Саусақ ізі">🔒</button>'
+      ? '<button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:68px;height:68px;border-radius:99px;border:1.5px solid rgba(255,140,0,0.55);background:rgba(255,140,0,0.14);color:#FF8C00;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Face ID / Саусақ ізі"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg></button>'
       : '<div style="width:68px;height:68px"></div>';
     el.innerHTML = `
       <div style="width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:14px">
@@ -6436,7 +6446,7 @@ async function saveQuickPin() {
             <button type="button" onclick="window.ZB_SEC.tapBack()" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.85);font-size:20px;font-weight:700;cursor:pointer">⌫</button>
           </div>
         ` : `
-          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer">🔒 Face ID / Саусақ ізімен кіру</button>
+          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>Face ID / Саусақ ізімен кіру</button>
         `}
         <button type="button" onclick="window.ZB_SEC.escapeToLogin()" style="margin-top:8px;border:none;background:transparent;color:rgba(255,255,255,0.72);font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Құпиясөзбен / басқа аккаунтпен кіру</button>
       </div>
@@ -6526,6 +6536,22 @@ async function saveQuickPin() {
     }
     return false;
   }
+
+  window.triggerQuickLockFromBtn = function (fallbackSetup) {
+    const sc = loadSec();
+    if (!sc.pinEnabled && !sc.bioEnabled) {
+      if (typeof showToast === 'function') showToast('Алдымен PIN код немесе Face ID қосыңыз!');
+      if (typeof fallbackSetup === 'function') fallbackSetup();
+      return;
+    }
+    const u = (typeof isUserLoggedIn === 'function') ? isUserLoggedIn(state.user) : (typeof getSellerSession === 'function' ? Boolean(getSellerSession()) : true);
+    if (!u) {
+      if (typeof showToast === 'function') showToast('Алдымен аккаунтқа кіріңіз!', '!');
+      if (typeof openAuthModal === 'function') openAuthModal();
+      return;
+    }
+    showLockScreen(false);
+  };
 
   window.ZB_SEC = {
     IDLE_MS,

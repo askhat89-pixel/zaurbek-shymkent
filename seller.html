@@ -616,7 +616,7 @@
           <span id="authRememberLbl">Нөмірді сақтау (Есте сақтау)</span>
         </label>
         <button type="submit" id="authSubmitBtn" class="zb-auth-btn" style="margin-top:2px">🔐 Кіру</button>
-        <button type="button" id="authQuickBioBtn" onclick="sellerQuickUnlock()" style="display:none;width:100%;padding:11px;border-radius:13px;border:1.5px solid #FF8C00;background:#fff7ed;color:#0B2239;font-size:13px;font-weight:800;cursor:pointer">🔒 PIN / Face ID-мен кіру</button>
+        <button type="button" id="authQuickBioBtn" onclick="sellerQuickUnlock()" style="display:none;width:100%;padding:11px;border-radius:13px;border:1.5px solid #FF8C00;background:#fff7ed;color:#0B2239;font-size:13px;font-weight:800;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>PIN / Face ID-мен кіру</button>
       </form>
 
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#64748b">
@@ -2216,6 +2216,22 @@ function renderStore() {
     <div class="p-3.5 space-y-3">
       <h2 class="text-base font-extrabold">${t('storeTitle')}</h2>
 
+      <!-- Registered Customers Database Card (Жеке тұлға / ИП / ТОО) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-extrabold text-sm">👥 ${isKk ? 'Тіркелген клиенттер базасы' : 'База клиентов'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">${isKk ? 'Жеке тұлға, ИП және ТОО бойынша бөлек тізім' : 'Раздельно: Физ. лица, ИП и ТОО'}</div>
+          </div>
+          <button onclick="openCustomersDbModal('all')" class="shrink-0 px-3 py-2 rounded-xl seller-brand font-bold">${isKk ? 'Базаны ашу →' : 'Открыть →'}</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="openCustomersDbModal('individual')" class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] text-center font-bold">👤 ${isKk ? 'Жеке' : 'Физ.'}</button>
+          <button onclick="openCustomersDbModal('ip')" class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] text-center font-bold text-amber-700">🧑‍💼 ИП</button>
+          <button onclick="openCustomersDbModal('too')" class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] text-center font-bold text-blue-600">🏢 ТОО</button>
+        </div>
+      </div>
+
       <!-- Access Control Card (Доступ) -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5 text-xs">
         <div class="flex items-center justify-between gap-2">
@@ -2235,11 +2251,14 @@ function renderStore() {
             <div class="font-bold text-[11px] text-[var(--muted-foreground)] uppercase">${isKk ? 'Рұқсаты бар қызметкерлер' : 'Сотрудники с доступом'} (${usersList.length})</div>
             ${usersList.map(u => `
               <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
-                <div class="min-w-0">
-                  <div class="font-bold truncate">${escAttr(u.name || u.phone)} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${u.role === 'admin' ? 'ok-soft' : 'too-badge'}">${u.role === 'admin' ? 'Админ' : 'Менеджер'}</span></div>
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold truncate ${u.active === false ? 'opacity-50 line-through' : ''}">${escAttr(u.name || u.phone)} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${u.role === 'admin' ? 'ok-soft' : 'too-badge'}">${u.role === 'admin' ? 'Админ' : 'Менеджер'}</span> ${u.active === false ? `<span class="text-[9.5px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 font-bold">${isKk ? 'Сөндірулі' : 'Выкл'}</span>` : ''}</div>
                   <div class="font-mono text-[10.5px] text-[var(--muted-foreground)]">${escAttr(fmtSellerPhone(u.phone))}</div>
                 </div>
-                <button onclick="removeSellerEmployee('${escAttr(u.phone)}')" class="shrink-0 px-2 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10.5px] font-bold">${isKk ? 'Өшіру' : 'Убрать'}</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="toggleSellerEmployee('${escAttr(u.phone)}', '${escAttr(u.name || '')}', '${u.role === 'admin' ? 'admin' : 'manager'}', ${u.active === false ? 'true' : 'false'})" class="px-2 py-1 rounded-lg border text-[10px] font-bold ${u.active === false ? 'ok-soft border-emerald-500/40' : 'ip-badge border-amber-400/60'}">${u.active === false ? (isKk ? 'Қосу' : 'Вкл') : (isKk ? 'Сөндіру' : 'Выкл')}</button>
+                  <button onclick="removeSellerEmployee('${escAttr(u.phone)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[10px] font-bold">${isKk ? 'Жою' : 'Убрать'}</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -2310,7 +2329,7 @@ function renderStore() {
             <div class="text-[var(--muted-foreground)]">PIN: <b>${sc.pinEnabled ? '✓' : '—'}</b> • Face ID / Саусақ ізі: <b>${sc.bioEnabled ? '✓' : '—'}</b> • ${isKk ? 'Жабылған соң 30 минуттан кейін сұрайды' : 'Через 30 мин после закрытия'}</div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="openSellerSecurityModal()" class="py-2 rounded-xl seller-brand font-bold">⚙ ${isKk ? 'PIN / Face ID баптау' : 'Настроить'}</button>
-              <button onclick="if(window.ZB_SEC && (sc.pinEnabled || sc.bioEnabled)) window.ZB_SEC.lockNow(); else openSellerSecurityModal();" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${isKk ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
+              <button onclick="triggerQuickLockFromBtn(openSellerSecurityModal)" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${isKk ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
             </div>
           </div>
         `;
@@ -5921,7 +5940,7 @@ setTimeout(() => {
     const label = ((typeof getSellerSession === 'function' && getSellerSession()?.name) || '') || sec.savedName || sec.savedLogin || 'Заурбек PRO';
     const sub = sec.savedLogin ? String(sec.savedLogin) : '';
     const bioBtnHtml = sec.bioEnabled
-      ? '<button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:68px;height:68px;border-radius:99px;border:1.5px solid rgba(255,140,0,0.55);background:rgba(255,140,0,0.14);color:#FF8C00;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Face ID / Саусақ ізі">🔒</button>'
+      ? '<button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:68px;height:68px;border-radius:99px;border:1.5px solid rgba(255,140,0,0.55);background:rgba(255,140,0,0.14);color:#FF8C00;font-size:22px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center" title="Face ID / Саусақ ізі"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg></button>'
       : '<div style="width:68px;height:68px"></div>';
     el.innerHTML = `
       <div style="width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:14px">
@@ -5950,7 +5969,7 @@ setTimeout(() => {
             <button type="button" onclick="window.ZB_SEC.tapBack()" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.85);font-size:20px;font-weight:700;cursor:pointer">⌫</button>
           </div>
         ` : `
-          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer">🔒 Face ID / Саусақ ізімен кіру</button>
+          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>Face ID / Саусақ ізімен кіру</button>
         `}
         <button type="button" onclick="window.ZB_SEC.escapeToLogin()" style="margin-top:8px;border:none;background:transparent;color:rgba(255,255,255,0.72);font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Құпиясөзбен / басқа аккаунтпен кіру</button>
       </div>
@@ -6041,6 +6060,16 @@ setTimeout(() => {
     return false;
   }
 
+  window.triggerQuickLockFromBtn = function (fallbackSetup) {
+    const sc = loadSec();
+    if (!sc.pinEnabled && !sc.bioEnabled) {
+      if (typeof showToast === 'function') showToast('Алдымен PIN код немесе Face ID қосыңыз!');
+      if (typeof fallbackSetup === 'function') fallbackSetup();
+      return;
+    }
+    showLockScreen(false);
+  };
+
   window.ZB_SEC = {
     IDLE_MS,
     load: loadSec,
@@ -6117,6 +6146,134 @@ setTimeout(() => {
   window.addEventListener('beforeunload', () => touchActive(true));
   setTimeout(() => { if (!checkIdleLock()) touchActive(true); }, 600);
 })();
+</script>
+
+<script>
+async function toggleSellerEmployee(phone, name, role, nextActive) {
+  const kk = state.lang !== 'ru';
+  const np = normSellerPhone(phone);
+  if (!np) return;
+  const base = getSellerApiBase();
+  if (base) {
+    try {
+      const r = await fetch(base + '/api/seller/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getSellerHeaders() },
+        body: JSON.stringify({ phone: np, name, role, active: Boolean(nextActive) }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { showToast(j.error || 'Қате'); return; }
+      showToast(nextActive ? (kk ? `✓ ${np} қосылды` : `✓ ${np} включён`) : (kk ? `✓ ${np} сөндірілді` : `✓ ${np} отключён`));
+      fetchServerSellerUsers();
+      return;
+    } catch (e) { showToast(kk ? 'Серверге байланыс жоқ' : 'Нет связи с сервером'); return; }
+  }
+  const list = getLocalAllowlist();
+  const target = list.find(u => normSellerPhone(u.phone) === np);
+  if (!target) return;
+  if (!nextActive && target.role === 'admin' && list.filter(u => u.role === 'admin' && u.active !== false).length <= 1) {
+    showToast(kk ? 'Соңғы белсенді әкімшіні сөндіруге болмайды!' : 'Нельзя отключить последнего админа!');
+    return;
+  }
+  target.active = Boolean(nextActive);
+  saveLocalAllowlist(list);
+  render();
+}
+
+let _custFilter = 'all';
+let _custQuery = '';
+let _custCache = { counts: { all: 0, individual: 0, ip: 0, too: 0 }, customers: [] };
+
+async function openCustomersDbModal(filterType) {
+  if (filterType) _custFilter = filterType;
+  renderCustomersDbSheet(true);
+  const base = getSellerApiBase();
+  if (!base || !(getSellerToken() || getSellerApiKey())) {
+    renderCustomersDbSheet(false, 'Серверге онлайн кіру қажет (https://api.zaurbek.kz)');
+    return;
+  }
+  try {
+    const qs = new URLSearchParams({ type: _custFilter, q: _custQuery }).toString();
+    const r = await fetch(`${base}/api/seller/customers?${qs}`, { headers: getSellerHeaders(), signal: AbortSignal.timeout(10000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    _custCache = { counts: j.counts || { all: 0, individual: 0, ip: 0, too: 0 }, customers: j.customers || [] };
+    renderCustomersDbSheet(false);
+  } catch (err) {
+    renderCustomersDbSheet(false, err.message || 'Қате');
+  }
+}
+
+function renderCustomersDbSheet(loading, errMsg) {
+  const kk = state.lang !== 'ru';
+  const c = _custCache.counts || { all: 0, individual: 0, ip: 0, too: 0 };
+  const list = _custCache.customers || [];
+  const tBadge = (at) => {
+    const norm = at === 'company' ? 'too' : (['ip', 'too'].includes(at) ? at : 'individual');
+    if (norm === 'too') return `<span class="px-1.5 py-0.5 rounded too-badge font-bold text-[10px]">🏢 ТОО</span>`;
+    if (norm === 'ip') return `<span class="px-1.5 py-0.5 rounded ip-badge font-bold text-[10px]">🧑‍💼 ИП</span>`;
+    return `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold text-[10px]">👤 ${kk ? 'Жеке' : 'Физ.'}</span>`;
+  };
+  showSheet(`
+    <div class="p-4 space-y-3 text-xs pb-8">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-base">👥 ${kk ? 'Тіркелген клиенттер базасы' : 'База клиентов'}</h3>
+          <div class="text-[var(--muted-foreground)]">${kk ? `Барлығы: ${c.all} (Жеке: ${c.individual}, ИП: ${c.ip}, ТОО: ${c.too})` : `Всего: ${c.all} (Физ: ${c.individual}, ИП: ${c.ip}, ТОО: ${c.too})`}</div>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold shrink-0">×</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1">
+        ${[['all', `Барлығы (${c.all})`], ['individual', `Жеке (${c.individual})`], ['ip', `ИП (${c.ip})`], ['too', `ТОО (${c.too})`]].map(([k, lbl]) => `
+          <button onclick="openCustomersDbModal('${k}')" class="py-2 px-1 rounded-xl border text-[10.5px] font-bold ${_custFilter === k ? 'seller-brand border-[#0B2239]' : 'bg-[var(--content)] border-[var(--border)]'}">${lbl}</button>
+        `).join('')}
+      </div>
+
+      <div class="flex gap-1.5">
+        <input id="custSearchInput" value="${escAttr(_custQuery)}" oninput="_custQuery=this.value" onkeydown="if(event.key==='Enter')openCustomersDbModal(_custFilter)" placeholder="${kk ? 'Аты, компания, БСН, телефон, email...' : 'Имя, компания, БИН, телефон...'}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs" />
+        <button onclick="openCustomersDbModal(_custFilter)" class="px-3 py-2 rounded-xl seller-brand font-bold shrink-0">🔍</button>
+      </div>
+
+      ${loading ? `<div class="py-8 text-center text-[var(--muted-foreground)] font-semibold">⟳ ${kk ? 'Жүктелуде...' : 'Загрузка...'}</div>`
+        : errMsg ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 font-semibold">✕ ${escAttr(errMsg)}</div>`
+        : list.length === 0 ? `<div class="py-8 text-center text-[var(--muted-foreground)]">${kk ? 'Бұл санатта әзірше клиент жоқ' : 'В этой категории пока нет клиентов'}</div>`
+        : `<div class="space-y-2 max-h-[52vh] overflow-y-auto no-scrollbar">
+            ${list.map(u => {
+              const title = u.companyName || u.name || u.phone || u.email || 'Клиент';
+              const waDig = String(u.phone || '').replace(/\D/g, '');
+              return `
+                <div class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-extrabold truncate">${escAttr(title)}</div>
+                      ${u.companyName && u.name ? `<div class="text-[11px] text-[var(--muted-foreground)] truncate">${escAttr(u.name)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${u.hasPassword ? `<span class="px-1.5 py-0.5 rounded ok-soft font-bold text-[10px]" title="Құпиясөз орнатылған">🔑</span>` : ''}
+                      ${tBadge(u.accountType)}
+                    </div>
+                  </div>
+                  <div class="font-mono text-[11px] text-[var(--muted-foreground)]" style="display:flex;flex-wrap:wrap;column-gap:12px;row-gap:3px">
+                    ${u.phone ? `<span>📞 ${escAttr(u.phone)}</span>` : ''}
+                    ${u.email ? `<span>📧 ${escAttr(u.email)}</span>` : ''}
+                    ${u.companyBin ? `<span class="text-blue-600 font-bold">БСН: ${escAttr(u.companyBin)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[10px] text-[var(--muted-foreground)]">${String(u.updatedAt || u.createdAt || '').slice(0, 10)}</span>
+                    <div class="flex gap-1.5">
+                      ${waDig ? `<a href="tel:+${waDig}" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] font-bold text-[10.5px]">☎ Қоңырау</a>` : ''}
+                      ${waDig ? `<a href="https://wa.me/${waDig}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg ok-bg font-bold text-[10.5px]">WhatsApp</a>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+      }
+    </div>
+  `);
+}
 </script>
 
 </body>

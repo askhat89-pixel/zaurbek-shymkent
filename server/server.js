@@ -265,8 +265,11 @@ const store = await createStore({
   sqlitePath: process.env.SQLITE_PATH || path.join(__dirname, 'data', 'zaurbek.sqlite'),
 });
 if (SELLER_ADMIN_PHONE && SELLER_ADMIN_PASSWORD) {
-  const np = normalizePhone(SELLER_ADMIN_PHONE);
-  if (np) await store.ensureSellerAdmin(np, SELLER_ADMIN_PASSWORD, 'Бас әкімші');
+  const existingCount = await store.countSellerUsers();
+  if (existingCount === 0) {
+    const np = normalizePhone(SELLER_ADMIN_PHONE);
+    if (np) await store.ensureSellerAdmin(np, SELLER_ADMIN_PASSWORD, 'Бас әкімші');
+  }
 }
 const tg = createTelegramNotifier({
   botToken: TELEGRAM_BOT_TOKEN,
@@ -603,6 +606,14 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const phone = normPhone(body.phone);
       if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында жазыңыз' });
+      if (body.active === false) {
+        const allU = await store.listSellerUsers();
+        const activeAdmins = allU.filter(x => x.role === 'admin' && x.active);
+        const target = allU.find(x => x.phone === phone);
+        if (target && target.role === 'admin' && target.active && activeAdmins.length <= 1) {
+          return sendJson(res, 409, { error: 'Соңғы белсенді әкімшіні өшіруге болмайды' });
+        }
+      }
       const user = await store.upsertSellerUser({
         phone,
         name: String(body.name || '').trim().slice(0, 100),
@@ -623,6 +634,17 @@ const server = http.createServer(async (req, res) => {
       const removed = await store.removeSellerUser(phone);
       if (!removed) return sendJson(res, 404, { error: 'Қызметкер табылмады' });
       return sendJson(res, 200, { ok: true, removed });
+    }
+
+    // 1d. Registered Buyers / Customers database (Жеке тұлға / ИП / ТОО)
+    if (req.method === 'GET' && pathname === '/api/seller/customers') {
+      const auth = await requireSeller(req, res);
+      if (!auth) return;
+      const type = String(url.searchParams.get('type') || 'all').toLowerCase();
+      const q = String(url.searchParams.get('q') || '').trim();
+      const limit = Number(url.searchParams.get('limit') || 200);
+      const data = await store.listCustomers({ type, q, limit });
+      return sendJson(res, 200, { ok: true, ...data });
     }
 
     // 2. Products
