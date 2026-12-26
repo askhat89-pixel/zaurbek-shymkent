@@ -47,10 +47,11 @@ r = await req('POST', '/api/orders', {
 assert.equal(r.status, 201);
 assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
 assert.equal(r.json.order.statusIndex, -1);
-assert.equal(r.json.order.vat16, Math.round(69000 * 16 / 116));
+assert.equal(r.json.order.vat16, Math.round(69000 * 0.16));
+assert.equal(r.json.order.total, 69000 + Math.round(69000 * 0.16));
 const orderId = r.json.order.id;
 const token = r.json.accessToken;
-console.log(`   OK: ${orderId} locked awaiting_payment, VAT 16% = ${r.json.order.vat16}`);
+console.log(`   OK: ${orderId} locked awaiting_payment, total=${r.json.order.total}, VAT 16% = ${r.json.order.vat16}`);
 
 console.log('4) Seller CANNOT dispatch before confirming money received...');
 r = await req('POST', `/api/orders/${orderId}/status`, {
@@ -142,7 +143,7 @@ assert.equal(r.status, 401);
 console.log('   OK: Phone OTP, Company/Individual switch & logout verified');
 
 console.log('12) Seller PRO strict auth, manager allowlist, revocation & RBAC...');
-const adminPhone = process.env.SELLER_ADMIN_PHONE || '+77024233940';
+const adminPhone = process.env.SELLER_ADMIN_PHONE || '+77022100532';
 const adminPass = process.env.SELLER_ADMIN_PASSWORD || 'admin-test-pass';
 r = await req('POST', '/api/seller/login', { body: { phone: '+77001112233', password: 'wrong' } });
 assert.equal(r.status, 401);

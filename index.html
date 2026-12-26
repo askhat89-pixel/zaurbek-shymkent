@@ -88,7 +88,7 @@
     <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span>📍 Шымкент, Арғынбеков көш., 5/7 (09:00–19:00)</span>
-        <a href="tel:+77024233940" class="font-semibold hover:text-white">+7 (702) 423-39-40</a>
+        <a href="tel:+77022100532" class="font-semibold hover:text-white">+7 (702) 210-05-32</a>
         <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="text-amber-400 font-semibold hover:underline">2ГИС: 4.8 ★ (639 баға)</a>
       </div>
       <div class="flex items-center gap-3">
@@ -212,7 +212,7 @@
       </div>
       <div class="flex flex-wrap gap-2.5 shrink-0">
         <button onclick="quickSwitchMode('too'); openAuthModal();" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm">Компания ретінде кіру</button>
-        <a href="https://wa.me/77024233940" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">WhatsApp</a>
+        <a href="https://wa.me/77022100532" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">WhatsApp</a>
       </div>
     </div>
   </section>
@@ -224,7 +224,7 @@
         <div class="font-black text-lg text-white">Заурбек</div>
         <p class="text-slate-400 leading-relaxed">Шымкент қ., Абай ауданы, Солтүстік-Батыс ш/а, Арғынбеков көш., 5/7, 1–2 қабат</p>
         <div class="text-slate-400">Күн сайын: 09:00 – 19:00</div>
-        <a href="tel:+77024233940" class="inline-block text-white font-bold pt-1">+7 (702) 423-39-40</a>
+        <a href="tel:+77022100532" class="inline-block text-white font-bold pt-1">+7 (702) 210-05-32</a>
       </div>
       <div class="space-y-1.5">
         <div class="font-bold text-white mb-2">Заңды тұлғалар</div>
@@ -509,8 +509,8 @@ function zbDownloadInvoiceFile(inv) {
   <script>
 const STORE = {
   name: 'Заурбек',
-  phone: '+7 (702) 423-39-40',
-  phoneClean: '77024233940',
+  phone: '+7 (702) 210-05-32',
+  phoneClean: '77022100532',
   hours: '09:00 – 19:00',
   rating: '4.8',
   ratingsCount: 639,
@@ -1144,7 +1144,8 @@ function renderCatalog() {
   document.getElementById('productGrid').innerHTML = list.map(p => {
     const disc = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
     const inCart = state.cart.find(c => c.productId === p.id);
-    const vat = isComp ? Math.round(p.price * 16 / 116) : 0;
+    const vat = isComp ? Math.round(p.price * 0.16) : 0;
+    const shownPrice = isComp ? (p.price + vat) : p.price;
     return `
       <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col hover:shadow-md hover:border-slate-300 transition">
         <button onclick="openProductModal('${p.id}')" class="relative aspect-square rounded-xl bg-slate-50 overflow-hidden mb-2.5 flex items-center justify-center">
@@ -1163,7 +1164,7 @@ function renderCatalog() {
               <span class="text-base sm:text-lg font-black tabular-nums">${fmt(p.price)}</span>
               ${p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
             </div>
-            ${isComp ? `<div class="text-[10.5px] text-blue-600 font-semibold">ҚҚС 16%: ${fmt(vat)} • ЭСФ</div>` : `<div class="text-[10.5px] text-slate-500">0·0·12: ${fmt(Math.ceil(p.price / 12))}/ай</div>`}
+            ${isComp ? `<div class="text-[10.5px] text-blue-600 font-semibold">ҚҚС 16%-пен: ${fmt(shownPrice)} (+${fmt(vat)})</div>` : `<div class="text-[10.5px] text-slate-500">0·0·12: ${fmt(Math.ceil(p.price / 12))}/ай</div>`}
           </div>
           ${inCart
             ? `<div class="flex items-center justify-between rounded-xl bg-slate-900 text-white px-2 py-1.5 text-xs font-extrabold">
@@ -1183,9 +1184,11 @@ function cartTotals() {
   const wholesaleDiscount = qtyAll >= 5 ? Math.round(subtotal * 0.10) : 0;
   const dist = DISTRICTS.find(d => d.id === checkout.districtId) || DISTRICTS[0];
   const deliveryFee = (subtotal === 0 || checkout.deliveryType === 'pickup' || subtotal >= 50000) ? 0 : (dist.fee || 1500);
-  const total = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
-  const vat16 = Math.round(total * 16 / 116);
-  return { subtotal, wholesaleDiscount, deliveryFee, total, vat16, qtyAll };
+  const baseTotal = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
+  const isTooNow = isBizMode() && checkout.sellerId === 'too';
+  const vat16 = isTooNow ? Math.round(baseTotal * 0.16) : 0;
+  const total = baseTotal + vat16;
+  return { subtotal, wholesaleDiscount, deliveryFee, baseTotal, total, vat16, qtyAll, isTooNow };
 }
 
 function updateCartHeader() {
@@ -1382,7 +1385,7 @@ async function siteReqOtp() {
     if (authDraft.companyBin.replace(/\D/g,'').length !== 12) { toast('БСН 12 сан болуы тиіс'); return; }
   }
   authDraft.demoHint = '1234';
-  authDraft.waLink = !isEm ? 'https://wa.me/77024233940?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
+  authDraft.waLink = !isEm ? 'https://wa.me/77022100532?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
   const base = getApiBase();
   if (base) {
     try {
@@ -1461,7 +1464,8 @@ function openCheckoutModal() {
   if (!state.cart.length) { toast('Себет бос'); return; }
   const t = cartTotals();
   const canChoose = isBizMode();
-  if (!canChoose) { checkout.sellerId = 'ip'; if (checkout.payMethod === 'invoice') checkout.payMethod = 'qr'; }
+  if (checkout.payMethod === 'cod' || checkout.payMethod === 'qr') checkout.payMethod = 'kaspi';
+  if (!canChoose) { checkout.sellerId = 'ip'; if (checkout.payMethod === 'invoice') checkout.payMethod = 'kaspi'; }
   const isTooSel = canChoose && checkout.sellerId === 'too';
   const isInv = checkout.payMethod === 'invoice';
   openModal(`
@@ -1497,7 +1501,6 @@ function openCheckoutModal() {
         <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#E53935] bg-red-50 text-[#b91c1c]':'border-slate-200'}">🟥 Kaspi Pay / QR <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></button>
         <button onclick="checkout.payMethod='halyk'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='halyk'?'border-emerald-600 bg-emerald-50 text-emerald-700':'border-slate-200'}">🟩 Halyk ePay <span class="text-[10px] font-extrabold ${sitePayStatus.halykPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.halykPayEnabled?(sitePayStatus.halykTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         <button onclick="checkout.payMethod='freedompay'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='freedompay'?'border-blue-600 bg-blue-50 text-blue-700':'border-slate-200'}">🟦 Freedom Pay <span class="text-[10px] font-extrabold ${sitePayStatus.freedomPayEnabled?'text-blue-600':'text-slate-400'}">${sitePayStatus.freedomPayEnabled?(sitePayStatus.freedomTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
-        <button onclick="checkout.payMethod='cod'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='cod'?'border-[#E53935] bg-red-50':'border-slate-200'}">Жеткізгенде (POS)</button>
         ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ТОО • ҚҚС 16%)':'(ИП • ҚҚС-сыз)'}</button>` : ''}
       </div>
       ${isInv ? `
@@ -1510,8 +1513,11 @@ function openCheckoutModal() {
           <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 font-semibold">Тапсырыс ақша түскен соң сатушы «✓ Ақша түсті» басқанда ғана жіберіледі.</div>
         </div>` : ''}
       <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1">
-        <div class="flex justify-between"><span>Барлығы:</span><span class="font-black text-base">${fmt(t.total)}</span></div>
-        ${isInv ? `<div class="flex justify-between text-blue-700 font-bold"><span>ҚҚС 16% (ішінде):</span><span>${fmt(t.vat16)}</span></div>` : ''}
+        ${isTooSel
+          ? `<div class="flex justify-between text-slate-600"><span>ҚҚС-сыз сома:</span><span class="font-bold">${fmt(t.baseTotal)}</span></div>
+             <div class="flex justify-between text-blue-700 font-bold"><span>+ ҚҚС (16%):</span><span>+${fmt(t.vat16)}</span></div>`
+          : `<div class="flex justify-between text-amber-700 font-semibold"><span>Салық режимі:</span><span>ҚҚС-сыз (УСН)</span></div>`}
+        <div class="flex justify-between pt-1 border-t border-slate-200"><span>Жалпы төлеу:</span><span class="font-black text-base">${fmt(t.total)}</span></div>
       </div>
       <button onclick="submitSiteOrder()" class="w-full py-3.5 rounded-xl ${isInv ? 'bg-blue-600' : 'bg-[#E53935]'} text-white font-extrabold text-sm">
         ${isInv ? '📄 Счет на оплату шығару' : 'Төлеу және тапсырыс беру'} • ${fmt(t.total)}
@@ -1541,7 +1547,7 @@ async function submitSiteOrder() {
     deliveryType: checkout.deliveryType, address: checkout.deliveryType === 'pickup' ? 'Шымкент, Арғынбеков көш., 5/7' : checkout.address,
     phone: checkout.phone, companyName: isInv ? checkout.companyName : '', companyBin: isInv ? checkout.companyBin : '',
     companyIban: isInv ? checkout.companyIban : '', companyContact: isInv ? checkout.companyContact : '',
-    items, subtotal: t.subtotal, wholesaleDiscount: t.wholesaleDiscount, deliveryFee: t.deliveryFee, total: t.total, vat16: (isBizMode() && checkout.sellerId === 'too') ? t.vat16 : 0
+    items, subtotal: t.subtotal, wholesaleDiscount: t.wholesaleDiscount, deliveryFee: t.deliveryFee, baseTotal: t.baseTotal, total: t.total, vat16: t.vat16
   };
 
   const base = getApiBase();
@@ -1573,7 +1579,9 @@ async function submitSiteOrder() {
         }
         const payUrl = pj.redirectUrl || '';
         const bg = pmNow === 'halyk' ? 'bg-emerald-600' : pmNow === 'freedompay' ? 'bg-blue-600' : 'bg-[#E53935]';
-        openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">${pmNow==='kaspi'?'🟥':pmNow==='halyk'?'🟩':'🟦'}</div><h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ${fmt(order.total)}</div>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${order.payLabel} арқылы төлеу</a>` : ''}<div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Төлем жасаған соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
+        const bApp = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
+        if (payUrl && /Android|iPhone|iPad/i.test(navigator.userAgent)) { setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250); }
+        openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">${pmNow==='kaspi'?'🟥':pmNow==='halyk'?'🟩':'🟦'}</div><h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id}</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасын ашу</a>` : ''}<div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Соманы көшіріп Kaspi-де төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
         return;
       }
     } catch (e) {}
@@ -1592,7 +1600,7 @@ function siteInvObj(o) {
     sellerBik: isToo ? 'KCJBKZKX' : 'CASPKZKA',
     sellerIban: isToo ? 'KZ74 8562 2031 3488 6649' : 'KZ69 722S 0000 3719 6548',
     sellerAddress: isToo ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
-    sellerPhone: '+7 (702) 423-39-40', buyerName: o.companyName || 'Компания', buyerBin: o.companyBin || '',
+    sellerPhone: '+7 (702) 210-05-32', buyerName: o.companyName || 'Компания', buyerBin: o.companyBin || '',
     buyerIban: o.companyIban || '', buyerContact: o.companyContact || '', items: o.items || [],
     total: o.total, vat: isToo ? Math.round(o.total * 16 / 116) : 0, paymentStatus: o.paymentStatus, apiBase: getApiBase(), accessToken: o.accessToken || ''
   };

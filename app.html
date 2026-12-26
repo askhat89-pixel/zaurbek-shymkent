@@ -341,7 +341,7 @@
             <span class="text-[var(--muted-foreground)] font-medium">2ГИС • 639 баға • 122 пікір</span>
           </div>
           <div class="text-[var(--muted-foreground)]" data-i18n="storeAddrShort">Арғынбеков көш., 5/7, 1–2 қабат</div>
-          <div class="text-[var(--muted-foreground)]">09:00 – 19:00 • +7 (702) 423-39-40</div>
+          <div class="text-[var(--muted-foreground)]">09:00 – 19:00 • +7 (702) 210-05-32</div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" data-i18n="sideDesc">
           Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).
@@ -493,8 +493,8 @@
 
 const STORE = {
   name: 'Заурбек',
-  phone: '+7 (702) 423-39-40',
-  phoneClean: '77024233940',
+  phone: '+7 (702) 210-05-32',
+  phoneClean: '77022100532',
   hours: '09:00 – 19:00',
   rating: '4.8',
   ratingsCount: 639,
@@ -1134,7 +1134,6 @@ function cartTotals() {
     }
     count += item.qty;
   });
-  const vatAmount = Math.round(tooSubtotal * 16 / 116);
   let discount = 0;
   let freeByPromo = false;
   if (state.promoCode === 'ZAUR10') discount = Math.round((subtotal - wholesaleDiscount) * 0.10);
@@ -1147,8 +1146,11 @@ function cartTotals() {
   } else {
     deliveryFee = checkoutDraft.speed === 'express' ? dist.expFee : dist.stdFee;
   }
-  const total = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
-  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, total, freeThreshold, freeByPromo, tooSubtotal, ipSubtotal, vatAmount };
+  const baseTotal = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
+  const _activeSeller = (typeof isBusinessUser === 'function' && isBusinessUser() && checkoutDraft.sellerId === 'too') ? 'too' : 'ip';
+  const vatAmount = _activeSeller === 'too' ? Math.round(baseTotal * 0.16) : 0;
+  const total = baseTotal + vatAmount;
+  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, baseTotal, total, freeThreshold, freeByPromo, tooSubtotal, ipSubtotal, vatAmount, vat16: vatAmount, activeSeller: _activeSeller };
 }
 
 function showToast(msg, icon = '✓') {
@@ -2085,6 +2087,14 @@ function scrollSheetToTop() {
   if (s) s.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+window.__zbCloseTopModal = function() {
+  const mr = document.getElementById('modalRoot');
+  if (mr && !mr.classList.contains('hidden')) {
+    closeModal();
+    return true;
+  }
+  return false;
+};
 function closeModal() {
   clearInterval(qrTimerInterval);
   const root = document.getElementById('modalRoot');
@@ -2265,7 +2275,8 @@ function openCheckout() {
 }
 
 function renderCheckoutSheet() {
-  const { subtotal, wholesaleDiscount, discount, deliveryFee, total } = cartTotals();
+  if (checkoutDraft.payMethod === 'cash' || checkoutDraft.payMethod === 'cod') checkoutDraft.payMethod = 'kaspi';
+  const { subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vatAmount, total } = cartTotals();
   const monthly = Math.ceil(total / checkoutDraft.installTerm);
   const d = getDistrict(checkoutDraft.districtId);
   const _canChooseSeller = isBusinessUser();
@@ -2366,8 +2377,7 @@ function renderCheckoutSheet() {
               { id: 'freedompay', title: 'Freedom Pay', sub: (state.lang === 'kk' ? 'Кез келген банк картасы (PayBox)' : 'Любая карта банка (PayBox)'), badge: (_livePayStatus.freedomPayEnabled ? (_livePayStatus.freedomTestMode ? 'TEST' : 'LIVE') : 'FREEDOM') },
               { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' },
               { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR' },
-              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' },
-              { id: 'cash', title: t('payCash'), sub: t('payCashSub'), badge: 'POS' }
+              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' }
             ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП БАТЫРХАН • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
               const act = checkoutDraft.payMethod === pm.id;
               return `
@@ -2507,7 +2517,10 @@ function renderCheckoutSheet() {
           ${wholesaleDiscount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('wholesaleDiscount')}</span><span class="tabular-nums font-bold">−${fmt(wholesaleDiscount)}</span></div>` : ''}
           ${discount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('discount')}</span><span class="tabular-nums font-bold">−${fmt(discount)}</span></div>` : ''}
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')}</span><span class="tabular-nums font-semibold">${deliveryFee === 0 ? t('free') : fmt(deliveryFee)}</span></div>
-          ${_isTooSel ? `<div class="flex justify-between text-blue-600 font-semibold"><span>ҚҚС (16%):</span><span class="tabular-nums">${fmt(Math.round(total * 16 / 116))}</span></div>` : ''}
+          ${_isTooSel
+            ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ҚҚС-сыз сома' : 'Сумма без НДС'}</span><span class="tabular-nums font-semibold">${fmt(baseTotal)}</span></div>
+               <div class="flex justify-between text-blue-600 font-bold"><span>+ ҚҚС (16%):</span><span class="tabular-nums">+${fmt(vatAmount)}</span></div>`
+            : `<div class="flex justify-between text-amber-600 font-semibold"><span>${state.lang === 'kk' ? 'Салық режимі:' : 'Налог:'}</span><span>${state.lang === 'kk' ? 'ҚҚС-сыз (УСН)' : 'Без НДС (УСН)'}</span></div>`}
           <div class="pt-1.5 border-t border-[var(--border)] flex justify-between text-sm font-extrabold"><span>${t('total')}</span><span class="tabular-nums">${fmt(total)}</span></div>
         </div>
 
@@ -2515,7 +2528,6 @@ function renderCheckoutSheet() {
         <button onclick="submitCheckout()" class="w-full py-4 rounded-2xl ${checkoutDraft.payMethod === 'qr' || checkoutDraft.payMethod === 'halyk' ? 'bg-emerald-600 text-white' : (checkoutDraft.payMethod === 'invoice' || checkoutDraft.payMethod === 'freedompay') ? 'bg-blue-600 text-white' : 'brand-red'} text-sm font-extrabold active:scale-[0.98] transition shadow-md">
           ${checkoutDraft.payMethod === 'qr' ? t('qrConfirm')
             : checkoutDraft.payMethod === 'invoice' ? (state.lang === 'kk' ? `📄 Счет на оплату шығару • ${fmt(total)}` : `📄 Выставить счёт на оплату • ${fmt(total)}`)
-            : checkoutDraft.payMethod === 'cash' ? t('confirmOrderBtn')
             : `${t('payBtn')} ${fmt(total)}`}
         </button>
         <button type="button" onclick="scrollSheetToTop()" class="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)]">↑ ${state.lang === 'kk' ? 'Жоғарыға көтерілу' : 'Наверх'}</button>
@@ -2665,7 +2677,7 @@ function processPayment() {
   `);
 
   setTimeout(async () => {
-    const { subtotal, wholesaleDiscount, discount, deliveryFee, total } = cartTotals();
+    const { subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vatAmount, total } = cartTotals();
     const bonusEarned = Math.round(total * 0.05);
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
@@ -2694,7 +2706,7 @@ function processPayment() {
       address: checkoutDraft.deliveryType === 'pickup' ? STORE.addrKk : checkoutDraft.address,
       phone: checkoutDraft.phone,
       payMethod: checkoutDraft.payMethod,
-      payLabel, subtotal, wholesaleDiscount, discount, deliveryFee, total, bonusEarned,
+      payLabel, subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vat16: vatAmount, total, bonusEarned,
       companyBin: isInvoice ? checkoutDraft.companyBin : '',
       companyName: isInvoice ? checkoutDraft.companyName : '',
       companyIban: isInvoice ? checkoutDraft.companyIban : '',
@@ -2730,15 +2742,21 @@ function processPayment() {
         }
         const payUrl = initRes && initRes.redirectUrl ? initRes.redirectUrl : '';
         const btnBg = pmNow === 'halyk' ? 'bg-emerald-600 text-white' : (pmNow === 'freedompay' ? 'bg-blue-600 text-white' : 'brand-red');
+        const bankAppName = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
+        if (payUrl) {
+          // Immediately hand off to the customer's bank app (Android MainActivity intercepts bank URLs via ACTION_VIEW)
+          setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250);
+        }
         showSheet(`
           <div class="p-6 text-center space-y-4">
             <div class="text-4xl">${pmNow === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
             <div class="space-y-1">
               <h3 class="text-lg font-extrabold">${order.payLabel}</h3>
-              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id + ' жасалды • ' + fmt(order.total) : 'Заказ #' + order.id + ' создан • ' + fmt(order.total)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id : 'Заказ #' + order.id}</div>
+              <button type="button" onclick="copyText('${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-base font-black tabular-nums">${fmt(order.total)} <span class="text-[11px] font-bold text-blue-600">📋 ${state.lang === 'kk' ? 'көшіру' : 'копировать'}</span></button>
             </div>
-            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${order.payLabel} ${state.lang === 'kk' ? 'арқылы төлеу' : 'оплатить'}</a>` : ''}
-            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Төлем жасаған соң сатушы «✓ Ақша түсті» басып тапсырысты жібереді.' : 'После оплаты продавец подтвердит поступление и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
+            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? 'қосымшасын ашу' : 'открыть приложение'}</a>` : ''}
+            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi-де төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите в Kaspi. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
             <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
           </div>
         `);
@@ -3165,7 +3183,7 @@ async function requestAuthOtp() {
     if (String(authDraft.companyBin || '').replace(/\D/g, '').length !== 12) { showToast(state.lang === 'kk' ? 'БСН 12 сан болуы тиіс' : 'БИН должен содержать 12 цифр', '!'); return; }
   }
   authDraft.demoHint = '1234';
-  authDraft.waLink = !isEm ? 'https://wa.me/77024233940?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
+  authDraft.waLink = !isEm ? 'https://wa.me/77022100532?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
   const base = getBuyerApiBase();
   if (base) {
     try {
@@ -3345,7 +3363,7 @@ setInterval(() => { if (getBuyerApiBase() && state.tab === 'orders') syncBuyerOr
 
 function buildBuyerInvObj(o) {
   const isToo = (o.sellerId || 'too') === 'too';
-  const vat = isToo ? Math.round(o.total * 16 / 116) : 0;
+  const vat = isToo ? (o.vat16 != null ? Number(o.vat16) : Math.round(o.total * 16 / 116)) : 0;
   const items = (o.items || []).map((it, idx) => {
     const pr = getProduct(it.productId);
     return {
@@ -3368,7 +3386,7 @@ function buildBuyerInvObj(o) {
     sellerBik: isToo ? 'KCJBKZKX' : 'CASPKZKA',
     sellerIban: isToo ? 'KZ74 8562 2031 3488 6649' : 'KZ69 722S 0000 3719 6548',
     sellerAddress: isToo ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
-    sellerPhone: '+7 (702) 423-39-40',
+    sellerPhone: '+7 (702) 210-05-32',
     buyerName: o.companyName || 'Компания',
     buyerBin: o.companyBin || '',
     buyerIban: o.companyIban || '',

@@ -17,7 +17,7 @@ export function createAuthChannels({
   greenApiUrl = 'https://api.green-api.com',
   whatsappWebhookUrl = '',
   whatsappWebhookToken = '',
-  storeWhatsappPhone = '77024233940',
+  storeWhatsappPhone = '77022100532',
   demoModeEnv = '',
 } = {}) {
   const emailProvider = resendApiKey ? 'resend' : (brevoApiKey ? 'brevo' : (emailWebhookUrl ? 'webhook' : 'demo'));

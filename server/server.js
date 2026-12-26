@@ -73,7 +73,7 @@ const ENTITIES = {
     bik: 'CASPKZKA',
     iban: 'KZ69 722S 0000 3719 6548',
     address: 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
-    phone: '+7 (702) 423-39-40',
+    phone: '+7 (702) 210-05-32',
     vatRate: 0,
   },
   too: {
@@ -88,7 +88,7 @@ const ENTITIES = {
     iban: 'KZ74 8562 2031 3488 6649',
     director: 'Пулатов Мадиёр Оринбасарович',
     address: 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский сельский округ, село Акжар, улица О.Турганбек, дом 74',
-    phone: '+7 (702) 423-39-40',
+    phone: '+7 (702) 210-05-32',
     vatRate: 16,
   },
 };
@@ -272,7 +272,7 @@ const authChannels = createAuthChannels({
   greenApiUrl: process.env.GREEN_API_URL || 'https://api.green-api.com',
   whatsappWebhookUrl: process.env.WHATSAPP_WEBHOOK_URL || '',
   whatsappWebhookToken: process.env.WHATSAPP_WEBHOOK_TOKEN || '',
-  storeWhatsappPhone: process.env.STORE_WHATSAPP_PHONE || '77024233940',
+  storeWhatsappPhone: process.env.STORE_WHATSAPP_PHONE || '77022100532',
   demoModeEnv: process.env.OTP_DEMO_MODE || '',
 });
 const payments = createPaymentGateway({
@@ -652,8 +652,9 @@ const server = http.createServer(async (req, res) => {
       const wholesaleDiscount = Math.max(0, Math.round(Number(body.wholesaleDiscount) || 0));
       const discount = Math.max(0, Math.round(Number(body.discount) || 0));
       const deliveryFee = Math.max(0, Math.round(Number(body.deliveryFee) || 0));
-      const total = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
-      const vat16 = sellerId === 'too' ? calcVat16(total) : 0;
+      const baseTotal = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
+      const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
+      const total = baseTotal + vat16;
 
       const id = (typeof body.id === 'string' && /^ZB-\d{4,7}$/.test(body.id))
         ? body.id

@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T07:34:02Z",
-  "commit": "kaspi-halyk-freedom-ghost-mask",
+  "updatedAt": "2026-12-26T07:57:32Z",
+  "commit": "vat16-back-dialog-bank-handoff-new-phone",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "0914fe9e537c2624574a8c583b2ca42e3f1d49217fed6d36cc817da530b9f175",
-      "size": 4402088,
-      "caption": "Заурбек — Сатып алушы (Android) • Kaspi/Halyk/Freedom төлем, көмескі телефон маскасы, Email undefined түзетілді"
+      "sha256": "033dc5a26918fcc609ec4e114bb70018702f57aa2a3c003439195a9fa11b9f5d",
+      "size": 4473459,
+      "caption": "Заурбек — Сатып алушы (Android) • +7(702)210-05-32, ҚҚС +16%, 2× Артқа растау, наличный алынды, Kaspi/Halyk/Freedom қосымшаға өту"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "b32d2bd173731787259ab278ae8eccf54b902e66de28b2f1ee8fa583bce7ec50",
-      "size": 4481398,
-      "caption": "Заурбек — Сатушы PRO (Android) • Көмескі телефон маскасы + Kaspi Pay мониторинг"
+      "sha256": "ca4c04df7e8d2a2b82ffea6ce26941e4bee3913d03e114a82c76df3fd67f0222",
+      "size": 4552127,
+      "caption": "Заурбек — Сатушы PRO (Android) • +7(702)210-05-32, 2× Артқа растау, сыртқы сілтемелер"
     }
   ]
 }

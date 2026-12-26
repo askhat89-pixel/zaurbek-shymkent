@@ -21,7 +21,7 @@ STORE_SITE_URL=https://zaurbek.kz
 
 # Сатушы авторизациясы (міндетті!)
 SELLER_API_KEY=<ұзын-кездейсоқ-құпиясөз>
-SELLER_ADMIN_PHONE=+77024233940
+SELLER_ADMIN_PHONE=+77022100532
 SELLER_ADMIN_PASSWORD=<кемі-8-таңбалы-құпиясөз>
 
 # Telegram хабарламалар (@BotFather арқылы жаңа токен!)
