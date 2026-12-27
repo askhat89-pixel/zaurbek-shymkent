@@ -467,7 +467,10 @@
           <span id="authRememberLbl">Нөмірді сақтау (Есте сақтау)</span>
         </label>
         <button type="submit" id="authSubmitBtn" class="zb-auth-btn" style="margin-top:2px">🔐 Кіру</button>
-        <button type="button" id="authQuickBioBtn" onclick="sellerQuickUnlock()" style="display:none;width:100%;padding:11px;border-radius:13px;border:1.5px solid #FF8C00;background:#fff7ed;color:#0B2239;font-size:13px;font-weight:800;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>PIN / Face ID-мен кіру</button>
+        <div id="authQuickRow" style="display:none;gap:8px;width:100%">
+          <button type="button" id="authQuickPinBtn" onclick="sellerQuickUnlock()" style="display:none;flex:1;padding:11px 10px;border-radius:13px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0B2239;font-size:12.5px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;gap:6px">🔢 PIN кодпен кіру</button>
+          <button type="button" id="authQuickFaceIdBtn" onclick="sellerQuickFaceId()" style="display:none;flex:1;padding:11px 10px;border-radius:13px;border:1.5px solid #FF8C00;background:#fff7ed;color:#0B2239;font-size:12.5px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><path d="M9 10v1"/><path d="M15 10v1"/><path d="M12 10v3h-1"/><path d="M9.5 16a3.5 3.5 0 0 0 5 0"/></svg><span>Face ID-мен кіру</span></button>
+        </div>
       </form>
 
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#64748b">
@@ -5464,6 +5467,35 @@ function scrollAppToTop() {
 function sellerQuickUnlock() {
   if (window.ZB_SEC) window.ZB_SEC.lockNow();
 }
+function sellerQuickFaceId() {
+  const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
+  if (!getSellerSession()) {
+    if (typeof setAuthError === 'function') setAuthError('Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз');
+    return;
+  }
+  if (!sc.bioEnabled) {
+    if (typeof showToast === 'function') showToast('Face ID баптаулардан қосылмаған');
+    return;
+  }
+  if (window.ZB_SEC && window.ZB_SEC.isNativeBio()) {
+    window.__zbBiometricResult = function (ok, err) {
+      if (ok) {
+        if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
+        const gate = document.getElementById('sellerAuthGate');
+        if (gate) gate.style.display = 'none';
+        const wrap = document.getElementById('sellerPageWrap');
+        if (wrap) wrap.style.display = '';
+        if (typeof render === 'function') render();
+        if (typeof showToast === 'function') showToast('✓ Face ID расталды!');
+      } else if (err && err !== 'canceled') {
+        if (typeof setAuthError === 'function') setAuthError('Face ID расталмады — PIN кодты немесе құпиясөзді қолданыңыз');
+      }
+    };
+    window.ZaurbekBiometric.authenticate('Заурбек PRO — Face ID', 'Кіруді Face ID арқылы растаңыз');
+    return;
+  }
+  if (window.ZB_SEC) window.ZB_SEC.showLock(true);
+}
 function openSellerSecurityModal() {
   const isKk = state.lang !== 'ru';
   const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
@@ -5487,7 +5519,7 @@ function openSellerSecurityModal() {
       </div>
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3">
         <div>
-          <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізі' : 'Отпечаток пальца'}</div>
+          <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізі (PIN-кодтан бөлек)' : 'Отпечаток (отдельно от PIN)'}</div>
           <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? 'Қолжетімді ✓' : 'Android APK ішінде толық істейді'}</div>
         </div>
         <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? '✓ Face ID қосылды' : 'Өшірілді');" style="width:20px;height:20px;accent-color:#FF8C00" />
@@ -5513,9 +5545,14 @@ setTimeout(() => {
       ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
       if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
     }
-    const qb = document.getElementById('authQuickBioBtn');
-    if (qb && sc && (sc.pinEnabled || sc.bioEnabled) && getSellerSession()) {
-      qb.style.display = 'block';
+    const qRow = document.getElementById('authQuickRow');
+    const qPin = document.getElementById('authQuickPinBtn');
+    const qFace = document.getElementById('authQuickFaceIdBtn');
+    const hasSess = Boolean(getSellerSession());
+    if (hasSess && sc && (sc.pinEnabled || sc.bioEnabled)) {
+      if (qRow) qRow.style.display = 'flex';
+      if (qPin) qPin.style.display = sc.pinEnabled ? 'flex' : 'none';
+      if (qFace) qFace.style.display = sc.bioEnabled ? 'flex' : 'none';
     }
   } catch (e) {}
 }, 250);
@@ -5640,8 +5677,9 @@ setTimeout(() => {
             <button type="button" onclick="window.ZB_SEC.tapDigit('0')" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.09);color:#fff;font-size:24px;font-weight:700;cursor:pointer">0</button>
             <button type="button" onclick="window.ZB_SEC.tapBack()" style="width:68px;height:68px;border-radius:99px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:rgba(255,255,255,0.85);font-size:20px;font-weight:700;cursor:pointer">⌫</button>
           </div>
+          ${sec.bioEnabled ? `<button type="button" id="zbSeparateFaceIdBtn" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;margin-top:6px;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(255,140,0,0.75);background:rgba(255,140,0,0.16);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><path d="M9 10v1"/><path d="M15 10v1"/><path d="M12 10v3h-1"/><path d="M9.5 16a3.5 3.5 0 0 0 5 0"/></svg><span>Face ID-мен кіру</span></button>` : ''}
         ` : `
-          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>Face ID / Саусақ ізімен кіру</button>
+          <button type="button" onclick="window.ZB_SEC.triggerBioUnlock()" style="width:100%;padding:15px;border-radius:16px;border:none;background:#FF8C00;color:#0B2239;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><path d="M9 10v1"/><path d="M15 10v1"/><path d="M12 10v3h-1"/><path d="M9.5 16a3.5 3.5 0 0 0 5 0"/></svg><span>Face ID-мен кіру</span></button>
         `}
         <button type="button" onclick="window.ZB_SEC.escapeToLogin()" style="margin-top:8px;border:none;background:transparent;color:rgba(255,255,255,0.72);font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Құпиясөзбен / басқа аккаунтпен кіру</button>
       </div>
@@ -5698,7 +5736,7 @@ setTimeout(() => {
           setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
         }
       };
-      window.ZaurbekBiometric.authenticate('Заурбек PRO', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+      window.ZaurbekBiometric.authenticate('Заурбек PRO — Face ID', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
       return;
     }
     setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN енгізіңіз (Android APK-да толық істейді)', true);
@@ -5799,6 +5837,7 @@ setTimeout(() => {
     closeLock,
     tapDigit,
     tapBack,
+    showLock: showLockScreen,
     triggerBioUnlock,
     escapeToLogin,
     checkIdleLock,

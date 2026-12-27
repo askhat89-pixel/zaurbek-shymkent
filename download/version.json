@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-27T12:51:01Z",
-  "commit": "v1.1.0-release-smeta-strict-matching-bundled-apk",
+  "updatedAt": "2026-12-27T13:06:43Z",
+  "commit": "v1.1.1-seller-separate-faceid-login",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
@@ -13,12 +13,12 @@
     },
     {
       "name": "zaurbek-seller.apk",
-      "version": "1.1.0",
-      "versionCode": 2,
+      "version": "1.1.1",
+      "versionCode": 3,
       "buildType": "release",
-      "sha256": "376d609032ba566dbef6dde41226dacb3e4896088c5c70b4973d439c75d7d82d",
-      "size": 3886864,
-      "caption": "Заурбек Сатушы PRO v1.1.0 Release (Android) • Қатаң смета, пайда/COGS, аудит, WA, backup"
+      "sha256": "46d919f7982446fde958772a467f64f3e7d151fbdccb8d02fe9c841aa808b181",
+      "size": 3887320,
+      "caption": "Заурбек Сатушы PRO v1.1.1 Release (Android) • PIN-кодтан бөлек Face ID кіру батырмасы, қатаң смета, пайда/COGS"
     }
   ]
 }
