@@ -1953,6 +1953,16 @@ function renderProfile() {
           <span class="text-xs font-semibold text-[var(--muted-foreground)]">🔒 ${state.lang === 'kk' ? 'Құпиялылық саясаты' : 'Политика конфиденциальности'}</span>
           <span class="text-xs text-[var(--muted-foreground)]">→</span>
         </a>
+        <a href="delete-account.html" target="_blank" rel="noopener" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">🗑 ${state.lang === 'kk' ? 'Деректерді өшіру ережесі' : 'Удаление данных'}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">→</span>
+        </a>
+        ${isUserLoggedIn(state.user) ? `
+          <button type="button" onclick="deleteMyBuyerAccount()" class="w-full px-4 py-3 flex items-center justify-between text-left transition" style="background:#fef2f2;color:#b91c1c;border-top:1px solid #fecaca">
+            <span class="text-xs font-extrabold">🗑 ${state.lang === 'kk' ? 'Аккаунтты өшіру' : 'Удалить аккаунт'}</span>
+            <span class="text-xs font-extrabold">→</span>
+          </button>
+        ` : ''}
       </div>
     </div>
   `;
@@ -6770,5 +6780,35 @@ async function saveQuickPin() {
 })();
 </script>
 
+<script>
+
+async function deleteMyBuyerAccount() {
+  const isKk = state.lang !== 'ru';
+  if (!confirm(isKk ? 'Аккаунтыңыз бен кэшбек деректеріңіз біржола өшіріледі. Растайсыз ба?' : 'Ваш аккаунт и данные кэшбека будут удалены безвозвратно. Подтвердить?')) return;
+  const base = getBuyerApiBase();
+  const tok = state.user && state.user.sessionToken;
+  if (base && tok) {
+    try {
+      const r = await fetch(base + '/api/auth/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok && r.status !== 401) { showToast(isKk ? 'Өшіру кезінде қате шықты' : 'Ошибка удаления', '!'); return; }
+    } catch (e) {
+      showToast(isKk ? 'Интернетті тексеріңіз — сервермен байланыс жоқ' : 'Проверьте интернет', '!');
+      return;
+    }
+  }
+  try {
+    state.user = null;
+    state.bonus = 0;
+    state.cart = [];
+    state.favorites = [];
+    state.orders = [];
+    if (window.ZB_SEC) { window.ZB_SEC.disablePin(); window.ZB_SEC.setBio(false); window.ZB_SEC.clearRemember(); }
+    localStorage.removeItem('zb_pending_orders_q');
+    saveState();
+  } catch (e) {}
+  render();
+  showToast(isKk ? '✓ Аккаунт толық өшірілді' : '✓ Аккаунт удалён');
+}
+</script>
 </body>
 </html>

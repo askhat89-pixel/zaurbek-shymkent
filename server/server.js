@@ -517,6 +517,14 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { user });
     }
 
+    // Google Play / Apple App Store mandatory in-app Account Deletion
+    if ((req.method === 'DELETE' && pathname === '/api/auth/me') || (req.method === 'POST' && pathname === '/api/auth/delete-account')) {
+      const user = await store.getSessionUser(getBearer());
+      if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
+      const deleted = await store.deleteBuyerAccount(user.id);
+      return sendJson(res, 200, { ok: true, deleted });
+    }
+
     if (req.method === 'PATCH' && pathname === '/api/auth/profile') {
       const user = await store.getSessionUser(getBearer());
       if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
@@ -679,7 +687,7 @@ const server = http.createServer(async (req, res) => {
       const rows = await store.listProducts({});
       const base = (process.env.STORE_SITE_URL || 'https://zaurbek.kz').replace(/\/+$/, '');
       const urls = [
-        `${base}/`, `${base}/smeta.html`, `${base}/app.html`, `${base}/offer.html`, `${base}/privacy.html`,
+        `${base}/`, `${base}/smeta.html`, `${base}/app.html`, `${base}/offer.html`, `${base}/privacy.html`, `${base}/delete-account.html`,
         ...rows.map(pr => `${base}/?product=${encodeURIComponent(pr.id)}`),
       ];
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${escHtml(u)}</loc></url>`).join('\n')}\n</urlset>`;

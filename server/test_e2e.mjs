@@ -485,4 +485,19 @@ assert.equal(r.status, 200);
 assert.ok(r.text.includes('<rss') && r.text.includes('COST-TEST-1') && r.text.includes('KZT'));
 console.log('   OK: Live sitemap.xml & merchant-feed.xml verified');
 
-console.log('\nALL 22 E2E CHECKS PASSED!');
+console.log('23) Mandatory Google Play / Apple App Store Delete Account API...');
+r = await req('POST', '/api/auth/request-otp', { body: { channel: 'email', email: 'del.test@zaurbek.kz' } });
+assert.equal(r.status, 200);
+r = await req('POST', '/api/auth/verify-otp', { body: { channel: 'email', email: 'del.test@zaurbek.kz', code: '1234', accountType: 'individual', name: 'Өшіру Тест' } });
+assert.equal(r.status, 200);
+const delTok = r.json.sessionToken;
+r = await req('DELETE', '/api/auth/me');
+assert.equal(r.status, 401);
+r = await req('DELETE', '/api/auth/me', { headers: { Authorization: `Bearer ${delTok}` } });
+assert.equal(r.status, 200);
+assert.equal(r.json.deleted, true);
+r = await req('GET', '/api/auth/me', { headers: { Authorization: `Bearer ${delTok}` } });
+assert.equal(r.status, 401);
+console.log('   OK: Buyer account deleted, session invalidated (401)');
+
+console.log('\nALL 23 E2E CHECKS PASSED!');

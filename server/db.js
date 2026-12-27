@@ -736,6 +736,17 @@ class SqliteStore {
     this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
   }
 
+  async deleteBuyerAccount(userId) {
+    if (!userId) return false;
+    const id = String(userId);
+    this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+    this.db.prepare('DELETE FROM cashback_ledger WHERE user_id = ?').run(id);
+    // Keep anonymized accounting order rows for KZ tax retention, unlink account ID
+    this.db.prepare("UPDATE orders SET user_id = NULL WHERE user_id = ?").run(id);
+    const info = this.db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    return Number(info?.changes || 0) > 0;
+  }
+
   async listCustomers({ type = 'all', q = '', limit = 200 } = {}) {
     const allRows = this.db.prepare('SELECT * FROM users ORDER BY updated_at DESC').all().map(mapUserRow);
     const normT = (at) => (at === 'company' ? 'too' : (['ip', 'too'].includes(at) ? at : 'individual'));
@@ -1292,6 +1303,16 @@ class PostgresStore {
   async deleteSession(token) {
     if (!token) return;
     await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [sha256(token)]);
+  }
+
+  async deleteBuyerAccount(userId) {
+    if (!userId) return false;
+    const id = String(userId);
+    await this.pool.query('DELETE FROM sessions WHERE user_id=$1', [id]);
+    await this.pool.query('DELETE FROM cashback_ledger WHERE user_id=$1', [id]);
+    await this.pool.query('UPDATE orders SET user_id = NULL WHERE user_id=$1', [id]);
+    const res = await this.pool.query('DELETE FROM users WHERE id=$1', [id]);
+    return Number(res?.rowCount || 0) > 0;
   }
 
   async countSellerUsers() {
