@@ -326,6 +326,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Support HEAD requests cleanly across all GET endpoints (Googlebot, uptime monitors)
+  if (req.method === 'HEAD') {
+    req.method = 'GET';
+    const origEnd = res.end.bind(res);
+    res.end = () => origEnd();
+  }
+
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
 
