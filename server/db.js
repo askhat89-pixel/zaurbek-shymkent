@@ -37,7 +37,7 @@ function mapSellerUserRow(r) {
     id: r.id,
     phone: r.phone,
     name: r.name || '',
-    role: r.role === 'admin' ? 'admin' : 'manager',
+    role: ['admin', 'manager', 'warehouse', 'courier'].includes(r.role) ? r.role : 'manager',
     active: Boolean(Number(r.active ?? 1)),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -117,6 +117,13 @@ function mapOrderRow(r) {
     onecSyncedAt: r.onec_synced_at || null,
     onecDocNumber: r.onec_doc_number || '',
     onecLastError: r.onec_last_error || '',
+    idempotencyKey: r.idempotency_key || '',
+    userId: r.user_id || '',
+    cashbackCredited: Boolean(r.cashback_credited),
+    weightKg: Number(r.weight_kg || 0),
+    volumeM3: Number(r.volume_m3 || 0),
+    deliveryMode: r.delivery_mode || 'light',
+    refundedAt: r.refunded_at || null,
     updatedAt: r.updated_at,
   };
 }
@@ -256,6 +263,33 @@ class SqliteStore {
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_synced_at TEXT'); } catch {}
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_doc_number TEXT'); } catch {}
     try { this.db.exec('ALTER TABLE orders ADD COLUMN onec_last_error TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN idempotency_key TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN user_id TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN cashback_credited INTEGER NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN weight_kg REAL NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN volume_m3 REAL NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec("ALTER TABLE orders ADD COLUMN delivery_mode TEXT DEFAULT 'light'"); } catch {}
+    try { this.db.exec('ALTER TABLE orders ADD COLUMN refunded_at TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN cost_price INTEGER NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN weight_kg REAL NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN volume_m3 REAL NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN heavy INTEGER NOT NULL DEFAULT 0'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN manufacturer TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN certificate TEXT'); } catch {}
+    try { this.db.exec('ALTER TABLE products ADD COLUMN attrs_json TEXT'); } catch {}
+    this.db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key != '';
+      CREATE TABLE IF NOT EXISTS cashback_ledger (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        order_id TEXT NOT NULL,
+        amount INTEGER NOT NULL,
+        entry_type TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_cashback_user ON cashback_ledger(user_id, created_at DESC);
+    `);
   }
 
   async seedIfEmpty() {
@@ -317,12 +351,20 @@ class SqliteStore {
   async upsertProduct(p) {
     const now = nowIso();
     this.db.prepare(`
-      INSERT INTO products (id, seller_id, sku, category, title_kk, title_ru, price, wholesale_price, stock, unit, image_url, source, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO products (id, seller_id, sku, category, title_kk, title_ru, price, wholesale_price, cost_price, weight_kg, volume_m3, heavy, manufacturer, certificate, attrs_json, stock, unit, image_url, source, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         seller_id=excluded.seller_id, sku=excluded.sku, category=excluded.category,
         title_kk=excluded.title_kk, title_ru=excluded.title_ru, price=excluded.price,
-        wholesale_price=excluded.wholesale_price, stock=excluded.stock, unit=excluded.unit,
+        wholesale_price=excluded.wholesale_price,
+        cost_price=CASE WHEN excluded.cost_price > 0 THEN excluded.cost_price ELSE products.cost_price END,
+        weight_kg=CASE WHEN excluded.weight_kg > 0 THEN excluded.weight_kg ELSE products.weight_kg END,
+        volume_m3=CASE WHEN excluded.volume_m3 > 0 THEN excluded.volume_m3 ELSE products.volume_m3 END,
+        heavy=excluded.heavy,
+        manufacturer=COALESCE(NULLIF(excluded.manufacturer, ''), products.manufacturer),
+        certificate=COALESCE(NULLIF(excluded.certificate, ''), products.certificate),
+        attrs_json=COALESCE(NULLIF(excluded.attrs_json, ''), products.attrs_json),
+        stock=excluded.stock, unit=excluded.unit,
         image_url=COALESCE(NULLIF(excluded.image_url, ''), products.image_url),
         source=excluded.source, updated_at=excluded.updated_at
     `).run(
@@ -330,6 +372,13 @@ class SqliteStore {
       p.titleKk || p.title || 'Тауар', p.titleRu || p.titleKk || p.title || '',
       Math.max(0, Math.round(Number(p.price) || 0)),
       p.wholesalePrice != null ? Math.max(0, Math.round(Number(p.wholesalePrice) || 0)) : null,
+      Math.max(0, Math.round(Number(p.costPrice ?? p.cost_price) || 0)),
+      Math.max(0, Number(p.weightKg ?? p.weight_kg) || 0),
+      Math.max(0, Number(p.volumeM3 ?? p.volume_m3) || 0),
+      p.heavy ? 1 : 0,
+      String(p.manufacturer || '').slice(0, 120),
+      String(p.certificate || '').slice(0, 120),
+      p.attrs ? JSON.stringify(p.attrs) : (p.attrs_json || ''),
       Math.max(0, Math.round(Number(p.stock) || 0)),
       p.unit || 'дана', p.imageUrl || null, p.source || 'manual', now
     );
@@ -351,14 +400,17 @@ class SqliteStore {
         delivery_type, district_id, address, phone, buyer_name,
         company_bin, company_name, company_iban, company_contact,
         items_json, items_text, subtotal, wholesale_discount, discount, delivery_fee, total, vat_16, bonus_earned,
+        idempotency_key, user_id, weight_kg, volume_m3, delivery_mode,
         created_at, paid_at, updated_at
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
       o.id, o.accessToken, o.sellerId, o.statusIndex, o.paymentStatus, o.payMethod, o.payLabel,
       o.deliveryType, o.districtId, o.address, o.phone, o.buyer,
       o.companyBin, o.companyName, o.companyIban, o.companyContact,
       JSON.stringify(o.items), o.itemsText, o.subtotal, o.wholesaleDiscount, o.discount, o.deliveryFee,
-      o.total, o.vat16, o.bonusEarned, now, o.paymentStatus === 'paid' ? now : null, now
+      o.total, o.vat16, o.bonusEarned,
+      o.idempotencyKey || null, o.userId || null, Number(o.weightKg || 0), Number(o.volumeM3 || 0), o.deliveryMode || 'light',
+      now, o.paymentStatus === 'paid' ? now : null, now
     );
     this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?,?,?,?,?)')
       .run(o.id, 'buyer', 'created', o.paymentStatus === 'awaiting_payment' ? 'Счет на оплату шығарылды (төлем күтілуде)' : 'Тапсырыс рәсімделді', now);
@@ -392,6 +444,13 @@ class SqliteStore {
     `).run(nextStatus, now, now, id);
     this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?,?,?,?,?)')
       .run(id, actor, 'payment_confirmed', 'Ақша түсті — тапсырыс жинауға жіберілді', now);
+    if (existing.userId && existing.bonusEarned > 0 && !existing.cashbackCredited) {
+      this.db.prepare('INSERT INTO cashback_ledger (user_id, order_id, amount, entry_type, note, created_at) VALUES (?,?,?,?,?,?)')
+        .run(existing.userId, id, existing.bonusEarned, 'earn', `Тапсырыс #${id} — 2% кэшбек`, now);
+      this.db.prepare('UPDATE users SET bonus = bonus + ?, updated_at = ? WHERE id = ?')
+        .run(existing.bonusEarned, now, existing.userId);
+      this.db.prepare('UPDATE orders SET cashback_credited = 1 WHERE id = ?').run(id);
+    }
     return { order: await this.getOrderById(id), alreadyPaid: false };
   }
 
@@ -420,24 +479,97 @@ class SqliteStore {
     return this.db.prepare('SELECT id, order_id AS orderId, actor, event_type AS eventType, note, created_at AS createdAt FROM order_events WHERE order_id = ? ORDER BY id DESC').all(orderId);
   }
 
+  async getOrderByIdempotencyKey(key) {
+    if (!key) return null;
+    return mapOrderRow(this.db.prepare('SELECT * FROM orders WHERE idempotency_key = ?').get(String(key)));
+  }
+
+  async refundOrder(id, actor = 'admin', reason = '') {
+    const existing = await this.getOrderById(id);
+    if (!existing) return null;
+    if (existing.paymentStatus === 'refunded') return { order: existing, alreadyRefunded: true };
+    const now = nowIso();
+    this.db.prepare("UPDATE orders SET payment_status = 'refunded', status_index = -1, refunded_at = ?, updated_at = ? WHERE id = ?")
+      .run(now, now, id);
+    if (existing.userId && existing.cashbackCredited && existing.bonusEarned > 0) {
+      this.db.prepare('INSERT INTO cashback_ledger (user_id, order_id, amount, entry_type, note, created_at) VALUES (?,?,?,?,?,?)')
+        .run(existing.userId, id, -existing.bonusEarned, 'reversal', `Қайтарым #${id} — кэшбек кері алынды`, now);
+      this.db.prepare('UPDATE users SET bonus = MAX(0, bonus - ?), updated_at = ? WHERE id = ?')
+        .run(existing.bonusEarned, now, existing.userId);
+      this.db.prepare('UPDATE orders SET cashback_credited = 0 WHERE id = ?').run(id);
+    }
+    this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?,?,?,?,?)')
+      .run(id, actor, 'refunded', reason ? `Қайтарым: ${reason}` : 'Төлем қайтарылды (Refund)', now);
+    return { order: await this.getOrderById(id), alreadyRefunded: false };
+  }
+
+  async logOrderEvent(orderId, actor, eventType, note) {
+    const now = nowIso();
+    this.db.prepare('INSERT INTO order_events (order_id, actor, event_type, note, created_at) VALUES (?,?,?,?,?)')
+      .run(String(orderId), String(actor || 'system'), String(eventType || 'note'), String(note || ''), now);
+  }
+
+  async getUserCashback(userId) {
+    const u = this.db.prepare('SELECT bonus FROM users WHERE id = ?').get(String(userId));
+    const ledger = this.db.prepare('SELECT id, order_id AS orderId, amount, entry_type AS entryType, note, created_at AS createdAt FROM cashback_ledger WHERE user_id = ? ORDER BY id DESC LIMIT 50').all(String(userId));
+    return { balance: Number(u?.bonus || 0), ledger };
+  }
+
+  async exportBackupSnapshot() {
+    const products = this.db.prepare('SELECT * FROM products').all();
+    const orders = this.db.prepare('SELECT * FROM orders').all().map(o => { const { access_token, ...rest } = o; return rest; });
+    const users = this.db.prepare('SELECT id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, created_at, updated_at FROM users').all();
+    const sellerUsers = this.db.prepare('SELECT id, phone, name, role, active, created_at, updated_at FROM seller_users').all();
+    const syncLogs = this.db.prepare('SELECT * FROM sync_logs ORDER BY id DESC LIMIT 200').all();
+    const cashbackLedger = this.db.prepare('SELECT * FROM cashback_ledger ORDER BY id DESC LIMIT 500').all();
+    return { exportedAt: nowIso(), mode: 'sqlite', products, orders, users, sellerUsers, syncLogs, cashbackLedger };
+  }
+
   async getFinanceSummary() {
     const all = await this.listOrders();
     const paid = all.filter(o => o.paymentStatus === 'paid');
     const awaiting = all.filter(o => o.paymentStatus === 'awaiting_payment');
+    const refunded = all.filter(o => o.paymentStatus === 'refunded');
     const sum = arr => arr.reduce((s, o) => s + o.total, 0);
     const paidIp = paid.filter(o => o.sellerId === 'ip');
     const paidToo = paid.filter(o => o.sellerId === 'too');
     const tooPaidTotal = sum(paidToo);
+    const products = this.db.prepare('SELECT id, price, cost_price, stock FROM products').all();
+    const costMap = new Map(products.map(pr => [String(pr.id), Number(pr.cost_price || 0)]));
+    const stockValue = products.reduce((s, pr) => s + Number(pr.price || 0) * Number(pr.stock || 0), 0);
+    let cogs = 0;
+    let goodsRevenue = 0;
+    let deliveryRevenue = 0;
+    let cashbackAccrued = 0;
+    for (const o of paid) {
+      goodsRevenue += Number(o.subtotal || 0);
+      deliveryRevenue += Number(o.deliveryFee || 0);
+      cashbackAccrued += Number(o.bonusEarned || 0);
+      for (const it of (o.items || [])) {
+        const pid = String(it.productId || it.id || '');
+        const cp = Number(it.costPrice || costMap.get(pid) || 0);
+        if (cp > 0) cogs += cp * Math.max(1, Number(it.qty || 1));
+      }
+    }
+    const netProfit = Math.max(0, goodsRevenue - cogs - cashbackAccrued);
     return {
       totalOrders: all.length,
       paidCount: paid.length,
       awaitingCount: awaiting.length,
+      refundedCount: refunded.length,
       paidRevenue: sum(paid),
+      goodsRevenue,
+      deliveryRevenue,
+      refundedTotal: sum(refunded),
       awaitingInvoiceTotal: sum(awaiting),
       ipRevenue: sum(paidIp),
       tooRevenue: tooPaidTotal,
       tooVat16: calcVat16(tooPaidTotal),
       awaitingVat16: calcVat16(sum(awaiting.filter(o => o.sellerId === 'too'))),
+      stockValue,
+      cogs,
+      cashbackAccrued,
+      netProfit,
     };
   }
 
@@ -660,7 +792,7 @@ class SqliteStore {
 
   async upsertSellerUser({ phone, name, role, password, active = true }) {
     const now = nowIso();
-    const normRole = role === 'admin' ? 'admin' : 'manager';
+    const normRole = ['admin', 'manager', 'warehouse', 'courier'].includes(role) ? role : 'manager';
     const existing = this.db.prepare('SELECT * FROM seller_users WHERE phone = ?').get(phone);
     if (existing) {
       const nextHash = password ? hashPassword(password) : existing.password_hash;
@@ -791,6 +923,20 @@ class PostgresStore {
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_synced_at TIMESTAMPTZ');
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_doc_number TEXT');
     await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS onec_last_error TEXT');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS idempotency_key TEXT');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id TEXT');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS cashback_credited INTEGER NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS weight_kg REAL NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS volume_m3 REAL NOT NULL DEFAULT 0');
+    await this.pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_mode TEXT DEFAULT 'light'");
+    await this.pool.query('ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_price INTEGER NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS weight_kg REAL NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS volume_m3 REAL NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS heavy INTEGER NOT NULL DEFAULT 0');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS manufacturer TEXT');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS certificate TEXT');
+    await this.pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS attrs_json TEXT');
   }
 
   async seedIfEmpty() {
@@ -880,6 +1026,41 @@ class PostgresStore {
     return mapOrderRow(rows[0]);
   }
 
+  async getOrderByIdempotencyKey(key) {
+    if (!key) return null;
+    const { rows } = await this.pool.query('SELECT * FROM orders WHERE idempotency_key = $1', [String(key)]);
+    return mapOrderRow(rows[0]);
+  }
+  async logOrderEvent(orderId, actor, eventType, note) {
+    await this.pool.query('INSERT INTO order_events (order_id, actor, event_type, note) VALUES ($1,$2,$3,$4)', [String(orderId), String(actor||'system'), String(eventType||'note'), String(note||'')]);
+  }
+  async refundOrder(id, actor = 'admin', reason = '') {
+    const existing = await this.getOrderById(id);
+    if (!existing) return null;
+    if (existing.paymentStatus === 'refunded') return { order: existing, alreadyRefunded: true };
+    await this.pool.query("UPDATE orders SET payment_status='refunded', status_index=-1, refunded_at=NOW(), updated_at=NOW() WHERE id=$1", [id]);
+    if (existing.userId && existing.cashbackCredited && existing.bonusEarned > 0) {
+      await this.pool.query(
+        'INSERT INTO cashback_ledger (user_id, order_id, amount, entry_type, note) VALUES ($1,$2,$3,$4,$5)',
+        [existing.userId, id, -existing.bonusEarned, 'reversal', `Қайтарым #${id} — кэшбек кері алынды`]
+      );
+      await this.pool.query('UPDATE users SET bonus = GREATEST(0, bonus - $1), updated_at = NOW() WHERE id = $2', [existing.bonusEarned, existing.userId]);
+      await this.pool.query('UPDATE orders SET cashback_credited = 0 WHERE id = $1', [id]);
+    }
+    await this.pool.query('INSERT INTO order_events (order_id, actor, event_type, note) VALUES ($1,$2,$3,$4)', [id, actor, 'refunded', reason ? `Қайтарым: ${reason}` : 'Төлем қайтарылды']);
+    return { order: await this.getOrderById(id), alreadyRefunded: false };
+  }
+  async getUserCashback(userId) {
+    const u = (await this.pool.query('SELECT bonus FROM users WHERE id=$1', [String(userId)])).rows[0];
+    const ledger = (await this.pool.query('SELECT id, order_id AS "orderId", amount, entry_type AS "entryType", note, created_at AS "createdAt" FROM cashback_ledger WHERE user_id=$1 ORDER BY id DESC LIMIT 50', [String(userId)])).rows;
+    return { balance: Number(u?.bonus || 0), ledger };
+  }
+  async exportBackupSnapshot() {
+    const products = (await this.pool.query('SELECT * FROM products')).rows;
+    const orders = (await this.pool.query('SELECT * FROM orders')).rows.map(({access_token,...r}) => r);
+    const users = (await this.pool.query('SELECT id, phone, email, account_type, name, company_name, company_bin, bonus, created_at FROM users')).rows;
+    return { exportedAt: nowIso(), mode: 'postgres', products, orders, users };
+  }
   async getOrderById(id) {
     const { rows } = await this.pool.query('SELECT * FROM orders WHERE id = $1', [id]);
     return mapOrderRow(rows[0]);
@@ -1173,7 +1354,7 @@ class PostgresStore {
   }
 
   async upsertSellerUser({ phone, name, role, password, active = true }) {
-    const normRole = role === 'admin' ? 'admin' : 'manager';
+    const normRole = ['admin', 'manager', 'warehouse', 'courier'].includes(role) ? role : 'manager';
     const cur = (await this.pool.query('SELECT * FROM seller_users WHERE phone=$1', [phone])).rows[0];
     if (cur) {
       const nextHash = password ? hashPassword(password) : cur.password_hash;

@@ -10,6 +10,13 @@ CREATE TABLE IF NOT EXISTS products (
   title_ru TEXT,
   price INTEGER NOT NULL CHECK (price >= 0),
   wholesale_price INTEGER,
+  cost_price INTEGER NOT NULL DEFAULT 0,
+  weight_kg REAL NOT NULL DEFAULT 0,
+  volume_m3 REAL NOT NULL DEFAULT 0,
+  heavy INTEGER NOT NULL DEFAULT 0,
+  manufacturer TEXT,
+  certificate TEXT,
+  attrs_json TEXT,
   stock INTEGER NOT NULL DEFAULT 0,
   unit TEXT NOT NULL DEFAULT 'дана',
   image_url TEXT,
@@ -22,7 +29,7 @@ CREATE TABLE IF NOT EXISTS orders (
   access_token TEXT NOT NULL,
   seller_id TEXT NOT NULL CHECK (seller_id IN ('ip', 'too')),
   status_index INTEGER NOT NULL DEFAULT 0, -- -1=awaiting_payment, 0=new, 1=packing, 2=courier, 3=delivered
-  payment_status TEXT NOT NULL DEFAULT 'awaiting_payment' CHECK (payment_status IN ('awaiting_payment', 'paid', 'cancelled')),
+  payment_status TEXT NOT NULL DEFAULT 'awaiting_payment' CHECK (payment_status IN ('awaiting_payment', 'paid', 'refunded', 'cancelled')),
   pay_method TEXT NOT NULL,                -- card, qr, installment, cod, invoice
   pay_label TEXT NOT NULL,
   delivery_type TEXT NOT NULL DEFAULT 'delivery',
@@ -48,6 +55,13 @@ CREATE TABLE IF NOT EXISTS orders (
   onec_synced_at TIMESTAMPTZ,
   onec_doc_number TEXT,
   onec_last_error TEXT,
+  idempotency_key TEXT UNIQUE,
+  user_id TEXT,
+  cashback_credited INTEGER NOT NULL DEFAULT 0,
+  weight_kg REAL NOT NULL DEFAULT 0,
+  volume_m3 REAL NOT NULL DEFAULT 0,
+  delivery_mode TEXT DEFAULT 'light',
+  refunded_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -94,7 +108,7 @@ CREATE TABLE IF NOT EXISTS seller_users (
   id TEXT PRIMARY KEY,
   phone TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'manager' CHECK (role IN ('admin', 'manager')),
+  role TEXT NOT NULL DEFAULT 'manager' CHECK (role IN ('admin', 'manager', 'warehouse', 'courier')),
   password_hash TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -125,7 +139,18 @@ CREATE TABLE IF NOT EXISTS sync_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_seller_sessions_user ON seller_sessions(seller_user_id);
+CREATE TABLE IF NOT EXISTS cashback_ledger (
+  id BIGSERIAL PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  order_id TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  entry_type TEXT NOT NULL CHECK (entry_type IN ('earn', 'reversal', 'spend')),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_sync_logs_created ON sync_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cashback_user ON cashback_ledger(user_id, created_at DESC);
 
 -- Note for Supabase: Enable RLS if exposing tables directly to the browser.
 -- With server/server.js, keep DB access strictly server-side using DATABASE_URL.

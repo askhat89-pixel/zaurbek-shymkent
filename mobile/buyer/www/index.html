@@ -345,16 +345,12 @@
             <div class="text-[var(--muted-foreground)]">Бөлшек • ҚҚС-сыз</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2">
-            <div class="font-extrabold">ТОО «Заурбек»</div>
+            <div class="font-extrabold">ТОО «Electicity SHYM»</div>
             <div class="brand-green-text font-semibold">ҚҚС 16% • ЭСФ</div>
           </div>
         </div>
-        <div class="pt-2 border-t border-[var(--border)] space-y-2 text-xs">
-          <div class="font-semibold text-[var(--foreground)]" data-i18n="sideTestTitle">Тест деректері</div>
-          <div class="flex items-center justify-between gap-2 bg-[var(--content)] rounded-lg px-2.5 py-2 border border-[var(--card-border)]">
-            <span class="text-[var(--muted-foreground)]">3DS SMS код:</span>
-            <span class="font-mono font-bold">1234</span>
-          </div>
+        <div class="pt-2 border-t border-[var(--border)]">
+          <a href="smeta.html" class="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#0B2239;border:1px solid #FF8C00">📋 Excel смета / КП</a>
         </div>
       </div>
 
@@ -366,14 +362,14 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 card-shadow">
         <div class="text-xs font-semibold flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span data-i18n="sideSandboxTitle">Төлем режимі: Демо</span>
+          <span>Төлем және кэшбек</span>
         </div>
-        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" data-i18n="sideSandboxDesc">
-          Нақты ақша шешілмейді. Сатуға шығарғанда Kaspi Pay, Freedom Pay, Epay Halyk немесе CloudPayments API қосылады.
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Төлем расталған соң ғана тапсырыс жинауға жіберіледі. <b>2% кэшбек</b> сатылған тауар сомасына. Жеңіл жеткізу — <b>2 000 ₸</b>.
         </p>
         <div class="flex gap-1.5 pt-1">
           <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">2ГИС карта</a>
-          <button onclick="openIntegrationModal()" class="flex-1 py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition" data-i18n="sideArchBtn">API қосу</button>
+          <a href="smeta.html" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">📋 Смета / КП</a>
         </div>
       </div>
     </aside>
@@ -487,8 +483,10 @@ const STORE = {
   addrKk: 'Арғынбеков көш., 5/7, 1–2 қабат (Солтүстік-Батыс, Абай ауданы)',
   addrRu: 'ул. Аргынбекова, 5/7, 1–2 этаж (Северо-Запад, Абайский р-н)',
   twoGis: 'https://2gis.kz/shymkent/firm/70000001028157334',
-  wholesaleMin: 10,
-  wholesalePct: 5
+  wholesaleMin: 999999,
+  wholesalePct: 0,
+  cashbackRate: 0.02,
+  lightDeliveryFee: 2000
 };
 
 const SELLERS = [
@@ -756,11 +754,11 @@ const I18N = {
 };
 
 const DISTRICTS = [
-  { id: 'abay', kk: 'Абай', ru: 'Абайский', areasKk: 'Солтүстік-Батыс, Нұрсат, Самал', areasRu: 'Северо-Запад, Нурсат, Самал', stdFee: 1000, expFee: 1500, eta: '1 сағ', etaRu: '1 час' },
-  { id: 'alfarabi', kk: 'Әл-Фараби', ru: 'Аль-Фараби', areasKk: 'Орталық, Тәуке хан, 11-ш/а', areasRu: 'Центр, Тауке хана, 11 мкр', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'karatau', kk: 'Қаратау', ru: 'Каратауский', areasKk: 'Шымсити, Нұртас, Асар', areasRu: 'Шымсити, Нуртас, Асар', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'enbekshi', kk: 'Еңбекші', ru: 'Енбекшинский', areasKk: 'Отырар, Мирас, Жаңаталап', areasRu: 'Отырар, Мирас, Жанаталап', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'turan', kk: 'Тұран', ru: 'Туранский', areasKk: '18-ш/а, Темірлан тас жолы', areasRu: '18 мкр, Темирлановское ш.', stdFee: 1500, expFee: 2200, eta: '2 сағ', etaRu: '2 часа' }
+  { id: 'abay', kk: 'Абай', ru: 'Абайский', areasKk: 'Солтүстік-Батыс, Нұрсат, Самал', areasRu: 'Северо-Запад, Нурсат, Самал', stdFee: 2000, expFee: 2000, eta: '1 сағ', etaRu: '1 час' },
+  { id: 'alfarabi', kk: 'Әл-Фараби', ru: 'Аль-Фараби', areasKk: 'Орталық, Тәуке хан, 11-ш/а', areasRu: 'Центр, Тауке хана, 11 мкр', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'karatau', kk: 'Қаратау', ru: 'Каратауский', areasKk: 'Шымсити, Нұртас, Асар', areasRu: 'Шымсити, Нуртас, Асар', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'enbekshi', kk: 'Еңбекші', ru: 'Енбекшинский', areasKk: 'Отырар, Мирас, Жаңаталап', areasRu: 'Отырар, Мирас, Жанаталап', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'turan', kk: 'Тұран', ru: 'Туранский', areasKk: '18-ш/а, Темірлан тас жолы', areasRu: '18 мкр, Темирлановское ш.', stdFee: 2000, expFee: 2000, eta: '2 сағ', etaRu: '2 часа' }
 ];
 
 const CATEGORIES = [
@@ -985,43 +983,12 @@ const DEFAULT_STATE = {
   selectedCat: 'all',
   filter: 'all',
   sort: 'popular',
-  cart: [
-    { productId: 'e1', sellerId: 'ip', qty: 1 },
-    { productId: 'b1', sellerId: 'too', qty: 4 }
-  ],
-  favorites: ['e7', 'b2'],
+  cart: [],
+  favorites: [],
   promoCode: '',
   bonus: 0,
-  orders: [
-    {
-      id: 'ZB-48102',
-      sellerId: 'ip',
-      date: '24.12.2026 11:20',
-      statusIndex: 2,
-      deliveryType: 'courier',
-      districtId: 'abay',
-      address: 'Нұрсат ш/а, 14-үй, 38-пәтер',
-      phone: '+7 (701) 555-01-42',
-      timeSlot: 'Бүгін 14:00–17:00',
-      payMethod: 'card',
-      payLabel: 'Kaspi Gold •••• 4821',
-      subtotal: 32800,
-      discount: 0,
-      wholesaleDiscount: 0,
-      deliveryFee: 0,
-      total: 32800,
-      bonusEarned: 0,
-      courier: { name: 'Әлібек Нұрланұлы', phone: '+7 (707) 312-44-10', vehicle: 'Hyundai Porter • 742 ZMA 17' },
-      items: [
-        { productId: 'e9', qty: 1 },
-        { productId: 'b2', qty: 4 }
-      ]
-    }
-  ],
-  savedCards: [
-    { id: 'c1', brand: 'Kaspi Gold', last4: '4821', exp: '08/28' },
-    { id: 'c2', brand: 'Visa', last4: '9034', exp: '11/27' }
-  ]
+  orders: [],
+  savedCards: []
 };
 
 let state = loadState();
@@ -1029,19 +996,19 @@ let checkoutDraft = {
   deliveryType: 'courier',
   speed: 'standard',
   districtId: state.districtId,
-  address: 'Нұрсат ш/а, 22-үй, 15-пәтер',
-  phone: '+7 (701) 555-01-42',
-  payMethod: 'card',
-  cardNum: '4400 4301 8821 4821',
-  cardExp: '08/28',
-  cardCvv: '425',
-  cardName: 'ARMAN SEITOV',
+  address: '',
+  phone: '',
+  payMethod: 'kaspi',
+  cardNum: '',
+  cardExp: '',
+  cardCvv: '',
+  cardName: '',
   installTerm: 12,
-  iin: '940512300412',
-  companyBin: '200540012345',
-  companyName: 'ТОО «Оңтүстік Құрылыс»',
-  companyIban: 'KZ12 6010 1110 0023 4567',
-  companyContact: 'buh@ontustik-stroy.kz',
+  iin: '',
+  companyBin: '',
+  companyName: '',
+  companyIban: '',
+  companyContact: '',
   sellerId: 'ip'
 };
 let qrTimerInterval = null;
@@ -1089,6 +1056,45 @@ function pTitle(p) { return state.lang === 'kk' ? p.titleKk : p.titleRu; }
 function catName(c) { return state.lang === 'kk' ? c.kk : c.ru; }
 function distName(d) { return state.lang === 'kk' ? d.kk : d.ru; }
 
+const ZB_HEAVY_RE = /цемент|гипсокартон|гкл|knauf|alinex|профиль|штукатур|шпаклев|шпатл|клей|желім|кирпич|арматур|пескобетон|қоспа/i;
+function calcCartShipping(cartItems, delivType) {
+  if (!Array.isArray(cartItems) || !cartItems.length || delivType === 'pickup') {
+    return { fee: 0, mode: 'pickup', weightKg: 0, volumeM3: 0, breakdown: state.lang === 'kk' ? 'Өзі алып кету — 0 ₸' : 'Самовывоз — 0 ₸' };
+  }
+  let weightKg = 0, volumeM3 = 0, hasHeavy = false;
+  cartItems.forEach(item => {
+    const p = getProduct(item.productId) || item;
+    const title = String((p && (p.titleKk || p.titleRu || p.title)) || '');
+    const qty = Math.max(1, Number(item.qty) || 1);
+    const heavy = Boolean((p && p.heavy) || ZB_HEAVY_RE.test(title));
+    let w = Number((p && (p.weightKg || p.weight_kg)) || 0);
+    let v = Number((p && (p.volumeM3 || p.volume_m3)) || 0);
+    if (!w) {
+      if (/цемент/i.test(title)) w = 50;
+      else if (/гипсокартон|гкл/i.test(title)) w = 28;
+      else if (/alinex|шпаклев|шпатл|клей|желім/i.test(title)) w = 22;
+      else if (/кабель|ввгнг/i.test(title)) w = 7;
+      else w = 0.8;
+    }
+    if (!v) {
+      if (/гипсокартон|гкл/i.test(title)) v = 0.04;
+      else if (/цемент|alinex|шпаклев|шпатл|клей|желім/i.test(title)) v = 0.025;
+      else if (/кабель|ввгнг/i.test(title)) v = 0.018;
+      else v = 0.004;
+    }
+    weightKg += w * qty; volumeM3 += v * qty;
+    if (heavy) hasHeavy = true;
+  });
+  weightKg = +weightKg.toFixed(1);
+  volumeM3 = +volumeM3.toFixed(2);
+  if (!hasHeavy && weightKg <= 50 && volumeM3 <= 0.35) {
+    return { fee: 2000, mode: 'light', weightKg, volumeM3, breakdown: (state.lang === 'kk' ? 'Жеңіл тауар' : 'Лёгкий груз') + ` (${weightKg} кг, ${volumeM3} м³) — 2 000 ₸` };
+  }
+  const extraW = weightKg > 100 ? Math.ceil((weightKg - 100) / 300) * 1500 : 0;
+  const extraV = volumeM3 > 1 ? Math.ceil(volumeM3 - 1) * 1000 : 0;
+  const fee = 4500 + extraW + extraV;
+  return { fee, mode: 'heavy', weightKg, volumeM3, breakdown: (state.lang === 'kk' ? 'Ауыр жүк' : 'Тяжёлый груз') + ` (${weightKg} кг, ${volumeM3} м³): 4 500 ₸` + (extraW ? ` + ${extraW} ₸` : '') + (extraV ? ` + ${extraV} ₸` : '') };
+}
 function cartTotals() {
   let subtotal = 0;
   let wholesaleDiscount = 0;
@@ -1102,24 +1108,17 @@ function cartTotals() {
     const line = p.price * item.qty;
     subtotal += line;
     if (sid === 'too') tooSubtotal += line; else ipSubtotal += line;
-    if (item.qty >= STORE.wholesaleMin) {
-      wholesaleDiscount += Math.round(line * STORE.wholesalePct / 100);
-    }
     count += item.qty;
   });
   const discount = 0;
-  const dist = getDistrict(checkoutDraft.districtId || state.districtId);
-  let deliveryFee = 0;
-  if (subtotal === 0 || checkoutDraft.deliveryType === 'pickup') {
-    deliveryFee = 0;
-  } else {
-    deliveryFee = checkoutDraft.speed === 'express' ? dist.expFee : dist.stdFee;
-  }
-  const baseTotal = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
+  const ship = calcCartShipping(state.cart, checkoutDraft.deliveryType);
+  const deliveryFee = subtotal === 0 ? 0 : ship.fee;
+  const cashbackEarned = Math.round(subtotal * 0.02);
+  const baseTotal = Math.max(0, subtotal + deliveryFee);
   const _activeSeller = (typeof isBusinessUser === 'function' && isBusinessUser() && checkoutDraft.sellerId === 'too') ? 'too' : 'ip';
   const vatAmount = _activeSeller === 'too' ? Math.round(baseTotal * 0.16) : 0;
   const total = baseTotal + vatAmount;
-  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, baseTotal, total, tooSubtotal, ipSubtotal, vatAmount, vat16: vatAmount, activeSeller: _activeSeller };
+  return { subtotal, count, wholesaleDiscount, discount, deliveryFee, deliveryMode: ship.mode, weightKg: ship.weightKg, volumeM3: ship.volumeM3, deliveryBreakdown: ship.breakdown, cashbackEarned, baseTotal, total, tooSubtotal, ipSubtotal, vatAmount, vat16: vatAmount, activeSeller: _activeSeller };
 }
 
 function showToast(msg, icon = '✓') {
@@ -1425,8 +1424,10 @@ function renderHome() {
     if (state.filter === 'sale' && !p.oldPrice) return false;
     if (state.filter === 'hit' && !p.hit) return false;
     if (q) {
-      const hay = `${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${p.group}`.toLowerCase();
-      return hay.includes(q);
+      const nq = q.replace(/[×хx]/g,'x').replace(/,/g,'.');
+      const specTxt = ((p.specsKk || []).concat(p.specsRu || [])).map(r => Array.isArray(r) ? r.join(' ') : String(r)).join(' ');
+      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.manufacturer || ''} ${p.certificate || ''} ${p.cat} ${p.group} ${specTxt}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
+      return nq.split(/\s+/).every(tok => hay.includes(tok));
     }
     return true;
   });
@@ -1450,6 +1451,26 @@ function renderHome() {
                 <div class="text-xs text-white/90 mt-1">${b.sub}</div>
                 <svg class="absolute -right-3 -bottom-3 opacity-15" width="84" height="84" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Killer Feature: Excel Smeta / KP -->
+        <div class="px-3.5">
+          <a href="smeta.html" class="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-white no-underline" style="background:linear-gradient(135deg,#0B2239 0%,#163a5f 100%);border:1px solid #FF8C00;text-decoration:none">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold" style="color:#fed7aa">📋 ${state.lang === 'kk' ? 'Электрик • Прораб • ТОО' : 'Электрик • Прораб • ТОО'}</div>
+              <div class="text-sm font-extrabold truncate">${state.lang === 'kk' ? 'Excel смета → Авто-КП & Себет' : 'Excel смета → Авто-КП и Корзина'}</div>
+            </div>
+            <span class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0" style="background:#FF8C00;color:#fff">${state.lang === 'kk' ? 'Ашу →' : 'Открыть →'}</span>
+          </a>
+        </div>
+
+        <!-- Quick Cable / Breaker Spec Chips -->
+        <div class="px-3.5">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
+            ${['3×2.5','16A','1P','ABB','Schneider','Legrand','AlinEX','М400'].map(chip => `
+              <button onclick="document.getElementById('searchInput').value='${chip}'; state.search='${chip}'; render();" class="shrink-0 px-2.5 py-1 rounded-full font-bold" style="background:#fff;border:1px solid #e2e8f0;color:#0B2239">${chip}</button>
             `).join('')}
           </div>
         </div>
@@ -1670,7 +1691,7 @@ function renderCart() {
                   </div>
                   <div class="text-xs text-[var(--muted-foreground)] mt-0.5 flex items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded text-xs font-bold ${sid === 'too' ? 'brand-blue-soft' : 'brand-amber-soft'}">${sel.name}</span>
-                    ${isOpt ? `<span class="px-1.5 py-0.5 rounded brand-green-soft font-bold">−5%</span>` : ''}
+                    
                   </div>
                 </div>
                 <div class="flex items-center justify-between gap-2">
@@ -1687,17 +1708,16 @@ function renderCart() {
         }).join('')}
       </div>
 
-      <!-- Wholesale hint -->
-      <div class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] flex items-center justify-between">
-        <span>${t('wholesaleHint')}</span>
-        <span class="font-bold brand-green-text">${t('optRetail')}</span>
+      <!-- Cashback 2% + Delivery info -->
+      <div class="px-3 py-2.5 rounded-xl text-xs flex items-center justify-between gap-2" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412">
+        <span>🎁 ${state.lang === 'kk' ? 'Кэшбек 2% (тауар сомасынан, төлем расталған соң)' : 'Кэшбек 2% (от суммы товаров после оплаты)'}</span>
+        <span class="font-extrabold tabular-nums shrink-0">+${fmt(cartTotals().cashbackEarned)}</span>
       </div>
 
       <!-- Summary -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
         <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('subtotal')}</span><span class="font-semibold tabular-nums">${fmt(subtotal)}</span></div>
-        ${wholesaleDiscount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('wholesaleDiscount')}</span><span class="font-bold tabular-nums">−${fmt(wholesaleDiscount)}</span></div>` : ''}
-        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')} (${checkoutDraft.deliveryType === 'pickup' ? t('pickup') : distName(getDistrict(state.districtId))})</span><span class="font-semibold tabular-nums ${checkoutDraft.deliveryType === 'pickup' ? 'brand-green-text' : ''}">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">${cartTotals().deliveryBreakdown}</span><span class="font-semibold tabular-nums shrink-0 ${checkoutDraft.deliveryType === 'pickup' ? 'brand-green-text' : ''}">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
         <div class="pt-2 border-t border-[var(--border)] flex justify-between items-baseline">
           <span class="text-sm font-bold">${t('total')}</span>
           <span class="text-lg font-extrabold tabular-nums">${fmt(total)}</span>
@@ -1788,7 +1808,7 @@ function renderOrders() {
               <div class="flex gap-1.5">
                 ${(o.payMethod === 'invoice' || o.sellerId === 'too') ? `<button onclick="openInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg border border-blue-500/40 brand-blue-soft font-bold">${state.lang === 'kk' ? '📄 Шот' : '📄 Счёт'}</button>` : ''}
                 ${isAwaiting ? '' : `<button onclick="openReceipt('${o.id}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] font-semibold hover:bg-[var(--content)]">${t('viewReceipt')}</button>`}
-                ${(!isAwaiting && !isDone) ? `<button onclick="advanceOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg brand-red font-bold">${state.lang === 'kk' ? 'Келесі →' : 'Далее →'}</button>` : ''}
+                <button onclick="reorderOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg border border-[#FF8C00] text-[#E07000] font-bold" style="background:#fff7ed">↻ ${state.lang === 'kk' ? 'Қайта' : 'Повтор'}</button>
               </div>
             </div>
           </div>
@@ -1904,30 +1924,26 @@ function renderProfile() {
           <span class="text-sm font-semibold">${t('addresses')}</span>
           <span class="text-xs text-[var(--muted-foreground)] truncate max-w-[160px]">${distName(dist)} →</span>
         </button>
-        <button onclick="openCardsModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
-          <span class="text-sm font-semibold">${t('paymentCards')}</span>
-          <span class="text-xs text-[var(--muted-foreground)]">${state.savedCards.length} →</span>
-        </button>
-        <button onclick="openIntegrationModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
-          <span class="text-sm font-semibold brand-red-text">${t('integrationGuide')}</span>
-          <span class="text-xs brand-red-text font-bold">→</span>
-        </button>
-        <a href="site.html" target="_blank" rel="noopener" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
+        <a href="smeta.html" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition" style="background:#fff7ed">
+          <span class="text-sm font-extrabold" style="color:#0B2239">📋 ${state.lang === 'kk' ? 'Excel смета / КП жасау' : 'Excel смета и КП'}</span>
+          <span class="text-xs font-extrabold" style="color:#E07000">→</span>
+        </a>
+        <div class="px-4 py-3 flex items-center justify-between text-xs" style="background:#f8fafc">
+          <span class="font-bold text-[var(--muted-foreground)]">🎁 ${state.lang === 'kk' ? 'Кэшбек балансы (2%)' : 'Баланс кэшбека (2%)'}</span>
+          <span class="font-extrabold tabular-nums" style="color:#c2410c">${fmt(Number((state.user && state.user.bonus) || state.bonus || 0))}</span>
+        </div>
+        <a href="./" target="_blank" rel="noopener" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
           <span class="text-sm font-semibold">💻 ${state.lang === 'kk' ? 'Толық веб-сайтты ашу' : 'Открыть веб-сайт'}</span>
           <span class="text-xs text-[var(--muted-foreground)] font-bold">→</span>
         </a>
-      </div>
-      <!-- Backend Sync Card -->
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5 text-xs">
-        <div class="flex items-center justify-between">
-          <div class="font-extrabold text-sm">${state.lang === 'kk' ? 'Онлайн сервер' : 'Онлайн-сервер'}</div>
-          <span class="px-2 py-0.5 rounded font-bold ${getBuyerApiBase() ? 'bg-emerald-500/15 text-emerald-700' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${getBuyerApiBase() ? 'Online API' : 'Демо'}</span>
-        </div>
-        <div class="flex gap-2">
-          <input id="buyerApiInput" value="${getBuyerApiBase()}" placeholder="https://api.zaurbek.kz" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
-          <button onclick="saveBuyerApiBase(document.getElementById('buyerApiInput').value)" class="px-3 py-2 rounded-xl brand-red font-bold shrink-0">${state.lang === 'kk' ? 'Қосу' : 'Ок'}</button>
-        </div>
-        <a href="privacy.html" target="_blank" rel="noopener" class="inline-block text-[11px] text-[var(--muted-foreground)] underline">${state.lang === 'kk' ? 'Құпиялылық саясаты / Privacy Policy' : 'Политика конфиденциальности'}</a>
+        <a href="offer.html" target="_blank" rel="noopener" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">📄 ${state.lang === 'kk' ? 'Жария оферта және жеткізу' : 'Публичная оферта и доставка'}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">→</span>
+        </a>
+        <a href="privacy.html" target="_blank" rel="noopener" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">🔒 ${state.lang === 'kk' ? 'Құпиялылық саясаты' : 'Политика конфиденциальности'}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">→</span>
+        </a>
       </div>
     </div>
   `;
@@ -2240,6 +2256,13 @@ function renderCheckoutSheet() {
       </div>`;
   showSheet(`
       <div class="p-4 space-y-4 pb-10">
+        <!-- Explicit Payment Recipient Entity -->
+        <div class="rounded-2xl p-3 text-xs space-y-1" style="background:${_isTooSel ? '#eff6ff' : '#fff7ed'};border:1.5px solid ${_isTooSel ? '#93c5fd' : '#fdba74'}">
+          <div class="font-extrabold" style="color:${_isTooSel ? '#1d4ed8' : '#9a3412'}">🏦 ${state.lang === 'kk' ? 'Төлем түсетін сатушы шоты:' : 'Счёт получателя платежа:'}</div>
+          <div class="font-extrabold text-sm">${_isTooSel ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ИП БАТЫРХАН (УСН • ҚҚС-сыз)'}</div>
+          <div class="font-mono text-[11px]">${_isTooSel ? 'БИН 231240012624 • БЦК • KZ74 8562 2031 3488 6649' : 'ИИН 990524400862 • Kaspi Bank • KZ69 722S 0000 3719 6548'}</div>
+        </div>
+
         <!-- Delivery Type -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${t('deliveryMethod')}</div>
@@ -2619,8 +2642,9 @@ function processPayment() {
   `);
 
   setTimeout(async () => {
-    const { subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vatAmount, total } = cartTotals();
-    const bonusEarned = 0;
+    const { subtotal, wholesaleDiscount, discount, deliveryFee, deliveryMode, weightKg, volumeM3, cashbackEarned, baseTotal, vatAmount, total } = cartTotals();
+    const bonusEarned = cashbackEarned;
+    const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
     const payLabel = checkoutDraft.payMethod === 'kaspi' ? 'Kaspi Pay / QR'
@@ -2640,9 +2664,10 @@ function processPayment() {
     const isLiveGateway = (pmNow === 'kaspi' && _livePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && _livePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && _livePayStatus.freedomPayEnabled);
     const primarySeller = isBusinessUser() ? (checkoutDraft.sellerId === 'too' ? 'too' : 'ip') : 'ip';
     const order = {
-      id, sellerId: primarySeller, date: dateStr,
-      statusIndex: (isInvoice || isLiveGateway) ? -1 : 0,
-      paymentStatus: (isInvoice || isLiveGateway) ? 'awaiting_payment' : 'paid',
+      id, idempotencyKey, sellerId: primarySeller, date: dateStr,
+      deliveryMode, weightKg, volumeM3,
+      statusIndex: -1,
+      paymentStatus: 'awaiting_payment',
       deliveryType: checkoutDraft.deliveryType,
       districtId: checkoutDraft.districtId,
       address: checkoutDraft.deliveryType === 'pickup' ? STORE.addrKk : checkoutDraft.address,
@@ -2983,7 +3008,7 @@ function openAuthModal() {
       channel: state.user.channel || (state.user.email && !rPhone ? 'email' : 'whatsapp'),
       accountType: normBuyerType(state.user.accountType),
       phone: rPhone || '+7 (7',
-      email: state.user.email || '', 
+      email: state.user.email || '',
       name: state.user.name || '',
       companyName: state.user.companyName || '',
       companyBin: state.user.companyBin || '',
@@ -3289,25 +3314,123 @@ async function testBuyerApi() {
   }
   render();
 }
-async function pushOrderToServer(order) {
+function enqueuePendingOrder(payload) {
+  try {
+    const q = JSON.parse(localStorage.getItem('zb_pending_orders_q') || '[]');
+    if (!q.some(x => x.idempotencyKey === payload.idempotencyKey)) {
+      q.push(payload);
+      localStorage.setItem('zb_pending_orders_q', JSON.stringify(q.slice(-20)));
+    }
+  } catch (e) {}
+}
+function dequeuePendingOrder(key) {
+  try {
+    const q = JSON.parse(localStorage.getItem('zb_pending_orders_q') || '[]');
+    localStorage.setItem('zb_pending_orders_q', JSON.stringify(q.filter(x => x.idempotencyKey !== key)));
+  } catch (e) {}
+}
+async function flushPendingOrderQueue() {
   const base = getBuyerApiBase();
   if (!base) return;
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem('zb_pending_orders_q') || '[]'); } catch (e) {}
+  for (const payload of q) {
+    try {
+      const res = await fetch(base + '/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-idempotency-key': payload.idempotencyKey || '' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const j = await res.json();
+        dequeuePendingOrder(payload.idempotencyKey);
+        const ord = state.orders.find(x => x.id === payload.id || (payload.idempotencyKey && x.idempotencyKey === payload.idempotencyKey));
+        if (ord && j.accessToken) { ord.accessToken = j.accessToken; ord.serverSynced = true; saveState(); }
+      }
+    } catch (e) {}
+  }
+}
+window.addEventListener('online', () => { flushPendingOrderQueue(); });
+
+function reorderOrder(orderId) {
+  const ord = (state.orders || []).find(o => o.id === orderId);
+  if (!ord || !Array.isArray(ord.items)) return;
+  ord.items.forEach(it => {
+    const ex = state.cart.find(c => c.productId === it.productId);
+    if (ex) ex.qty += Math.max(1, Number(it.qty) || 1);
+    else state.cart.push({ productId: it.productId, sellerId: ord.sellerId || 'ip', qty: Math.max(1, Number(it.qty) || 1) });
+  });
+  saveState();
+  switchTab('cart');
+  showToast(state.lang === 'kk' ? '↻ Тапсырыс тауарлары себетке қосылды' : '↻ Товары добавлены в корзину');
+}
+
+async function fetchBuyerCashback() {
+  const base = getBuyerApiBase();
+  const tok = state.user && state.user.sessionToken;
+  if (!base || !tok) return;
   try {
-    const items = (order.items || []).map(it => {
-      const pr = getProduct(it.productId);
-      return {
-        code: it.productId,
-        title: pr ? pTitle(pr) : String(it.productId),
-        unit: pr && pr.unit ? pr.unit : 'дана',
-        qty: Number(it.qty) || 1,
-        price: pr ? Number(pr.price) : 0
-      };
-    });
-    const res = await fetch(base + '/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...order, buyerType: normBuyerType(state.user && state.user.accountType), items })
-    });
+    const r = await fetch(base + '/api/auth/cashback', { headers: { Authorization: 'Bearer ' + tok } });
+    if (r.ok) {
+      const j = await r.json();
+      if (state.user) state.user.bonus = Number(j.balance || 0);
+      state.bonus = Number(j.balance || 0);
+      saveState();
+    }
+  } catch (e) {}
+}
+
+(function importSmetaCartIfPresent() {
+  try {
+    const raw = localStorage.getItem('zaurbek_smeta_import_v1');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data && Array.isArray(data.items) && data.items.length) {
+      data.items.forEach(it => {
+        const pid = String(it.id || '');
+        if (!pid) return;
+        const ex = state.cart.find(c => c.productId === pid);
+        if (ex) ex.qty += Math.max(1, Number(it.qty) || 1);
+        else state.cart.push({ productId: pid, sellerId: data.sellerId === 'too' ? 'too' : 'ip', qty: Math.max(1, Number(it.qty) || 1) });
+      });
+      if (data.sellerId) checkoutDraft.sellerId = data.sellerId;
+      if (data.deliveryType === 'pickup') checkoutDraft.deliveryType = 'pickup';
+      localStorage.removeItem('zaurbek_smeta_import_v1');
+      saveState();
+      if (location.search.includes('from=smeta')) {
+        setTimeout(() => { switchTab('cart'); showToast('📋 Смета тауарлары себетке қосылды!'); }, 300);
+      }
+    }
+  } catch (e) {}
+})();
+
+async function pushOrderToServer(order) {
+  const base = getBuyerApiBase();
+  const items = (order.items || []).map(it => {
+    const pr = getProduct(it.productId);
+    return {
+      code: it.productId,
+      title: pr ? pTitle(pr) : String(it.productId),
+      unit: pr && pr.unit ? pr.unit : 'дана',
+      qty: Number(it.qty) || 1,
+      price: pr ? Number(pr.price) : 0,
+      weightKg: pr ? Number(pr.weightKg || 0) : 0,
+      volumeM3: pr ? Number(pr.volumeM3 || 0) : 0,
+      heavy: pr ? Boolean(pr.heavy) : false
+    };
+  });
+  const payload = {
+    ...order,
+    idempotencyKey: order.idempotencyKey || ('zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)),
+    buyerType: normBuyerType(state.user && state.user.accountType),
+    items
+  };
+  order.idempotencyKey = payload.idempotencyKey;
+  if (!base) { enqueuePendingOrder(payload); return; }
+  const headers = { 'Content-Type': 'application/json', 'x-idempotency-key': payload.idempotencyKey };
+  if (state.user && state.user.sessionToken) headers.Authorization = 'Bearer ' + state.user.sessionToken;
+  try {
+    const res = await fetch(base + '/api/orders', { method: 'POST', headers, body: JSON.stringify(payload) });
     if (res.ok) {
       const j = await res.json();
       if (j.accessToken) {
@@ -3315,10 +3438,17 @@ async function pushOrderToServer(order) {
         order.serverSynced = true;
         saveState();
       }
+      dequeuePendingOrder(payload.idempotencyKey);
       showToast(state.lang === 'kk' ? '☁️ Тапсырыс серверге жіберілді' : '☁️ Заказ отправлен на сервер');
+    } else {
+      enqueuePendingOrder(payload);
     }
-  } catch (e) {}
+  } catch (e) {
+    enqueuePendingOrder(payload);
+    showToast(state.lang === 'kk' ? '📶 Интернет жоқ — тапсырыс кезекке сақталды' : '📶 Офлайн — заказ сохранён в очередь');
+  }
 }
+setTimeout(() => { flushPendingOrderQueue(); fetchBuyerCashback(); }, 1800);
 async function syncBuyerOrdersFromServer() {
   const base = getBuyerApiBase();
   if (!base) return;

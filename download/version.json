@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2026-12-26T21:39:34Z",
-  "commit": "admin-toggle-fingerprint-lockfix-split-login-customers-db",
+  "updatedAt": "2026-12-27T12:19:20Z",
+  "commit": "phase1-6-cashback2-delivery2000-payment-p0-smeta-kp-seo-profit-audit",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "sha256": "ea694a0a1f87468e1b92316c00514b9bd375d1b0c88aa3130cbc322bdccc4841",
-      "size": 4892057,
-      "caption": "Заурбек — Сатып алушы (Android) • Бөлек телефон/email жолақтары, саусақ ізі SVG, Бұғаттау түзетілді"
+      "sha256": "0922d063fe623dbe00681f88f80db8eb186375db9508f875b90564b45a258bbb",
+      "size": 4894765,
+      "caption": "Заурбек — Сатып алушы (Android) • 2% кэшбек, 2000₸/ауыр жеткізу, Excel смета, офлайн кезек, қайта тапсырыс"
     },
     {
       "name": "zaurbek-seller.apk",
-      "sha256": "21f286ef39dbf9bb6aa6c5f23adb2934bd2746e051bf957bfae2f92f91e18cfa",
-      "size": 4872092,
-      "caption": "Заурбек — Сатушы PRO (Android) • Клиенттер базасы (Жеке/ИП/ТОО), Админ Қосу/Сөндіру, саусақ ізі SVG"
+      "sha256": "c49676fdb5fb25e1a9b26a1bb372d757149a17626200e9daa47414f9b82a41d9",
+      "size": 4875566,
+      "caption": "Заурбек — Сатушы PRO (Android) • Таза пайда/COGS, аудит лог, WhatsApp дайын, refund, backup, push"
     }
   ]
 }

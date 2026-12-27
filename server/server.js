@@ -8,6 +8,7 @@ import { createTelegramNotifier, escHtml } from './telegram.js';
 import { createSmsSender } from './sms.js';
 import { createAuthChannels } from './auth_channels.js';
 import { createPaymentGateway } from './payments.js';
+import { calcDeliveryFee, calcCashback, CASHBACK_RATE } from './commerce_rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -496,6 +497,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     }
 
+    if (req.method === 'GET' && pathname === '/api/auth/cashback') {
+      const user = await store.getSessionUser(getBearer());
+      if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
+      const data = await store.getUserCashback(user.id);
+      return sendJson(res, 200, { ok: true, rate: CASHBACK_RATE, ...data });
+    }
+
     if (req.method === 'GET' && pathname === '/api/auth/me') {
       const user = await store.getSessionUser(getBearer());
       if (!user) return sendJson(res, 401, { error: 'Авторизация қажет' });
@@ -617,7 +625,7 @@ const server = http.createServer(async (req, res) => {
       const user = await store.upsertSellerUser({
         phone,
         name: String(body.name || '').trim().slice(0, 100),
-        role: body.role === 'admin' ? 'admin' : 'manager',
+        role: ['admin', 'manager', 'warehouse', 'courier'].includes(body.role) ? body.role : 'manager',
         password: body.password ? String(body.password) : '',
         active: body.active !== false,
       });
@@ -649,12 +657,48 @@ const server = http.createServer(async (req, res) => {
 
     // 2. Products
     if (req.method === 'GET' && pathname === '/api/products') {
+      const isSeller = Boolean(await getSellerAuth(req));
       const rows = await store.listProducts({
         sellerId: url.searchParams.get('sellerId') || undefined,
         category: url.searchParams.get('category') || undefined,
         missingPhoto: url.searchParams.get('missingPhoto') === '1',
       });
-      return sendJson(res, 200, { products: rows });
+      const safeRows = isSeller ? rows : rows.map(({ cost_price, ...rest }) => rest);
+      return sendJson(res, 200, { products: safeRows });
+    }
+
+    // Dynamic SEO sitemap.xml & Google Merchant Center feed
+    if (req.method === 'GET' && pathname === '/api/seo/sitemap.xml') {
+      const rows = await store.listProducts({});
+      const base = (process.env.STORE_SITE_URL || 'https://zaurbek.kz').replace(/\/+$/, '');
+      const urls = [
+        `${base}/`, `${base}/smeta.html`, `${base}/app.html`, `${base}/offer.html`, `${base}/privacy.html`,
+        ...rows.map(pr => `${base}/?product=${encodeURIComponent(pr.id)}`),
+      ];
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${escHtml(u)}</loc></url>`).join('\n')}\n</urlset>`;
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      res.end(xml);
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/seo/merchant-feed.xml') {
+      const rows = await store.listProducts({});
+      const base = (process.env.STORE_SITE_URL || 'https://zaurbek.kz').replace(/\/+$/, '');
+      const itemsXml = rows.map(pr => `    <item>
+      <g:id>${escHtml(pr.id)}</g:id>
+      <g:title>${escHtml(pr.title_ru || pr.title_kk)}</g:title>
+      <g:description>${escHtml((pr.title_kk || '') + ' — Заурбек (Шымкент)')}</g:description>
+      <g:link>${escHtml(base + '/?product=' + encodeURIComponent(pr.id))}</g:link>
+      ${pr.image_url && /^https?:/.test(pr.image_url) ? `<g:image_link>${escHtml(pr.image_url)}</g:image_link>` : ''}
+      <g:availability>${Number(pr.stock) > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
+      <g:price>${Number(pr.price) || 0} KZT</g:price>
+      <g:brand>${escHtml(pr.manufacturer || 'Заурбек')}</g:brand>
+      <g:condition>new</g:condition>
+    </item>`).join('\n');
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Заурбек — Шымкент</title><link>${base}</link><description>Электротовар және құрылыс материалдары</description>\n${itemsXml}\n</channel></rss>`;
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      res.end(xml);
+      return;
     }
 
     if (req.method === 'POST' && pathname === '/api/products') {
@@ -826,13 +870,30 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: 'Заңды тұлға үшін 12 таңбалы БСН / ИИН қажет' });
       }
 
-      const subtotal = Math.max(0, Math.round(Number(body.subtotal) || items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0)));
-      const wholesaleDiscount = Math.max(0, Math.round(Number(body.wholesaleDiscount) || 0));
-      const discount = Math.max(0, Math.round(Number(body.discount) || 0));
-      const deliveryFee = Math.max(0, Math.round(Number(body.deliveryFee) || 0));
-      const baseTotal = Math.max(0, subtotal - wholesaleDiscount - discount + deliveryFee);
+      // IDEMPOTENCY: return existing order if network retry sends same idempotencyKey
+      const idempotencyKey = String(body.idempotencyKey || req.headers['x-idempotency-key'] || '').trim().slice(0, 120);
+      if (idempotencyKey) {
+        const dup = await store.getOrderByIdempotencyKey(idempotencyKey);
+        if (dup) {
+          return sendJson(res, 200, {
+            order: stripSecretOrderFields(dup),
+            accessToken: dup.accessToken,
+            deduplicated: true,
+          });
+        }
+      }
+
+      // Unified canonical pricing: NO wholesale % discounts; 2% cashback on sold goods; unified light/heavy delivery
+      const subtotal = Math.max(0, Math.round(items.reduce((s, it) => s + (Number(it.price) || 0) * Math.max(1, Number(it.qty) || 1), 0) || Number(body.subtotal) || 0));
+      const wholesaleDiscount = 0;
+      const discount = 0;
+      const deliveryType = body.deliveryType === 'pickup' ? 'pickup' : 'delivery';
+      const deliv = calcDeliveryFee({ items, deliveryType });
+      const deliveryFee = deliv.fee;
+      const baseTotal = Math.max(0, subtotal + deliveryFee);
       const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
       const total = baseTotal + vat16;
+      const cashbackEarned = calcCashback(subtotal);
 
       const id = (typeof body.id === 'string' && /^ZB-\d{4,7}$/.test(body.id))
         ? body.id
@@ -842,24 +903,17 @@ const server = http.createServer(async (req, res) => {
         ? String(body.itemsText).slice(0, 400)
         : items.map(it => `${it.title || it.name || 'Тауар'} ×${Number(it.qty || 1)}`).join(', ');
 
-      // STRICT: invoice orders ALWAYS start locked as awaiting_payment (-1)
-      // When Kaspi Pay, Halyk ePay, or Freedom Pay is enabled, online orders wait for confirmation
-      const needsOnlinePay = (
-        (payMethod === 'kaspi' && payments.hasKaspi) ||
-        (payMethod === 'halyk' && payments.hasHalyk) ||
-        (payMethod === 'freedompay' && payments.hasFreedom) ||
-        (payments.hasOnlinePay && (payMethod === 'card' || payMethod === 'qr'))
-      );
-      const mustAwait = isInvoice || needsOnlinePay;
+      // P0 SECURITY: NO order is ever marked 'paid' at creation time!
+      // Only a verified bank callback OR authenticated Seller confirmation («✓ Ақша түсті») can mark it paid.
       const order = await store.createOrder({
         id,
         accessToken,
         sellerId,
-        statusIndex: mustAwait ? -1 : 0,
-        paymentStatus: (mustAwait || payMethod === 'cod') ? 'awaiting_payment' : 'paid',
+        statusIndex: -1,
+        paymentStatus: 'awaiting_payment',
         payMethod,
         payLabel: String(body.payLabel || (isInvoice ? (sellerId === 'too' ? `Шот ТОО / ҚҚС 16% (${body.companyBin})` : `Шот ИП / ҚҚС-сыз (${body.companyBin})`) : payMethod)),
-        deliveryType: body.deliveryType === 'pickup' ? 'pickup' : 'delivery',
+        deliveryType,
         districtId: String(body.districtId || ''),
         address: String(body.address || 'Шымкент'),
         phone: String(body.phone || ''),
@@ -876,7 +930,12 @@ const server = http.createServer(async (req, res) => {
         deliveryFee,
         total,
         vat16,
-        bonusEarned: 0,
+        bonusEarned: cashbackEarned,
+        idempotencyKey: idempotencyKey || null,
+        userId: sessionUser ? sessionUser.id : null,
+        weightKg: deliv.weightKg,
+        volumeM3: deliv.volumeM3,
+        deliveryMode: deliv.mode,
       });
 
       const telegram = await tg.notifyNewOrder(order);
@@ -935,6 +994,66 @@ const server = http.createServer(async (req, res) => {
       if (!updated) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       const telegram = await tg.notifyStatusChanged(updated, updated.statusIndex);
       return sendJson(res, 200, { order: stripSecretOrderFields(updated), telegram });
+    }
+
+    // 9b. Order audit log — Seller only
+    const eventsMatch = pathname.match(/^\/api\/orders\/([^/]+)\/events$/);
+    if (req.method === 'GET' && eventsMatch) {
+      if (!(await requireSeller(req, res))) return;
+      const events = await store.getOrderEvents(decodeURIComponent(eventsMatch[1]));
+      return sendJson(res, 200, { ok: true, events });
+    }
+
+    // 9c. Refund order (Admin only — reverses 2% cashback ledger!)
+    const refundMatch = pathname.match(/^\/api\/orders\/([^/]+)\/refund$/);
+    if (req.method === 'POST' && refundMatch) {
+      const auth = await requireSeller(req, res, { adminOnly: true });
+      if (!auth) return;
+      const body = await readJson(req);
+      const resRef = await store.refundOrder(decodeURIComponent(refundMatch[1]), auth.user?.phone || 'admin', String(body.reason || ''));
+      if (!resRef) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      return sendJson(res, 200, { ok: true, order: stripSecretOrderFields(resRef.order), alreadyRefunded: resRef.alreadyRefunded });
+    }
+
+    // 9d. Warehouse Ready-for-Pickup notification (WhatsApp via Green-API if configured)
+    const readyMatch = pathname.match(/^\/api\/orders\/([^/]+)\/ready-pickup$/);
+    if (req.method === 'POST' && readyMatch) {
+      const auth = await requireSeller(req, res);
+      if (!auth) return;
+      const orderId = decodeURIComponent(readyMatch[1]);
+      const order = await store.getOrderById(orderId);
+      if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
+      await store.logOrderEvent(orderId, auth.user?.phone || 'warehouse', 'ready_pickup', 'Қоймада дайын — клиентке хабарлама жіберілді');
+      let waSent = false;
+      if (order.phone && process.env.GREEN_API_INSTANCE_ID && process.env.GREEN_API_TOKEN) {
+        try {
+          const digits = String(order.phone).replace(/\D/g, '');
+          const kzDigits = (digits.length === 11 && digits.startsWith('8')) ? ('7' + digits.slice(1)) : digits;
+          const baseUrl = String(process.env.GREEN_API_URL || 'https://api.green-api.com').replace(/\/+$/, '');
+          const waRes = await fetch(`${baseUrl}/waInstance${encodeURIComponent(process.env.GREEN_API_INSTANCE_ID)}/sendMessage/${encodeURIComponent(process.env.GREEN_API_TOKEN)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chatId: `${kzDigits}@c.us`,
+              message: `✅ *Заурбек (Шымкент):* Сіздің *#${order.id}* тапсырысыңыз қоймадан алып кетуге *ДАЙЫН*!\n📍 Арғынбеков көш., 5/7 (09:00–19:00)\n📞 +7 (702) 210-05-32`,
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          waSent = waRes.ok;
+        } catch {}
+      }
+      return sendJson(res, 200, { ok: true, whatsappSent: waSent, orderId });
+    }
+
+    // 9e. Full database backup snapshot (Admin only)
+    if (req.method === 'GET' && pathname === '/api/admin/backup') {
+      if (!(await requireSeller(req, res, { adminOnly: true }))) return;
+      const snap = await store.exportBackupSnapshot();
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="zaurbek_backup_${new Date().toISOString().slice(0,10)}.json"`,
+      });
+      res.end(JSON.stringify(snap, null, 2));
+      return;
     }
 
     // 10. Test Telegram notification — Seller only

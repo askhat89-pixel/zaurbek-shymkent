@@ -47,11 +47,13 @@ r = await req('POST', '/api/orders', {
 assert.equal(r.status, 201);
 assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
 assert.equal(r.json.order.statusIndex, -1);
-assert.equal(r.json.order.vat16, Math.round(69000 * 0.16));
-assert.equal(r.json.order.total, 69000 + Math.round(69000 * 0.16));
+assert.equal(r.json.order.deliveryFee, 2000);
+assert.equal(r.json.order.bonusEarned, Math.round(69000 * 0.02));
+assert.equal(r.json.order.vat16, Math.round((69000 + 2000) * 0.16));
+assert.equal(r.json.order.total, 69000 + 2000 + Math.round((69000 + 2000) * 0.16));
 const orderId = r.json.order.id;
 const token = r.json.accessToken;
-console.log(`   OK: ${orderId} locked awaiting_payment, total=${r.json.order.total}, VAT 16% = ${r.json.order.vat16}`);
+console.log(`   OK: ${orderId} locked awaiting_payment, delivery=${r.json.order.deliveryFee}, cashback=${r.json.order.bonusEarned}, total=${r.json.order.total}, VAT 16% = ${r.json.order.vat16}`);
 
 console.log('4) Seller CANNOT dispatch before confirming money received...');
 r = await req('POST', `/api/orders/${orderId}/status`, {
@@ -347,4 +349,140 @@ assert.equal(r.json.user.phone, '+77005553535');
 assert.equal(r.json.user.accountType, 'ip');
 console.log('   OK: Email OTP & WhatsApp OTP (with wa.me link) verified');
 
-console.log('\nALL 17 E2E CHECKS PASSED!');
+console.log('18) Idempotent order retry deduplication...');
+const idemKey = `idem-test-${Date.now()}`;
+const oBody = {
+  idempotencyKey: idemKey,
+  buyerType: 'individual',
+  payMethod: 'card',
+  deliveryType: 'pickup',
+  phone: '+7 (702) 333-44-55',
+  items: [{ title: 'Розетка Legrand', qty: 2, price: 2500 }],
+  wholesaleDiscount: 500, // server MUST ignore
+  discount: 500, // server MUST ignore
+};
+r = await req('POST', '/api/orders', { body: oBody });
+assert.equal(r.status, 201);
+assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+assert.equal(r.json.order.statusIndex, -1);
+assert.equal(r.json.order.deliveryFee, 0);
+assert.equal(r.json.order.wholesaleDiscount, 0);
+assert.equal(r.json.order.discount, 0);
+assert.equal(r.json.order.total, 5000);
+assert.equal(r.json.order.bonusEarned, Math.round(5000 * 0.02));
+const firstId = r.json.order.id;
+const rDup = await req('POST', '/api/orders', { body: oBody });
+assert.equal(rDup.status, 200);
+assert.equal(rDup.json.deduplicated, true);
+assert.equal(rDup.json.order.id, firstId);
+console.log(`   OK: Idempotent retry deduplicated -> ${firstId}, pickup=0 ₸, discounts stripped`);
+
+console.log('19) Unified heavy cargo delivery calculation (weight & volume)...');
+r = await req('POST', '/api/orders', {
+  body: {
+    buyerType: 'individual',
+    payMethod: 'card',
+    deliveryType: 'delivery',
+    phone: '+7 (702) 444-55-66',
+    items: [{ title: 'Цемент M400 (25 кг)', qty: 10, price: 2100 }], // 250 kg -> 4500 + ceil((250-100)/300)*1500 = 6000 ₸
+  },
+});
+assert.equal(r.status, 201);
+assert.equal(r.json.order.deliveryMode, 'heavy');
+assert.equal(r.json.order.weightKg, 250);
+assert.equal(r.json.order.deliveryFee, 6000);
+assert.equal(r.json.order.bonusEarned, Math.round(21000 * 0.02));
+console.log(`   OK: Heavy cargo 250kg -> delivery=${r.json.order.deliveryFee} ₸, cashback=${r.json.order.bonusEarned} ₸`);
+
+console.log('20) 2% cashback ledger credit on payment confirm & reversal on admin refund...');
+r = await req('POST', '/api/auth/request-otp', { body: { channel: 'email', email: 'cb.test@zaurbek.kz' } });
+assert.equal(r.status, 200);
+r = await req('POST', '/api/auth/verify-otp', { body: { channel: 'email', email: 'cb.test@zaurbek.kz', code: '1234', accountType: 'individual', name: 'Кэшбек Тест' } });
+const cbTok = r.json.sessionToken;
+r = await req('POST', '/api/orders', {
+  headers: { Authorization: `Bearer ${cbTok}` },
+  body: {
+    buyerType: 'individual',
+    payMethod: 'kaspi',
+    deliveryType: 'delivery',
+    phone: '+7 (701) 777-88-99',
+    items: [{ title: 'Шкаф электрощитовой', qty: 1, price: 50000 }],
+  },
+});
+assert.equal(r.status, 201);
+assert.equal(r.json.order.paymentStatus, 'awaiting_payment');
+const cbOrderId = r.json.order.id;
+// Cashback must NOT be credited before payment confirmation
+let cbBal = await req('GET', '/api/auth/cashback', { headers: { Authorization: `Bearer ${cbTok}` } });
+assert.equal(cbBal.status, 200);
+assert.equal(cbBal.json.balance, 0);
+// Login as admin for confirm, audit, ready-pickup, refund, backup
+const admLogin = await req('POST', '/api/seller/login', { body: { phone: adminPhone, password: adminPass } });
+assert.equal(admLogin.status, 200);
+const admTok2 = admLogin.json.sellerToken;
+// Confirm payment -> credits 2% of 50000 = 1000 ₸
+r = await req('POST', `/api/orders/${cbOrderId}/confirm-payment`, { headers: { Authorization: `Bearer ${admTok2}` } });
+assert.equal(r.status, 200);
+cbBal = await req('GET', '/api/auth/cashback', { headers: { Authorization: `Bearer ${cbTok}` } });
+assert.equal(cbBal.json.balance, 1000);
+// Ready for pickup notification logged
+r = await req('POST', `/api/orders/${cbOrderId}/ready-pickup`, { headers: { Authorization: `Bearer ${admTok2}` } });
+assert.equal(r.status, 200);
+assert.equal(r.json.ok, true);
+// Audit log contains created + payment_confirmed + ready_pickup
+r = await req('GET', `/api/orders/${cbOrderId}/events`, { headers: { Authorization: `Bearer ${admTok2}` } });
+assert.equal(r.status, 200);
+assert.ok(r.json.events.some(e => e.eventType === 'payment_confirmed'));
+assert.ok(r.json.events.some(e => e.eventType === 'ready_pickup'));
+// Admin refund reverses cashback back to 0!
+r = await req('POST', `/api/orders/${cbOrderId}/refund`, { headers: { Authorization: `Bearer ${admTok2}` }, body: { reason: 'Клиент бас тартты' } });
+assert.equal(r.status, 200);
+assert.equal(r.json.order.paymentStatus, 'refunded');
+cbBal = await req('GET', '/api/auth/cashback', { headers: { Authorization: `Bearer ${cbTok}` } });
+assert.equal(cbBal.json.balance, 0);
+console.log('   OK: Cashback 2% credited ONLY after confirm (1000 ₸) & reversed on refund (0 ₸)');
+
+console.log('21) cost_price stripped publicly, profit/COGS summary, extended roles & admin backup...');
+r = await req('POST', '/api/products', {
+  headers: { Authorization: `Bearer ${admTok2}` },
+  body: { id: 'COST-TEST-1', sellerId: 'ip', titleKk: 'Кабель ВВГ 3×1.5', price: 30000, costPrice: 22000, stock: 5, manufacturer: 'ҚазКабель', certificate: 'СТ-KZ' },
+});
+assert.equal(r.status, 201);
+const pubProds = await req('GET', '/api/products');
+assert.equal(pubProds.status, 200);
+const pubItem = pubProds.json.products.find(p => p.id === 'COST-TEST-1');
+assert.ok(pubItem);
+assert.equal('cost_price' in pubItem, false, 'cost_price MUST NOT leak to public API');
+const sellProds = await req('GET', '/api/products', { headers: { Authorization: `Bearer ${admTok2}` } });
+const sellItem = sellProds.json.products.find(p => p.id === 'COST-TEST-1');
+assert.equal(sellItem.cost_price, 22000);
+// Extended role 'warehouse' allowed
+r = await req('POST', '/api/seller/users', {
+  headers: { Authorization: `Bearer ${admTok2}` },
+  body: { phone: '+77071112233', name: 'Қоймашы', role: 'warehouse', password: 'wh-pass-123' },
+});
+assert.equal(r.status, 201);
+assert.equal(r.json.user.role, 'warehouse');
+// Finance summary includes stockValue, cogs, deliveryRevenue, netProfit
+r = await req('GET', '/api/finance/summary', { headers: { Authorization: `Bearer ${admTok2}` } });
+assert.equal(r.status, 200);
+assert.ok(r.json.stockValue >= 150000);
+assert.ok('netProfit' in r.json && 'cogs' in r.json && 'deliveryRevenue' in r.json && 'refundedCount' in r.json);
+// Admin backup blocked without auth, works for admin
+r = await req('GET', '/api/admin/backup');
+assert.equal(r.status, 401);
+r = await req('GET', '/api/admin/backup', { headers: { Authorization: `Bearer ${admTok2}` } });
+assert.equal(r.status, 200);
+assert.ok(r.json.products && r.json.orders && r.json.cashbackLedger);
+console.log('   OK: cost_price hidden publicly, warehouse role OK, profit/COGS & admin backup OK');
+
+console.log('22) Live SEO sitemap.xml & Google Merchant Center XML feed...');
+r = await req('GET', '/api/seo/sitemap.xml');
+assert.equal(r.status, 200);
+assert.ok(r.text.includes('<urlset') && r.text.includes('smeta.html') && r.text.includes('?product=COST-TEST-1'));
+r = await req('GET', '/api/seo/merchant-feed.xml');
+assert.equal(r.status, 200);
+assert.ok(r.text.includes('<rss') && r.text.includes('COST-TEST-1') && r.text.includes('KZT'));
+console.log('   OK: Live sitemap.xml & merchant-feed.xml verified');
+
+console.log('\nALL 22 E2E CHECKS PASSED!');

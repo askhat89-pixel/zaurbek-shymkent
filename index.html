@@ -161,14 +161,15 @@
         <div class="flex flex-wrap gap-2.5 pt-1">
           <a href="#catalog" class="px-5 py-3 rounded-xl bg-[#0B2239] hover:bg-[#143757] font-extrabold text-sm transition shadow">Каталогты қарау ↓</a>
           <button onclick="quickSwitchMode('too'); openAuthModal();" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 font-bold text-sm transition">🏢 Компания (B2B) тіркелу</button>
+          <a href="smeta.html" class="px-5 py-3 rounded-xl font-extrabold text-sm transition shadow text-white" style="background:#FF8C00">📋 Excel смета / КП</a>
           <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="px-4 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 font-bold text-sm transition">2ГИС карта</a>
         </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 text-xs">
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur">
-          <div class="text-2xl font-black">5+ дана</div>
-          <div class="text-slate-200 mt-1">Көтерме сатып алуға автоматты −10% жеңілдік</div>
+          <div class="text-2xl font-black">2% кэшбек</div>
+          <div class="text-slate-200 mt-1">Сатылған тауарға • Жеңіл жеткізу 2 000 ₸</div>
         </div>
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur">
           <div class="text-2xl font-black">ҚҚС 16%</div>
@@ -246,10 +247,9 @@
         <div><a href="privacy.html" class="hover:text-white">🔒 Құпиялылық саясаты</a></div>
       </div>
       <div class="space-y-2">
-        <div class="font-bold text-white mb-2">Онлайн сервер (API)</div>
-        <input id="siteApiInput" placeholder="https://api.zaurbek.kz" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-[11px]" />
-        <button onclick="saveSiteApi()" class="w-full py-2 rounded-lg bg-[#0B2239] text-white font-bold">Сақтау / Тексеру</button>
-        <div id="siteApiStatus" class="text-[11px] text-slate-400">Демо режим</div>
+        <div class="font-bold text-white mb-2">Прораб &amp; Электриктерге</div>
+        <div><a href="smeta.html" class="inline-block px-3 py-2 rounded-lg font-extrabold text-xs text-white" style="background:#FF8C00">📋 Excel смета / Авто-КП →</a></div>
+        <div class="text-[11px] text-slate-400 pt-1">Жеңіл жеткізу: <b>2 000 ₸</b> (барлық аудан)<br/>Ауыр жүк: салмақ және көлеммен<br/>Кэшбек: <b>2%</b> тауар сомасына</div>
       </div>
     </div>
     <div class="border-t border-slate-800 py-4 text-center text-slate-500">© 2026 «Заурбек» (Шымкент) • ИП БАТЫРХАН / ТОО «Electicity SHYM». Барлық құқықтар қорғалған.</div>
@@ -520,8 +520,10 @@ const STORE = {
   addrKk: 'Арғынбеков көш., 5/7, 1–2 қабат (Солтүстік-Батыс, Абай ауданы)',
   addrRu: 'ул. Аргынбекова, 5/7, 1–2 этаж (Северо-Запад, Абайский р-н)',
   twoGis: 'https://2gis.kz/shymkent/firm/70000001028157334',
-  wholesaleMin: 10,
-  wholesalePct: 5
+  wholesaleMin: 999999,
+  wholesalePct: 0,
+  cashbackRate: 0.02,
+  lightDeliveryFee: 2000
 };
 
 
@@ -558,11 +560,11 @@ function getSeller(id) {
 
 
 const DISTRICTS = [
-  { id: 'abay', kk: 'Абай', ru: 'Абайский', areasKk: 'Солтүстік-Батыс, Нұрсат, Самал', areasRu: 'Северо-Запад, Нурсат, Самал', stdFee: 1000, expFee: 1500, eta: '1 сағ', etaRu: '1 час' },
-  { id: 'alfarabi', kk: 'Әл-Фараби', ru: 'Аль-Фараби', areasKk: 'Орталық, Тәуке хан, 11-ш/а', areasRu: 'Центр, Тауке хана, 11 мкр', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'karatau', kk: 'Қаратау', ru: 'Каратауский', areasKk: 'Шымсити, Нұртас, Асар', areasRu: 'Шымсити, Нуртас, Асар', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'enbekshi', kk: 'Еңбекші', ru: 'Енбекшинский', areasKk: 'Отырар, Мирас, Жаңаталап', areasRu: 'Отырар, Мирас, Жанаталап', stdFee: 1200, expFee: 1800, eta: '1.5 сағ', etaRu: '1.5 часа' },
-  { id: 'turan', kk: 'Тұран', ru: 'Туранский', areasKk: '18-ш/а, Темірлан тас жолы', areasRu: '18 мкр, Темирлановское ш.', stdFee: 1500, expFee: 2200, eta: '2 сағ', etaRu: '2 часа' }
+  { id: 'abay', kk: 'Абай', ru: 'Абайский', areasKk: 'Солтүстік-Батыс, Нұрсат, Самал', areasRu: 'Северо-Запад, Нурсат, Самал', stdFee: 2000, expFee: 2000, eta: '1 сағ', etaRu: '1 час' },
+  { id: 'alfarabi', kk: 'Әл-Фараби', ru: 'Аль-Фараби', areasKk: 'Орталық, Тәуке хан, 11-ш/а', areasRu: 'Центр, Тауке хана, 11 мкр', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'karatau', kk: 'Қаратау', ru: 'Каратауский', areasKk: 'Шымсити, Нұртас, Асар', areasRu: 'Шымсити, Нуртас, Асар', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'enbekshi', kk: 'Еңбекші', ru: 'Енбекшинский', areasKk: 'Отырар, Мирас, Жаңаталап', areasRu: 'Отырар, Мирас, Жанаталап', stdFee: 2000, expFee: 2000, eta: '1.5 сағ', etaRu: '1.5 часа' },
+  { id: 'turan', kk: 'Тұран', ru: 'Туранский', areasKk: '18-ш/а, Темірлан тас жолы', areasRu: '18 мкр, Темирлановское ш.', stdFee: 2000, expFee: 2000, eta: '2 сағ', etaRu: '2 часа' }
 ];
 
 
@@ -996,7 +998,7 @@ function getApiBase() {
   try { return (localStorage.getItem('zaurbek_api_base') || 'https://api.zaurbek.kz').trim().replace(/\/+$/, ''); } catch (e) { return 'https://api.zaurbek.kz'; }
 }
 async function saveSiteApi() {
-  const v = (document.getElementById('siteApiInput').value || '').trim().replace(/\/+$/, '');
+  const _el = document.getElementById('siteApiInput'); const v = (_el ? _el.value : 'https://api.zaurbek.kz').trim().replace(/\/+$/, '');
   try { if (v) localStorage.setItem('zaurbek_api_base', v); else localStorage.removeItem('zaurbek_api_base'); } catch (e) {}
   const st = document.getElementById('siteApiStatus');
   if (!v) { st.textContent = 'Демо режим'; toast('Демо режим'); return; }
@@ -1129,7 +1131,14 @@ function filteredProducts() {
   else if (state.group === 'build') list = list.filter(p => p.group === 'build');
   else if (state.group !== 'all') list = list.filter(p => p.cat === state.group);
   const q = state.search.trim().toLowerCase();
-  if (q) list = list.filter(p => (p.titleKk + ' ' + p.titleRu + ' ' + p.brand).toLowerCase().includes(q));
+  if (q) {
+    const nq = q.replace(/[×хx]/g,'x').replace(/,/g,'.');
+    list = list.filter(p => {
+      const sp = ((p.specsKk || []).concat(p.specsRu || [])).map(r => Array.isArray(r) ? r.join(' ') : r).join(' ');
+      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${sp}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
+      return nq.split(/\s+/).every(tok => hay.includes(tok));
+    });
+  }
   if (state.sort === 'cheap') list.sort((a, b) => a.price - b.price);
   else if (state.sort === 'exp') list.sort((a, b) => b.price - a.price);
   else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
@@ -1153,16 +1162,16 @@ function renderCatalog() {
     const shownPrice = isComp ? (p.price + vat) : p.price;
     return `
       <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col hover:shadow-md hover:border-slate-300 transition">
-        <button onclick="openProductModal('${p.id}')" class="relative aspect-square rounded-xl bg-slate-50 overflow-hidden mb-2.5 flex items-center justify-center">
+        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="relative aspect-square rounded-xl bg-slate-50 overflow-hidden mb-2.5 flex items-center justify-center">
           ${productArt(p)}
           ${disc ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#0B2239] text-white text-[10px] font-black">−${disc}%</span>` : ''}
           ${p.express ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">2 сағ</span>` : ''}
-        </button>
+        </a>
         <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
           <span class="font-bold">${p.brand}</span>
           <span class="text-amber-500 font-bold">★ ${p.rating}</span>
         </div>
-        <button onclick="openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E07000]">${pTitle(p)}</button>
+        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E07000] no-underline">${pTitle(p)}</a>
         <div class="mt-2 pt-2 border-t border-slate-100 flex-1 flex flex-col justify-end gap-2">
           <div>
             <div class="flex items-baseline gap-2">
@@ -1183,17 +1192,38 @@ function renderCatalog() {
   }).join('');
 }
 
+const SITE_HEAVY_RE = /цемент|гипсокартон|гкл|knauf|alinex|профиль|штукатур|шпаклев|шпатл|клей|желім|кирпич|арматур|пескобетон|қоспа/i;
+function calcSiteShipping(cartItems, delivType) {
+  if (!cartItems.length || delivType === 'pickup') return { fee: 0, mode: 'pickup', weightKg: 0, volumeM3: 0, label: 'Өзі алып кету — 0 ₸' };
+  let w = 0, v = 0, heavy = false;
+  cartItems.forEach(it => {
+    const p = getProduct(it.productId); if (!p) return;
+    const title = String(p.titleKk || p.titleRu || '');
+    const qty = Math.max(1, Number(it.qty) || 1);
+    let uw = Number(p.weightKg || 0), uv = Number(p.volumeM3 || 0);
+    if (!uw) { if (/цемент/i.test(title)) uw = 50; else if (/гипсокартон|гкл/i.test(title)) uw = 28; else if (/alinex|шпаклев|шпатл|клей|желім/i.test(title)) uw = 22; else if (/кабель|ввгнг/i.test(title)) uw = 7; else uw = 0.8; }
+    if (!uv) { if (/гипсокартон|гкл/i.test(title)) uv = 0.04; else if (/цемент|alinex|шпаклев|шпатл|клей|желім/i.test(title)) uv = 0.025; else if (/кабель|ввгнг/i.test(title)) uv = 0.018; else uv = 0.004; }
+    w += uw * qty; v += uv * qty;
+    if (p.heavy || SITE_HEAVY_RE.test(title)) heavy = true;
+  });
+  w = +w.toFixed(1); v = +v.toFixed(2);
+  if (!heavy && w <= 50 && v <= 0.35) return { fee: 2000, mode: 'light', weightKg: w, volumeM3: v, label: `Жеңіл тауар (${w} кг, ${v} м³)` };
+  const ew = w > 100 ? Math.ceil((w - 100) / 300) * 1500 : 0;
+  const ev = v > 1 ? Math.ceil(v - 1) * 1000 : 0;
+  return { fee: 4500 + ew + ev, mode: 'heavy', weightKg: w, volumeM3: v, label: `Ауыр жүк (${w} кг, ${v} м³)` };
+}
 function cartTotals() {
   let subtotal = 0, qtyAll = 0;
   state.cart.forEach(it => { const p = getProduct(it.productId); if (p) { subtotal += p.price * it.qty; qtyAll += it.qty; } });
-  const wholesaleDiscount = qtyAll >= 5 ? Math.round(subtotal * 0.10) : 0;
-  const dist = DISTRICTS.find(d => d.id === checkout.districtId) || DISTRICTS[0];
-  const deliveryFee = (subtotal === 0 || checkout.deliveryType === 'pickup') ? 0 : (dist.fee || 1500);
-  const baseTotal = Math.max(0, subtotal - wholesaleDiscount + deliveryFee);
+  const wholesaleDiscount = 0;
+  const ship = calcSiteShipping(state.cart, checkout.deliveryType);
+  const deliveryFee = subtotal === 0 ? 0 : ship.fee;
+  const cashbackEarned = Math.round(subtotal * 0.02);
+  const baseTotal = Math.max(0, subtotal + deliveryFee);
   const isTooNow = isBizMode() && checkout.sellerId === 'too';
   const vat16 = isTooNow ? Math.round(baseTotal * 0.16) : 0;
   const total = baseTotal + vat16;
-  return { subtotal, wholesaleDiscount, deliveryFee, baseTotal, total, vat16, qtyAll, isTooNow };
+  return { subtotal, wholesaleDiscount, deliveryFee, deliveryMode: ship.mode, weightKg: ship.weightKg, volumeM3: ship.volumeM3, deliveryLabel: ship.label, cashbackEarned, baseTotal, total, vat16, qtyAll, isTooNow };
 }
 
 function updateCartHeader() {
@@ -1247,8 +1277,8 @@ function renderCartDrawer() {
   foot.innerHTML = `
     <div class="text-xs space-y-1.5">
       <div class="flex justify-between"><span class="text-slate-500">Тауарлар (${t.qtyAll} дана)</span><span class="font-bold">${fmt(t.subtotal)}</span></div>
-      ${t.wholesaleDiscount ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Көтерме жеңілдік (−10%)</span><span>−${fmt(t.wholesaleDiscount)}</span></div>` : ''}
-      <div class="flex justify-between"><span class="text-slate-500">Жеткізу</span><span class="font-bold">${checkout.deliveryType === 'pickup' ? 'Өзі алып кету (0 ₸)' : fmt(t.deliveryFee)}</span></div>
+      <div class="flex justify-between font-bold" style="color:#c2410c"><span>🎁 Кэшбек 2% (төлем расталған соң)</span><span>+${fmt(t.cashbackEarned)}</span></div>
+      <div class="flex justify-between"><span class="text-slate-500">${t.deliveryLabel}</span><span class="font-bold">${checkout.deliveryType === 'pickup' ? '0 ₸' : fmt(t.deliveryFee)}</span></div>
       ${isComp ? `<div class="flex justify-between text-blue-600 font-bold"><span>ҚҚС 16% (ішінде)</span><span>${fmt(t.vat16)}</span></div>` : ''}
       <div class="flex justify-between text-base font-black pt-2 border-t border-slate-200"><span>Барлығы</span><span>${fmt(t.total)}</span></div>
     </div>
@@ -1266,8 +1296,29 @@ function closeModal() {
   document.getElementById('modalPanel').innerHTML = '';
 }
 
+function updateProductSeo(p) {
+  try {
+    const title = pTitle(p) + ' — Заурбек (Шымкент)';
+    document.title = title;
+    const url = location.origin + location.pathname + '?product=' + encodeURIComponent(p.id);
+    if (history && history.replaceState) history.replaceState(null, '', '?product=' + encodeURIComponent(p.id));
+    let meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = `${pTitle(p)} — ${fmt(p.price)}. Шымкент, Заурбек. 2% кэшбек, жеткізу 2 000 ₸.`;
+    let ld = document.getElementById('zbProductLd');
+    if (!ld) { ld = document.createElement('script'); ld.id = 'zbProductLd'; ld.type = 'application/ld+json'; document.head.appendChild(ld); }
+    ld.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.titleRu || p.titleKk,
+      sku: p.id,
+      brand: { '@type': 'Brand', name: p.brand || 'Заурбек' },
+      offers: { '@type': 'Offer', priceCurrency: 'KZT', price: String(p.price), availability: 'https://schema.org/InStock', url }
+    });
+  } catch (e) {}
+}
 function openProductModal(id) {
   const p = getProduct(id); if (!p) return;
+  updateProductSeo(p);
   const specs = state.lang === 'kk' ? p.specsKk : p.specsRu;
   openModal(`
     <div class="p-5 sm:p-6 space-y-4">
@@ -1543,10 +1594,11 @@ async function submitSiteOrder() {
     const p = getProduct(it.productId);
     return { code: p.id, title: pTitle(p), unit: 'дана', qty: it.qty, price: p.price };
   });
+  const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   const order = {
-    id, date: dateStr, buyerType: normBT((state.user && state.user.accountType) || state.mode), sellerId: isBizMode() ? (checkout.sellerId === 'too' ? 'too' : 'ip') : 'ip',
-    statusIndex: (isInv || isLiveGw) ? -1 : 0,
-    paymentStatus: (isInv || isLiveGw || pmNow === 'cod') ? 'awaiting_payment' : 'paid',
+    id, idempotencyKey, date: dateStr, buyerType: normBT((state.user && state.user.accountType) || state.mode), sellerId: isBizMode() ? (checkout.sellerId === 'too' ? 'too' : 'ip') : 'ip',
+    statusIndex: -1,
+    paymentStatus: 'awaiting_payment',
     payMethod: pmNow,
     payLabel: isInv ? `Шот / ЭСФ (${checkout.companyBin})` : (pmNow === 'kaspi' ? 'Kaspi Pay / QR' : pmNow === 'halyk' ? 'Halyk ePay' : pmNow === 'freedompay' ? 'Freedom Pay' : pmNow.toUpperCase()),
     deliveryType: checkout.deliveryType, address: checkout.deliveryType === 'pickup' ? 'Шымкент, Арғынбеков көш., 5/7' : checkout.address,
@@ -1823,6 +1875,12 @@ function clampKzCaret(el) {
     if (changed && typeof renderCatalog === 'function') renderCatalog();
   } catch (e) {}
 })();
+window.addEventListener('load', () => {
+  try {
+    const pid = new URLSearchParams(location.search).get('product');
+    if (pid && getProduct(pid)) setTimeout(() => openProductModal(pid), 200);
+  } catch (e) {}
+});
 </script>
 </body>
 </html>

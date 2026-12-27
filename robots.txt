@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /seller.html
+Disallow: /admin/
+Disallow: /server/
+Disallow: /integrations/
+
+Sitemap: https://zaurbek.kz/sitemap.xml
+Sitemap: https://api.zaurbek.kz/api/seo/sitemap.xml
