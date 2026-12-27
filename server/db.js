@@ -541,17 +541,30 @@ class SqliteStore {
     let goodsRevenue = 0;
     let deliveryRevenue = 0;
     let cashbackAccrued = 0;
+    let cogsItemsCount = 0;
+    let missingCostItemsCount = 0;
+    let revenueWithCost = 0;
     for (const o of paid) {
       goodsRevenue += Number(o.subtotal || 0);
       deliveryRevenue += Number(o.deliveryFee || 0);
       cashbackAccrued += Number(o.bonusEarned || 0);
       for (const it of (o.items || [])) {
-        const pid = String(it.productId || it.id || '');
+        const pid = String(it.productId || it.code || it.id || '');
+        const qty = Math.max(1, Number(it.qty || 1));
         const cp = Number(it.costPrice || costMap.get(pid) || 0);
-        if (cp > 0) cogs += cp * Math.max(1, Number(it.qty || 1));
+        if (cp > 0) {
+          cogs += cp * qty;
+          cogsItemsCount += 1;
+          revenueWithCost += Number(it.price || 0) * qty;
+        } else {
+          missingCostItemsCount += 1;
+        }
       }
     }
-    const netProfit = Math.max(0, goodsRevenue - cogs - cashbackAccrued);
+    const profitReady = cogsItemsCount > 0 && missingCostItemsCount === 0;
+    // Honest accounting: NEVER show gross revenue as "Net Profit" when purchase prices (COGS) are missing!
+    const grossMarginKnown = cogsItemsCount > 0 ? (revenueWithCost - cogs) : null;
+    const netProfit = profitReady ? Math.max(0, goodsRevenue - cogs - cashbackAccrued) : null;
     return {
       totalOrders: all.length,
       paidCount: paid.length,
@@ -568,8 +581,13 @@ class SqliteStore {
       awaitingVat16: calcVat16(sum(awaiting.filter(o => o.sellerId === 'too'))),
       stockValue,
       cogs,
+      cogsItemsCount,
+      missingCostItemsCount,
+      profitReady,
+      grossMarginKnown,
       cashbackAccrued,
       netProfit,
+      expensesNotice: 'Тұрақты шығындар (жалақы, жалға алу, салық) бөлек шегеріледі',
     };
   }
 

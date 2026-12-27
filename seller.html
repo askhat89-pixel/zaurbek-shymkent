@@ -2025,18 +2025,18 @@ function renderStock() {
   const q = state.stockSearch.trim().toLowerCase();
   const noPhotoTotal = state.stock.filter(it => !it.photo).length;
   const c1NoPhoto = state.stock.filter(it => it.source === '1c' && !it.photo).length;
-  const list = state.stock.filter(it => {
+  const groupList = state.stock.filter(it => {
     if (state.entity !== 'all' && it.entity !== 'both' && it.entity !== state.entity) return false;
     if (state.stockGroup === 'no_photo' && it.photo) return false;
     else if (state.stockGroup !== 'all' && state.stockGroup !== 'no_photo' && it.group !== state.stockGroup) return false;
-    if (q && !it.name.toLowerCase().includes(q)) return false;
     return true;
   });
+  const list = q ? groupList.filter(it => `${it.id} ${it.sku || ''} ${it.brand || ''} ${it.name}`.toLowerCase().includes(q)) : groupList;
 
   return `
     <div class="p-3.5 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-base font-extrabold">${t('stockTitle')} (${list.length})</h2>
+        <h2 class="text-base font-extrabold">${t('stockTitle')} (<span id="stockCountNum">${list.length}</span>)</h2>
         <button onclick="openUploadHub('manual')" class="px-3 py-1.5 rounded-xl seller-brand text-xs font-bold shrink-0">${state.lang === 'kk' ? '+ Жүктеу' : '+ Загрузить'}</button>
       </div>
 
@@ -2077,7 +2077,7 @@ function renderStock() {
       ` : ''}
 
       <div class="flex gap-2">
-        <input oninput="state.stockSearch=this.value; render();" value="${state.stockSearch}" placeholder="${t('searchStock')}" class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[#FF8C00]" />
+        <input id="stockSearchInput" oninput="filterStockInPlace(this.value)" value="${escAttr(state.stockSearch)}" placeholder="${t('searchStock')}" autocomplete="off" class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm focus:outline-none focus:border-[#FF8C00]" />
         <button onclick="exportStockCsv()" class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold shrink-0" title="Export CSV">CSV ↓</button>
       </div>
 
@@ -2092,12 +2092,14 @@ function renderStock() {
         `).join('')}
       </div>
 
-      <div class="space-y-2">
-        ${list.map(it => {
+      <div class="space-y-2" id="stockCardsWrap">
+        ${groupList.map(it => {
           const entBadge = it.entity === 'both' ? 'ИП + ТОО' : it.entity === 'too' ? 'ТОО' : 'ИП';
           const cls = it.entity === 'too' ? 'too-badge' : it.entity === 'ip' ? 'ip-badge' : 'seller-brand-soft';
+          const hay = `${it.id} ${it.sku || ''} ${it.brand || ''} ${it.name}`.toLowerCase();
+          const vis = !q || hay.includes(q);
           return `
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
+            <div data-stock-card="1" data-stock-hay="${escAttr(hay)}" style="${vis ? '' : 'display:none'}" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2">
               <div class="flex items-start justify-between gap-2.5">
                 <label class="w-12 h-12 rounded-xl border border-dashed ${it.photo ? 'border-transparent' : 'border-[var(--border)]'} bg-[var(--content)] flex items-center justify-center overflow-hidden shrink-0 cursor-pointer relative hover:border-[#FF8C00] transition" title="${state.lang === 'kk' ? 'Сурет қосу / ауыстыру' : 'Добавить / сменить фото'}">
                   ${it.photo
@@ -2117,10 +2119,13 @@ function renderStock() {
                 <span class="px-2 py-0.5 rounded-lg text-xs font-bold shrink-0 ${it.qty > 0 ? 'ok-soft' : 'danger-soft'}">${it.qty > 0 ? `${it.qty} ${it.unit}` : t('outStock')}</span>
               </div>
               <div class="flex items-center justify-between pt-1 border-t border-[var(--border)] text-xs gap-2">
-                <label class="font-semibold ${it.photo ? 'text-[var(--muted-foreground)]' : 'text-amber-600'} cursor-pointer hover:underline">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <button type="button" onclick="editItemCostPrice('${escAttr(it.id)}')" class="font-bold text-[11px] hover:underline" style="color:${Number(it.costPrice||0)>0 ? '#15803d' : '#b45309'}">${Number(it.costPrice||0)>0 ? ('Өзінд. құн: ' + fmt(it.costPrice)) : '+ Өзіндік құн'}</button>
+                  <label class="font-semibold ${it.photo ? 'text-[var(--muted-foreground)]' : 'text-amber-600'} cursor-pointer hover:underline">
                   ${it.photo ? (state.lang === 'kk' ? 'Суретті ауыстыру' : 'Сменить фото') : (state.lang === 'kk' ? '+ Сурет қосу' : '+ Добавить фото')}
                   <input type="file" accept="image/*" capture="environment" onchange="attachPhotoToItem('${it.id}', this)" class="hidden" />
                 </label>
+                </div>
                 <div class="inline-flex items-center bg-[var(--content)] border border-[var(--border)] rounded-lg overflow-hidden shrink-0">
                   <button onclick="adjStock('${it.id}', -1)" class="w-8 h-7 font-bold text-sm">−</button>
                   <button onclick="adjStock('${it.id}', 5)" class="px-2 h-7 font-bold text-xs border-l border-[var(--border)]">+5</button>
@@ -2165,7 +2170,8 @@ function renderFinance() {
       ${window._sellerFinSummary ? `
         <div class="rounded-2xl p-3.5 text-white space-y-2.5" style="background:linear-gradient(135deg,#0B2239 0%,#163a5f 100%);border:1px solid #FF8C00">
           <div class="text-xs font-extrabold" style="color:#fed7aa">📊 ${state.lang === 'kk' ? 'Таза пайда және өзіндік құн (Сервер)' : 'Чистая прибыль и себестоимость'}</div>
-          <div class="text-2xl font-black tabular-nums">${fmt(window._sellerFinSummary.netProfit || 0)}</div>
+          <div class="text-2xl font-black tabular-nums">${window._sellerFinSummary.profitReady ? fmt(window._sellerFinSummary.netProfit) : '<span style="color:#fde68a;font-size:17px">Есептелмеді (1С сатып алу бағасы жоқ)</span>'}</div>
+          ${!window._sellerFinSummary.profitReady ? `<div class="text-[11px] rounded-xl p-2" style="background:rgba(245,158,11,.18);border:1px solid rgba(251,191,36,.45);color:#fef3c7">⚠️ Өзіндік құн (<b>COGS</b>) мен операциялық шығындар 1С-тен немесе «Қойма → + Өзіндік құн» арқылы енгізілмеген. ${window._sellerFinSummary.missingCostItemsCount || 0} тауар позициясында сатып алу бағасы жоқ — сондықтан таза пайда жалған көрсетілмейді.</div>` : `<div class="text-[10.5px]" style="color:#cbd5e1">* Тауар маржасы − 2% кэшбек (жалақы/жалға алу/салық бөлек шегеріледі)</div>`}
           <div class="grid grid-cols-2 gap-2 text-[11px]">
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Тауар түсімі</div><div class="font-extrabold">${fmt(window._sellerFinSummary.goodsRevenue || 0)}</div></div>
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Өзіндік құн (COGS)</div><div class="font-extrabold">${fmt(window._sellerFinSummary.cogs || 0)}</div></div>
@@ -6349,6 +6355,48 @@ function renderCustomersDbSheet(loading, errMsg) {
 
 <script id="zb-seller-phase5">
 window._sellerFinSummary = null;
+
+function filterStockInPlace(val) {
+  state.stockSearch = String(val || '');
+  const q = state.stockSearch.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('#stockCardsWrap [data-stock-card]').forEach(el => {
+    const hay = el.getAttribute('data-stock-hay') || '';
+    const ok = !q || hay.includes(q);
+    el.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  const cnt = document.getElementById('stockCountNum');
+  if (cnt) cnt.textContent = String(shown);
+}
+
+async function editItemCostPrice(id) {
+  const it = (state.stock || []).find(x => String(x.id) === String(id));
+  if (!it) return;
+  const cur = Number(it.costPrice || 0);
+  const raw = prompt('Өзіндік құн / сатып алу бағасы (₸): ' + it.name, cur > 0 ? String(cur) : '');
+  if (raw === null) return;
+  const val = Math.max(0, Math.round(Number(String(raw).replace(/[^0-9.]/g, '')) || 0));
+  it.costPrice = val;
+  saveSeller();
+  if (hasSellerServerAuth()) {
+    try {
+      await fetch(getSellerApiBase() + '/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getSellerHeaders() },
+        body: JSON.stringify({
+          id: it.id, sellerId: it.entity === 'too' ? 'too' : 'ip',
+          titleKk: it.name, titleRu: it.name, price: Number(it.price || 0),
+          costPrice: val, stock: Number(it.qty || 0), unit: it.unit || 'дана'
+        })
+      });
+    } catch (e) {}
+  }
+  fetchSellerFinanceSummary(false);
+  render();
+  showToast('✓ Өзіндік құн сақталды: ' + fmt(val));
+}
+
 window._zbSeenOrderIds = new Set();
 
 function isCurrentSellerAdmin() {

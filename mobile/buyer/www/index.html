@@ -563,7 +563,7 @@ const I18N = {
     apply: 'Қолдану',
     subtotal: 'Тауарлар',
     discount: 'Жеңілдік',
-    wholesaleDiscount: 'Көтерме жеңілдік (−5%)',
+    wholesaleDiscount: 'Кэшбек 2%',
     delivery: 'Жеткізу',
     free: 'Тегін',
     total: 'Барлығы',
@@ -624,7 +624,7 @@ const I18N = {
     open2gis: '2ГИС-тен ашу',
     callStore: 'Қоңырау шалу',
     sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
-    wholesaleHint: '10 данадан көтерме баға −5%',
+    wholesaleHint: '🎁 Кэшбек 2% (тауар сомасына)',
     specs: 'Сипаттамасы',
     installmentCalc: 'Бөліп төлеу калькуляторы',
     customerReviews: 'Сатып алушылар пікірі',
@@ -678,7 +678,7 @@ const I18N = {
     apply: 'Применить',
     subtotal: 'Товары',
     discount: 'Скидка',
-    wholesaleDiscount: 'Оптовая скидка (−5%)',
+    wholesaleDiscount: 'Кэшбек 2%',
     delivery: 'Доставка',
     free: 'Бесплатно',
     total: 'Итого',
@@ -739,7 +739,7 @@ const I18N = {
     open2gis: 'Открыть в 2ГИС',
     callStore: 'Позвонить',
     sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
-    wholesaleHint: 'От 10 шт оптовая скидка −5%',
+    wholesaleHint: '🎁 Кэшбек 2% (от суммы товаров)',
     specs: 'Характеристики',
     installmentCalc: 'Калькулятор рассрочки',
     customerReviews: 'Отзывы покупателей',
@@ -2114,7 +2114,7 @@ function openProduct(id) {
 function renderProductSheet() {
   const p = activeProduct;
   const monthly = Math.ceil(p.price / selectedTerm);
-  const optPrice = Math.round(p.price * (1 - STORE.wholesalePct / 100));
+  const optPrice = Math.round(p.price * 0.02);
   const isFav = state.favorites.includes(p.id);
   const specs = state.lang === 'kk' ? p.specsKk : p.specsRu;
 
@@ -2147,7 +2147,7 @@ function renderProductSheet() {
             <span class="text-2xl font-extrabold tabular-nums">${fmt(p.price)}</span>
             ${p.oldPrice ? `<span class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
           </div>
-          <div class="text-xs brand-green-text font-semibold">${t('wholesaleHint')}: <b class="tabular-nums">${fmt(optPrice)}</b> / ${state.lang === 'kk' ? 'дана' : 'шт'}</div>
+          <div class="text-xs font-semibold" style="color:#c2410c">${t('wholesaleHint')}: <b class="tabular-nums">+${fmt(optPrice)}</b> / ${state.lang === 'kk' ? (p.unit || 'дана') : (p.unit || 'шт')}</div>
         </div>
 
         <!-- Seller Selector: Individuals ONLY ИП БАТЫРХАН; ИП/ТОО buyers choose ИП or ТОО -->
@@ -2480,7 +2480,7 @@ function renderCheckoutSheet() {
 
         <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-1.5 text-xs">
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('subtotal')}</span><span class="tabular-nums font-semibold">${fmt(subtotal)}</span></div>
-          ${wholesaleDiscount > 0 ? `<div class="flex justify-between brand-green-text"><span>${t('wholesaleDiscount')}</span><span class="tabular-nums font-bold">−${fmt(wholesaleDiscount)}</span></div>` : ''}
+          
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')}</span><span class="tabular-nums font-semibold">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
           ${_isTooSel
             ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ҚҚС-сыз сома' : 'Сумма без НДС'}</span><span class="tabular-nums font-semibold">${fmt(baseTotal)}</span></div>
@@ -3670,7 +3670,7 @@ function openReceipt(orderId) {
           }).join('')}
         </div>
         <div class="pt-2 border-t border-dashed border-[var(--border)] space-y-1">
-          ${o.wholesaleDiscount > 0 ? `<div class="flex justify-between"><span>Көтерме −5%</span><span>−${fmt(o.wholesaleDiscount)}</span></div>` : ''}
+          
           ${o.discount > 0 ? `<div class="flex justify-between"><span>Жеңілдік</span><span>−${fmt(o.discount)}</span></div>` : ''}
           <div class="flex justify-between"><span>Жеткізу</span><span>${o.deliveryFee === 0 ? '0 ₸' : fmt(o.deliveryFee)}</span></div>
           <div class="flex justify-between font-bold text-sm pt-1"><span>БАРЛЫҒЫ</span><span>${fmt(o.total)}</span></div>

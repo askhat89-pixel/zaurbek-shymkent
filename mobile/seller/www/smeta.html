@@ -353,7 +353,8 @@
       const spec = {
         section: null, amps: null, curve: null, poles: null,
         ma: null, voltage: null, watt: null, grade: null,
-        thickness: null, diam: null, packMeters: null, packKg: null
+        thickness: null, diam: null, brand: null, material: null,
+        packMeters: null, packKg: null
       };
       const isSheet = /гипсокартон|гкл|knauf/.test(s);
       // Cable cross-section (e.g. 3x2.5, 3x4, 2x1.5) — skip sheet sizes like 2.5x1.2 on drywall
@@ -405,11 +406,44 @@
       // Pack weight in kg: (50 кг), (20 кг), (25 кг)
       const pk = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:кг|kg)\s*\)/);
       if (pk) spec.packKg = parseFloat(pk[1].replace(',', '.'));
+      // Known electrical & building brands — if requested, candidate MUST match exact brand!
+      const BRAND_RULES = [
+        ['legrand', /\blegrand\b|\bлегранд\b/],
+        ['schneider', /\bschneider\b|\bшнайдер\b|\beasy\s*9\b|\bacti\s*9\b/],
+        ['abb', /\babb\b|\bабб\b/],
+        ['iek', /\biek\b|\bиэк\b|\bиек\b/],
+        ['ekf', /\bekf\b|\bэкф\b|\bекф\b/],
+        ['dkc', /\bdkc\b|\bдкс\b/],
+        ['makita', /\bmakita\b|\bмакита\b/],
+        ['bosch', /\bbosch\b|\bбош\b/],
+        ['philips', /\bphilips\b|\bфилипс\b/],
+        ['knauf', /\bknauf\b|\bкнауф\b/],
+        ['alinex', /\balinex\b|\bалинекс\b/],
+        ['ceresit', /\bceresit\b|\bцерезит\b/],
+        ['macroflex', /\bmacroflex\b|\bмакрофлекс\b/],
+        ['resanta', /\bресанта\b|\bresanta\b/],
+        ['saiman', /\bsaiman\b|\bсайман\b/],
+        ['kazkabel', /\bказкабель\b|\bкаскабель\b|\bkazkabel\b/],
+        ['shymkentcement', /\bшымкентцемент\b|\bшымцемент\b/],
+        ['tdm', /\btdm\b|\bтдм\b/],
+        ['chint', /\bchint\b|\bчинт\b/],
+        ['kvt', /\bkvt\b|\bквт\b/],
+        ['decraft', /\bdekraft\b|\bdecraft\b|\bдекрафт\b/]
+      ];
+      for (const [bKey, bRe] of BRAND_RULES) {
+        if (bRe.test(s)) { spec.brand = bKey; break; }
+      }
+      // Conductor material for cables / wires: aluminum vs copper!
+      if (/алюмин|алюм\b|\bal\b|аввг|сип|апв|авббшв/.test(s)) {
+        spec.material = 'aluminum';
+      } else if (/\bмыс\b|\bмедь\b|\bмедн|\bcu\b|ввг|пвс|шввп|пув|пугв/.test(s)) {
+        spec.material = 'copper';
+      }
       return spec;
     }
 
     function getProductPackInfo(p) {
-      const sp = extractSpecs(`${p.titleKk} ${p.titleRu}`);
+      const sp = extractSpecs(`${p.brand || ''} ${p.titleKk} ${p.titleRu}`);
       const u = normUnit(p.unit || 'дана');
       let packMeters = Number(p.packMeters || sp.packMeters || 0);
       let packKg = Number(p.packKg || sp.packKg || 0);
@@ -462,6 +496,19 @@
       // 10. Conduit diameter
       if (reqSpec.diam && (!prodSpec.diam || reqSpec.diam !== prodSpec.diam)) {
         return { ok: false, reason: `диаметр Ø${reqSpec.diam} ≠ ${prodSpec.diam ? 'Ø' + prodSpec.diam : 'басқа'}` };
+      }
+      // 10b. Brand MUST match strictly when requested (e.g., Legrand C16 ≠ Schneider C16)
+      if (reqSpec.brand) {
+        if (!prodSpec.brand || prodSpec.brand !== reqSpec.brand) {
+          return { ok: false, reason: `бренд ${reqSpec.brand} ≠ ${prodSpec.brand || (p.brand || 'басқа')}` };
+        }
+      }
+      // 10c. Conductor material MUST match strictly for cables (aluminum ≠ copper!)
+      if (reqSpec.material) {
+        const mLbl = m => m === 'aluminum' ? 'алюминий' : (m === 'copper' ? 'мыс' : 'белгісіз');
+        if (!prodSpec.material || prodSpec.material !== reqSpec.material) {
+          return { ok: false, reason: `материал ${mLbl(reqSpec.material)} ≠ ${mLbl(prodSpec.material)}` };
+        }
       }
       // 11. Unit compatibility (allow exact OR known pack conversion e.g. метр -> бухта 50м, кг -> қап 50кг)
       if (reqUnitNorm && reqUnitNorm !== info.unit) {

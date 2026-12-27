@@ -193,6 +193,7 @@ async function fetchOneCProducts() {
     const title = String(r.НаименованиеПолное || r.Description || '').trim();
     if (!title) return null;
     const price = priceMap.get(refKey) ?? Math.round(Number(r.Цена || 0));
+    const costPrice = Math.max(0, Math.round(Number(r.ЦенаЗакупки || r.ЗакупочнаяЦена || r.Себестоимость || r.CostPrice || 0)));
     const stock = Math.max(0, Math.round(stockMap.get(refKey) ?? 0));
     return {
       id,
@@ -202,6 +203,7 @@ async function fetchOneCProducts() {
       titleKk: title,
       titleRu: title,
       price,
+      costPrice,
       stock,
       unit: String(r.ЕдиницаИзмерения || 'дана').trim() || 'дана',
       source: '1c',
@@ -249,6 +251,7 @@ async function pushOrderToOneC(order, entities) {
       title: it.title || it.name || 'Тауар',
       qty: Number(it.qty || 1),
       price: Number(it.price || 0),
+      costPrice: Math.max(0, Number(it.costPrice || 0)),
     })),
   };
 
