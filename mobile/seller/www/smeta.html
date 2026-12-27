@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Excel смета және Коммерциялық ұсыныс (КП) — Заурбек (Шымкент)</title>
+  <meta name="description" content="Электриктер, прорабтар және құрылыс компанияларына арналған автоматты смета және A4 коммерциялық ұсыныс (КП) генераторы. ИП БАТЫРХАН / ТОО Electicity SHYM (ҚҚС 16%)." />
+  <link rel="icon" type="image/png" href="icons/favicon.png" />
+  <style>
+    :root {
+      --navy:#0B2239; --navy2:#133252; --orange:#FF8C00; --orange2:#E07000;
+      --bg:#f4f6f9; --card:#fff; --border:#e2e8f0; --muted:#64748b;
+      --green:#15803d; --green-bg:#f0fdf4; --blue:#1d4ed8; --blue-bg:#eff6ff;
+      --red:#b91c1c; --red-bg:#fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: var(--bg); color: var(--navy); line-height: 1.5; }
+    header { background: var(--navy); color: #fff; padding: 14px 20px; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 20; }
+    .hdr-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+    .brand img { width: 38px; height: 38px; object-fit: contain; border-radius: 9px; background: rgba(255,255,255,.08); padding: 4px; }
+    .brand-title { font-weight: 900; font-size: 16px; letter-spacing: -.01em; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-links a { color: #e2e8f0; text-decoration: none; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+    .nav-links a:hover { background: var(--orange); color: var(--navy); border-color: var(--orange); }
+    main { max-width: 1180px; margin: 20px auto 60px; padding: 0 16px; }
+    .hero { background: linear-gradient(135deg, #0B2239 0%, #163a5f 100%); color: #fff; border-radius: 18px; padding: 22px 24px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 1px solid #1e3a5f; }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; }
+    .hero p { margin: 0; font-size: 13px; color: #cbd5e1; max-width: 680px; }
+    .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,140,0,.18); color: #fed7aa; border: 1px solid rgba(255,140,0,.35); }
+    .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(11,34,57,.04); }
+    .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    label { display: block; font-size: 11.5px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    input[type="text"], input[type="date"], textarea, select {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; font-size: 13px;
+      font-family: inherit; color: var(--navy); background: #fff;
+    }
+    textarea { min-height: 168px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-orange { background: var(--orange); color: #fff; }
+    .btn-orange:hover { background: var(--orange2); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy2); }
+    .btn-light { background: #f1f5f9; color: var(--navy); border: 1px solid var(--border); }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
+    .file-drop { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 12px; text-align: center; background: #f8fafc; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .file-drop input { display: none; }
+    .toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .toggle-opt { border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; background: #fff; text-align: left; }
+    .toggle-opt.active { border-color: var(--orange); background: #fff7ed; }
+    .toggle-opt.active-blue { border-color: var(--blue); background: var(--blue-bg); }
+    .toggle-opt b { display: block; font-size: 13px; color: var(--navy); }
+    .toggle-opt span { font-size: 11px; color: var(--muted); }
+    .kp-sheet { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px rgba(11,34,57,.06); }
+    .kp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid var(--navy); padding-bottom: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+    .kp-logo { display: flex; align-items: center; gap: 12px; }
+    .kp-logo img { width: 48px; height: 48px; object-fit: contain; background: var(--navy); border-radius: 10px; padding: 6px; }
+    .kp-meta { font-size: 12px; text-align: right; color: #334155; }
+    .kp-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; font-size: 12px; }
+    @media (max-width: 640px) { .kp-parties { grid-template-columns: 1fr; } .kp-meta { text-align: left; } }
+    .party-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .party-box b.lbl { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 3px; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; vertical-align: middle; }
+    th { background: var(--navy); color: #fff; font-weight: 800; font-size: 11.5px; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .match-ok { display: inline-block; background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .match-miss { display: inline-block; background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .totals-box { margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .ship-note { flex: 1; min-width: 240px; font-size: 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .sum-table { width: 320px; max-width: 100%; font-size: 13px; border: 0; min-width: 0; }
+    .sum-table td { border: 0; border-bottom: 1px solid #e2e8f0; padding: 5px 4px; }
+    .sum-table tr.grand td { border-top: 2px solid var(--navy); border-bottom: 0; font-size: 16px; font-weight: 900; color: var(--navy); padding-top: 8px; }
+    .sum-cb { background: #fff7ed; color: #9a3412; font-weight: 800; }
+    .sign-row { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 20px; font-size: 12px; flex-wrap: wrap; color: #334155; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 12.5px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 99; display: none; }
+    @media print {
+      header, .no-print, .hero, .grid { display: none !important; }
+      body { background: #fff; }
+      main { margin: 0; padding: 0; max-width: none; }
+      .kp-sheet { border: 0; box-shadow: none; padding: 0; }
+      select, input.inline-edit { border: 0 !important; background: transparent !important; appearance: none; padding: 0 !important; }
+      .btn-del-row { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-inner">
+      <a class="brand" href="./">
+        <img src="icons/zaurbek-mark.png" alt="ZAURBEK" />
+        <div>
+          <div class="brand-title">ZAURBEK • Смета &amp; КП</div>
+          <div class="brand-sub">Электрик • Прораб • Құрылыс компанияларына</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="./">🏪 Сайт</a>
+        <a href="app.html" id="navAppLink">📱 Қосымша</a>
+        <a href="offer.html">📄 Оферта</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>📋 Excel-ден автоматты смета және коммерциялық ұсыныс (КП)</h1>
+        <p>Материалдар тізімін Excel / Google Sheets / WhatsApp-тан қойыңыз немесе CSV жүктеңіз. Жүйе тауарларды каталогпен автоматты сәйкестендіріп, ИП / ТОО (ҚҚС 16%), салмақ-көлем бойынша жеткізу және <b>2% кэшбекті</b> лезде есептеп, дайын A4 КП шығарады.</p>
+        <div class="hero-badges">
+          <span class="pill">🎁 2% кэшбек (тауар сомасына)</span>
+          <span class="pill">🚚 Жеңіл: 2 000 ₸ • Ауыр: салмақ/көлеммен</span>
+          <span class="pill">🧾 ИП БАТЫРХАН / ТОО «Electicity SHYM» (ҚҚС 16%)</span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;text-align:right">
+        <div><b style="color:#fff">📞 +7 (702) 210-05-32</b></div>
+        <div>Шымкент, Арғынбеков көш., 5/7</div>
+        <div id="catalogStatus" style="margin-top:4px;color:#fed7aa;font-weight:700">Каталог: 16 базалық тауар</div>
+      </div>
+    </section>
+
+    <div class="grid no-print">
+      <div class="card">
+        <h2>1️⃣ Материалдар тізімін енгізу (Excel / CSV / WhatsApp)</h2>
+        <div class="file-drop" onclick="document.getElementById('csvFile').click()" style="cursor:pointer">
+          <input type="file" id="csvFile" accept=".csv,.tsv,.txt" onchange="handleFileUpload(this.files[0])" />
+          <div style="font-weight:800;color:var(--navy)">📂 CSV / TSV / TXT файл таңдау (басыңыз)</div>
+          <div>Excel-де <b>Файл → Сохранить как → CSV UTF-8</b> жасаңыз немесе кестеден тікелей көшіріп қойыңыз</div>
+        </div>
+        <label for="rawInput">Немесе Excel / WhatsApp тізімін осында қойыңыз (Атауы / Артикул; Саны; Өлшем):</label>
+        <textarea id="rawInput" placeholder="Кабель ВВГнг-LS 3x2.5; 4; бухта&#10;Автомат Easy9 C16; 12; дана&#10;Цемент М400; 20; қап&#10;Гипсокартон Knauf 12.5; 15; лист"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-orange" onclick="parseAndMatch()">⚡ Сметаны есептеу</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="loadSample()">Мысал жүктеу</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="downloadTemplate()">⬇ CSV үлгісі</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="clearInput()">Тазарту</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2️⃣ Сатушы, клиент және жеткізу баптаулары</h2>
+        <label>Сатушы заңды тұлға:</label>
+        <div class="toggle-group">
+          <button type="button" class="toggle-opt active" id="optIp" onclick="setSeller('ip')">
+            <b>ИП БАТЫРХАН</b>
+            <span>УСН • ҚҚС-сыз • Kaspi Bank</span>
+          </button>
+          <button type="button" class="toggle-opt" id="optToo" onclick="setSeller('too')">
+            <b>ТОО «Electicity SHYM»</b>
+            <span>ҚҚС 16% үстінен • ЭСФ • БЦК</span>
+          </button>
+        </div>
+
+        <label>Жеткізу түрі (Шымкент):</label>
+        <div class="toggle-group">
+          <button type="button" class="toggle-opt active" id="optDeliv" onclick="setDelivery('delivery')">
+            <b>🚚 Жеткізу</b>
+            <span>Жеңіл 2 000 ₸ / Ауыр кг·м³</span>
+          </button>
+          <button type="button" class="toggle-opt" id="optPickup" onclick="setDelivery('pickup')">
+            <b>🏪 Өзі алып кету</b>
+            <span>Арғынбеков 5/7 • 0 ₸</span>
+          </button>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="clientName">Клиент / Компания атауы</label>
+            <input type="text" id="clientName" placeholder="Мысалы: ТОО «Оңтүстік Құрылыс»" oninput="renderKP()" />
+          </div>
+          <div>
+            <label for="clientBin">БСН / ИИН (міндетті емес)</label>
+            <input type="text" id="clientBin" placeholder="12 сан" maxlength="12" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12);renderKP()" />
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label for="projectObj">Объект / мекенжай</label>
+            <input type="text" id="projectObj" placeholder="Нұрсат ш/а, ТК «Болашақ»" oninput="renderKP()" />
+          </div>
+          <div>
+            <label for="validUntil">КП жарамдылық мерзімі</label>
+            <input type="date" id="validUntil" onchange="renderKP()" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-navy" onclick="window.print()">🖨 КП басып шығару / PDF</button>
+          <button type="button" class="btn btn-green" onclick="addAllToCart()">🛒 Себетке қосу</button>
+          <button type="button" class="btn btn-light" onclick="exportCsv()">⬇ CSV экспорт</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRINTABLE A4 COMMERCIAL PROPOSAL -->
+    <section class="kp-sheet" id="kpSheet">
+      <div class="kp-head">
+        <div class="kp-logo">
+          <img src="icons/zaurbek-mark.png" alt="ZAURBEK" />
+          <div>
+            <div style="font-size:19px;font-weight:900;color:var(--navy)">КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)</div>
+            <div style="font-size:12px;color:var(--muted)">«Заурбек» — электротовар және құрылыс материалдары (Шымкент)</div>
+          </div>
+        </div>
+        <div class="kp-meta">
+          <div><b>КП №:</b> <span id="kpNumber">KP-2026-001</span></div>
+          <div><b>Күні:</b> <span id="kpDate"></span></div>
+          <div><b>Жарамды:</b> <span id="kpValid"></span></div>
+          <div><b>Тел/WA:</b> +7 (702) 210-05-32</div>
+        </div>
+      </div>
+
+      <div class="kp-parties">
+        <div class="party-box" id="sellerReqsBox"></div>
+        <div class="party-box" id="buyerReqsBox"></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px">#</th>
+              <th>Сметадағы атауы</th>
+              <th>Каталогтан сәйкестік (ауыстыруға болады)</th>
+              <th style="width:72px">Өлшем</th>
+              <th style="width:76px">Саны</th>
+              <th style="width:96px">Бағасы (₸)</th>
+              <th style="width:110px">Сомасы (₸)</th>
+              <th class="btn-del-row" style="width:34px"></th>
+            </tr>
+          </thead>
+          <tbody id="kpBody"></tbody>
+        </table>
+      </div>
+
+      <div class="totals-box">
+        <div class="ship-note" id="shipNote"></div>
+        <table class="sum-table" id="sumTable"></table>
+      </div>
+
+      <div class="sign-row">
+        <div>
+          <b id="signSellerTitle">ИП БАТЫРХАН</b><br/>
+          Қойма / сату бөлімі: Шымкент қ., Арғынбеков көш., 5/7<br/>
+          Байланыс: +7 (702) 210-05-32 • https://zaurbek.kz
+        </div>
+        <div style="text-align:right">
+          Қолы / М.О.: _______________________<br/>
+          <span style="font-size:11px;color:var(--muted)">* Бағалар көрсетілген мерзімге дейін жарамды</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = 'https://api.zaurbek.kz';
+    const SELLERS = {
+      ip: {
+        name: 'ИП БАТЫРХАН',
+        sub: 'УСН • ҚҚС-сыз',
+        bin: '990524400862',
+        bank: 'АО «Kaspi Bank»',
+        bik: 'CASPKZKA',
+        kbe: '19',
+        iban: 'KZ69 722S 0000 3719 6548',
+        addr: 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
+        dir: 'Жеке кәсіпкер'
+      },
+      too: {
+        name: 'ТОО «Electicity SHYM»',
+        sub: 'ҚҚС 16% үстінен • ЭСФ',
+        bin: '231240012624',
+        bank: 'АО «БанкЦентрКредит»',
+        bik: 'KCJBKZKX',
+        kbe: '17',
+        iban: 'KZ74 8562 2031 3488 6649',
+        addr: 'Түркістан обл., Сарыағаш ауд., Ақжар а., О.Тұрғанбек көш., 74',
+        dir: 'Директор: Пулатов Мадиёр Оринбасарович'
+      }
+    };
+
+    const BASE_CATALOG = [
+      { id:'e1', sku:'ZB-E1', titleKk:'Кабель ВВГнг-LS 3×2.5 мм² мыс (50 м)', titleRu:'Кабель ВВГнг-LS 3×2.5 мм² медь (50 м)', brand:'КазКабель', price:34500, unit:'бухта', weightKg:7, volumeM3:0.018, heavy:false },
+      { id:'e2', sku:'ZB-E2', titleKk:'Автоматты ажыратқыш Easy9 16A (1P, C, 230V)', titleRu:'Автоматический выключатель Easy9 16A (1P, C, 230V)', brand:'Schneider Electric', price:2450, unit:'дана', weightKg:0.15, volumeM3:0.001, heavy:false },
+      { id:'e3', sku:'ZB-E3', titleKk:'Дифавтомат ABB DS201 C16 30mA (1P+N, 230V)', titleRu:'Дифавтомат ABB DS201 C16 30mA (1P+N, 230V)', brand:'ABB', price:18900, unit:'дана', weightKg:0.25, volumeM3:0.002, heavy:false },
+      { id:'e4', sku:'ZB-E4', titleKk:'Қос розетка Valena жерге қосуымен (ақ, 16A 250V)', titleRu:'Розетка двойная Valena с заземлением (белая, 16A 250V)', brand:'Legrand', price:3890, unit:'дана', weightKg:0.18, volumeM3:0.001, heavy:false },
+      { id:'e5', sku:'ZB-E5', titleKk:'LED прожектор 100W IP65 (6500K)', titleRu:'LED прожектор 100W IP65 (6500K)', brand:'Philips', price:8900, unit:'дана', weightKg:1.2, volumeM3:0.005, heavy:false },
+      { id:'e6', sku:'ZB-E6', titleKk:'LED төбе шамы (светильник) 36W 4000K', titleRu:'LED светильник потолочный 36W 4000K', brand:'IEK', price:5400, unit:'дана', weightKg:0.9, volumeM3:0.006, heavy:false },
+      { id:'e7', sku:'ZB-E7', titleKk:'Перфоратор Makita HR2470 (780W, SDS-Plus)', titleRu:'Перфоратор Makita HR2470 (780W, SDS-Plus)', brand:'Makita', price:74900, unit:'дана', weightKg:4.5, volumeM3:0.02, heavy:false },
+      { id:'e8', sku:'ZB-E8', titleKk:'Кернеу тұрақтандырғыш АСН-5000/1-Ц', titleRu:'Стабилизатор напряжения АСН-5000/1-Ц', brand:'Ресанта', price:62500, unit:'дана', weightKg:11, volumeM3:0.03, heavy:false },
+      { id:'e9', sku:'ZB-E9', titleKk:'Электр есептегіш Сайман 1-фазалы', titleRu:'Счётчик электроэнергии Saiman 1-фазный', brand:'Saiman', price:19800, unit:'дана', weightKg:0.6, volumeM3:0.004, heavy:false },
+      { id:'e10', sku:'ZB-E10', titleKk:'Электр қалқаны (щиток) ЩРн-П-12 IP41', titleRu:'Щит распределительный IEK ЩРн-П-12 IP41', brand:'IEK', price:9600, unit:'дана', weightKg:1.5, volumeM3:0.012, heavy:false },
+      { id:'b1', sku:'ZB-B1', titleKk:'Цемент Шымкентцемент М400 (50 кг)', titleRu:'Цемент Шымкентцемент М400 (50 кг)', brand:'Шымкентцемент', price:2350, unit:'қап', weightKg:50, volumeM3:0.035, heavy:true },
+      { id:'b2', sku:'ZB-B2', titleKk:'Шпаклевка AlinEX Finish фиништік (20 кг)', titleRu:'Шпатлёвка AlinEX Finish финишная (20 кг)', brand:'AlinEX', price:3250, unit:'қап', weightKg:20, volumeM3:0.02, heavy:true },
+      { id:'b3', sku:'ZB-B3', titleKk:'Плитка желімі Ceresit CM 11 Plus (25 кг)', titleRu:'Клей для плитки Ceresit CM 11 Plus (25 кг)', brand:'Ceresit', price:4150, unit:'қап', weightKg:25, volumeM3:0.022, heavy:true },
+      { id:'b4', sku:'ZB-B4', titleKk:'Гипсокартон Knauf ГКЛ 12.5 мм (2.5×1.2 м)', titleRu:'Гипсокартон Knauf ГКЛ 12.5 мм (2.5×1.2 м)', brand:'Knauf', price:3890, unit:'лист', weightKg:28, volumeM3:0.04, heavy:true },
+      { id:'b5', sku:'ZB-B5', titleKk:'Монтаждық көбік Macroflex 65 (750 мл)', titleRu:'Монтажная пена Macroflex 65 (750 мл)', brand:'Macroflex', price:3190, unit:'дана', weightKg:0.9, volumeM3:0.002, heavy:false },
+      { id:'b6', sku:'ZB-B6', titleKk:'Гофра құбыр ПВХ Ø20 мм зондпен (100 м)', titleRu:'Гофротруба ПВХ Ø20 мм с протяжкой (100 м)', brand:'DKC', price:7800, unit:'бухта', weightKg:4.2, volumeM3:0.045, heavy:false }
+    ];
+
+    let CATALOG = BASE_CATALOG.slice();
+    let sellerId = 'ip';
+    let deliveryType = 'delivery';
+    let rows = [];
+
+    const fmt = n => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+    const HEAVY_REGEX = /цемент|гипсокартон|гкл|knauf|alinex|профиль|штукатур|шпаклев|шпатл|клей|желім|кирпич|арматур|пескобетон|қоспа/i;
+
+    function normText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/[×хx∗*]/g, 'x')
+        .replace(/,/g, '.')
+        .replace(/ё/g, 'е')
+        .replace(/қ/g, 'к').replace(/ғ/g, 'г').replace(/ү|ұ/g, 'у').replace(/ә/g, 'а').replace(/ө/g, 'о').replace(/ң/g, 'н').replace(/і/g, 'и').replace(/һ/g, 'х')
+        .replace(/(\d+)\s*а(?=$|\s|[,;)])/g, '$1a')
+        .replace(/(\d+)\s*в(?=$|\s|[,;)])/g, '$1v')
+        .replace(/(\d+)\s*вт(?=\b|\s|[,;)])/g, '$1w')
+        .replace(/(\d+)\s*ма(?=$|\s|[,;)])/g, '$1ma')
+        .replace(/(\d+)\s*мм(?=\b|\s|[,;)])/g, '$1mm')
+        .replace(/м(\d{3})\b/g, 'm$1')
+        .replace(/([^a-zа-я0-9.+x])/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normUnit(u) {
+      const t = String(u || '').toLowerCase().replace(/[.,]/g, '').trim();
+      if (!t) return '';
+      if (/^(м|метр\w*|погм|мп|m)$/.test(t)) return 'метр';
+      if (/^(бухт\w*|орам\w*|рулон\w*|coil)$/.test(t)) return 'бухта';
+      if (/^(дана|шт\w*|ед|pcs)$/.test(t)) return 'дана';
+      if (/^(қап|кап|меш\w*|bag)$/.test(t)) return 'қап';
+      if (/^(лист\w*|парақ|парак)$/.test(t)) return 'лист';
+      if (/^(кг|kg|килогр\w*)$/.test(t)) return 'кг';
+      return t;
+    }
+
+    function extractSpecs(raw) {
+      const s = normText(raw);
+      const spec = {
+        section: null, amps: null, curve: null, poles: null,
+        ma: null, voltage: null, watt: null, grade: null,
+        thickness: null, diam: null, packMeters: null, packKg: null
+      };
+      const isSheet = /гипсокартон|гкл|knauf/.test(s);
+      // Cable cross-section (e.g. 3x2.5, 3x4, 2x1.5) — skip sheet sizes like 2.5x1.2 on drywall
+      const secMatch = !isSheet && s.match(/\b([1-5])\s*x\s*(\d+(?:\.\d+)?)\b/);
+      if (secMatch) {
+        const area = String(parseFloat(secMatch[2]));
+        spec.section = `${secMatch[1]}x${area}`;
+      }
+      // Amperage & trip curve: C32, B16, D40 or 16A, 32A
+      const curveAmp = s.match(/(?:^|\s)([abcd])(6|10|13|16|20|25|32|40|50|63|80|100|125)(?:\b|a)/);
+      if (curveAmp) {
+        spec.curve = curveAmp[1].toUpperCase();
+        spec.amps = curveAmp[2];
+      } else {
+        const ampOnly = s.match(/(?:^|\s)(\d{1,3})a(?:\b|\s)/);
+        if (ampOnly) spec.amps = String(parseInt(ampOnly[1], 10));
+        if (/автомат|выключ|ажырат|диф/.test(s)) {
+          const stCurve = String(raw || '').match(/(?:^|[\s,(])([ABCD])(?=[\s,)]|$)/);
+          if (stCurve) spec.curve = stCurve[1].toUpperCase();
+        }
+      }
+      // Poles: 1P, 2P, 3P, 4P, 1P+N, 3P+N
+      const poleM = s.match(/(?:^|\s)([1-4])p(\+n)?(?:\b|\s)/);
+      if (poleM) spec.poles = poleM[1] + 'p' + (poleM[2] || '');
+      // Leakage current mA
+      const maM = s.match(/(?:^|\s)(\d{2,3})ma(?=$|\s)/);
+      if (maM) spec.ma = maM[1];
+      // Voltage (V)
+      const vM = s.match(/(?:^|\s)(12|24|36|110|220|230|240|250|380|400)v(?:\b|\s)/);
+      if (vM) spec.voltage = vM[1];
+      // Wattage (W)
+      const wM = s.match(/(?:^|\s)(\d{1,4})w(?:\b|\s)/);
+      if (wM) spec.watt = wM[1];
+      // Cement grade M400 / M500
+      const grM = s.match(/\bm(300|400|500|600)\b/);
+      if (grM) spec.grade = 'M' + grM[1];
+      // Drywall thickness
+      if (isSheet) {
+        const thM = s.match(/(\d+(?:\.\d+)?)\s*mm\b/);
+        if (thM) spec.thickness = String(parseFloat(thM[1]));
+      }
+      // Diameter (conduit)
+      const dM = s.match(/(?:ø|диаметр\s*|d)\s*(\d{2,3})\b/);
+      if (dM) spec.diam = dM[1];
+      // Pack length in meters: (50 м), (100 м)
+      const rawLow = String(raw || '').toLowerCase();
+      const pm = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:м|m|метр\w*)\s*\)/);
+      if (pm) spec.packMeters = parseFloat(pm[1].replace(',', '.'));
+      // Pack weight in kg: (50 кг), (20 кг), (25 кг)
+      const pk = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:кг|kg)\s*\)/);
+      if (pk) spec.packKg = parseFloat(pk[1].replace(',', '.'));
+      return spec;
+    }
+
+    function getProductPackInfo(p) {
+      const sp = extractSpecs(`${p.titleKk} ${p.titleRu}`);
+      const u = normUnit(p.unit || 'дана');
+      let packMeters = Number(p.packMeters || sp.packMeters || 0);
+      let packKg = Number(p.packKg || sp.packKg || 0);
+      if (!packKg && u === 'қап' && Number(p.weightKg) > 0) packKg = Number(p.weightKg);
+      return { unit: u, packMeters, packKg, specs: sp };
+    }
+
+    function checkStrictCompatibility(reqSpec, prodSpec, reqUnitNorm, p) {
+      const info = getProductPackInfo(p);
+      // 1. Cable cross-section MUST match strictly
+      if (reqSpec.section) {
+        if (!prodSpec.section || prodSpec.section !== reqSpec.section) {
+          return { ok: false, reason: `қима ${reqSpec.section.replace('x','×')} ≠ ${prodSpec.section ? prodSpec.section.replace('x','×') : 'басқа'}` };
+        }
+      }
+      // 2. Breaker/RCD amperage MUST match strictly
+      if (reqSpec.amps) {
+        if (!prodSpec.amps || prodSpec.amps !== reqSpec.amps) {
+          return { ok: false, reason: `ампераж ${reqSpec.amps}A ≠ ${prodSpec.amps ? prodSpec.amps + 'A' : 'басқа'}` };
+        }
+      }
+      // 3. Trip curve (C vs B vs D) if both specify curve
+      if (reqSpec.curve && (!prodSpec.curve || reqSpec.curve !== prodSpec.curve)) {
+        return { ok: false, reason: `сипаттама ${reqSpec.curve} ≠ ${prodSpec.curve || 'белгісіз'}` };
+      }
+      // 4. Poles (1P / 2P / 3P / 1P+N)
+      if (reqSpec.poles && (!prodSpec.poles || reqSpec.poles !== prodSpec.poles)) {
+        return { ok: false, reason: `полюс ${reqSpec.poles.toUpperCase()} ≠ ${prodSpec.poles ? prodSpec.poles.toUpperCase() : 'белгісіз'}` };
+      }
+      // 5. Leakage current mA
+      if (reqSpec.ma && (!prodSpec.ma || reqSpec.ma !== prodSpec.ma)) {
+        return { ok: false, reason: `тоқ ${reqSpec.ma}mA ≠ ${prodSpec.ma ? prodSpec.ma + 'mA' : 'белгісіз'}` };
+      }
+      // 6. Voltage MUST match strictly
+      if (reqSpec.voltage && (!prodSpec.voltage || reqSpec.voltage !== prodSpec.voltage)) {
+        return { ok: false, reason: `кернеу ${reqSpec.voltage}V ≠ ${prodSpec.voltage ? prodSpec.voltage + 'V' : 'белгісіз'}` };
+      }
+      // 7. Wattage MUST match strictly
+      if (reqSpec.watt && (!prodSpec.watt || reqSpec.watt !== prodSpec.watt)) {
+        return { ok: false, reason: `қуат ${reqSpec.watt}W ≠ ${prodSpec.watt ? prodSpec.watt + 'W' : 'басқа'}` };
+      }
+      // 8. Cement grade
+      if (reqSpec.grade && (!prodSpec.grade || reqSpec.grade !== prodSpec.grade)) {
+        return { ok: false, reason: `марка ${reqSpec.grade} ≠ ${prodSpec.grade || 'басқа'}` };
+      }
+      // 9. Drywall thickness
+      if (reqSpec.thickness && (!prodSpec.thickness || reqSpec.thickness !== prodSpec.thickness)) {
+        return { ok: false, reason: `қалыңдық ${reqSpec.thickness}мм ≠ ${prodSpec.thickness ? prodSpec.thickness + 'мм' : 'басқа'}` };
+      }
+      // 10. Conduit diameter
+      if (reqSpec.diam && (!prodSpec.diam || reqSpec.diam !== prodSpec.diam)) {
+        return { ok: false, reason: `диаметр Ø${reqSpec.diam} ≠ ${prodSpec.diam ? 'Ø' + prodSpec.diam : 'басқа'}` };
+      }
+      // 11. Unit compatibility (allow exact OR known pack conversion e.g. метр -> бухта 50м, кг -> қап 50кг)
+      if (reqUnitNorm && reqUnitNorm !== info.unit) {
+        const canMeterToCoil = (reqUnitNorm === 'метр' && info.unit === 'бухта' && info.packMeters > 0);
+        const canKgToBag = (reqUnitNorm === 'кг' && info.unit === 'қап' && info.packKg > 0);
+        if (!canMeterToCoil && !canKgToBag) {
+          return { ok: false, reason: `өлшем ${reqUnitNorm} ≠ ${info.unit}` };
+        }
+      }
+      return { ok: true, reason: '' };
+    }
+
+    function computeConvertedQty(rawQty, rawUnitNorm, p) {
+      const q = Math.max(0.01, Number(rawQty) || 1);
+      if (!p) return { qty: Math.ceil(q), unit: rawUnitNorm || 'дана', convNote: '' };
+      const info = getProductPackInfo(p);
+      if (rawUnitNorm === 'метр' && info.unit === 'бухта' && info.packMeters > 0) {
+        const packs = Math.ceil(q / info.packMeters);
+        const totalM = packs * info.packMeters;
+        const extra = totalM > q ? ` (қосымша ${+(totalM - q).toFixed(1)} м)` : '';
+        return { qty: packs, unit: 'бухта', convNote: `${q} м → ${packs} бухта × ${info.packMeters} м${extra}` };
+      }
+      if (rawUnitNorm === 'кг' && info.unit === 'қап' && info.packKg > 0) {
+        const bags = Math.ceil(q / info.packKg);
+        const totalKg = bags * info.packKg;
+        const extra = totalKg > q ? ` (+${+(totalKg - q).toFixed(1)} кг)` : '';
+        return { qty: bags, unit: 'қап', convNote: `${q} кг → ${bags} қап × ${info.packKg} кг${extra}` };
+      }
+      return { qty: Math.max(1, Math.round(q)), unit: info.unit || rawUnitNorm || 'дана', convNote: '' };
+    }
+
+    function matchProduct(rawName, rawUnit) {
+      const q = normText(rawName);
+      if (!q) return { product: null, reason: 'Атауы бос' };
+      const reqUnitNorm = normUnit(rawUnit);
+      const reqSpec = extractSpecs(rawName);
+
+      // Direct ID or SKU match (still verify unit compatibility!)
+      const exactId = CATALOG.find(p => normText(p.id) === q || (p.sku && normText(p.sku) === q));
+      if (exactId) {
+        const chk = checkStrictCompatibility(reqSpec, getProductPackInfo(exactId).specs, reqUnitNorm, exactId);
+        if (chk.ok) return { product: exactId, score: 100, reason: '' };
+        return { product: null, reason: chk.reason };
+      }
+
+      const stop = new Set(['мм','кг','м','в','а','ls','plus','finish','pvh','пвх','мыс','медь','ақ','белая','белый','финиш','фиништік','финишная']);
+      const qTokens = q.split(' ').filter(t => (t.length >= 2 || /\d/.test(t)) && !stop.has(t));
+
+      let best = null;
+      let bestScore = 0;
+      let bestRejected = null;
+      let bestRejectedScore = 0;
+
+      for (const p of CATALOG) {
+        const hay = normText(`${p.id} ${p.sku || ''} ${p.brand || ''} ${p.titleKk} ${p.titleRu}`);
+        const pInfo = getProductPackInfo(p);
+        let score = 0;
+        for (const t of qTokens) {
+          if (hay.includes(t)) score += (t.length >= 4 || /\d/.test(t)) ? 3 : 1.5;
+          else if (/^[abcd]\d+$/.test(t) && hay.includes(t.slice(1) + 'a')) score += 2.5;
+          else if (/кабел|сым/.test(t) && /кабел|сым/.test(hay)) score += 3;
+          else if (/автомат|выключ|ажырат/.test(t) && /автомат|выключ|ажырат/.test(hay)) score += 3;
+          else if (/розетк/.test(t) && /розетк/.test(hay)) score += 3;
+          else if (/щит|қалқан/.test(t) && /щит|калкан/.test(hay)) score += 3;
+          else if (/гофр/.test(t) && /гофр/.test(hay)) score += 3;
+          else if (/цемент/.test(t) && /цемент/.test(hay)) score += 3;
+          else if (/гипсокартон|гкл/.test(t) && /гипсокартон|гкл/.test(hay)) score += 3;
+        }
+        if (score < 3) continue;
+        const chk = checkStrictCompatibility(reqSpec, pInfo.specs, reqUnitNorm, p);
+        if (!chk.ok) {
+          if (score > bestRejectedScore) { bestRejectedScore = score; bestRejected = chk.reason; }
+          continue;
+        }
+        if (score > bestScore) { bestScore = score; best = p; }
+      }
+      if (best) return { product: best, score: bestScore, reason: '' };
+      return { product: null, score: 0, reason: bestRejected || 'Каталогта дәл сәйкестік жоқ' };
+    }
+
+    function calcDelivery(items) {
+      if (!items.length || deliveryType === 'pickup') {
+        return { fee: 0, mode: 'pickup', weightKg: 0, volumeM3: 0, breakdown: 'Өзі алып кету (Арғынбеков көш., 5/7) — 0 ₸' };
+      }
+      let weightKg = 0, volumeM3 = 0, hasHeavy = false;
+      for (const it of items) {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const w = Number(it.weightKg) || (HEAVY_REGEX.test(it.name) ? 25 : 0.8);
+        const v = Number(it.volumeM3) || (HEAVY_REGEX.test(it.name) ? 0.025 : 0.004);
+        weightKg += w * qty;
+        volumeM3 += v * qty;
+        if (it.heavy || HEAVY_REGEX.test(it.name)) hasHeavy = true;
+      }
+      weightKg = +weightKg.toFixed(1);
+      volumeM3 = +volumeM3.toFixed(2);
+      if (!hasHeavy && weightKg <= 50 && volumeM3 <= 0.35) {
+        return { fee: 2000, mode: 'light', weightKg, volumeM3, breakdown: `Жеңіл тауар (${weightKg} кг, ${volumeM3} м³) — бірыңғай 2 000 ₸` };
+      }
+      const extraW = weightKg > 100 ? Math.ceil((weightKg - 100) / 300) * 1500 : 0;
+      const extraV = volumeM3 > 1 ? Math.ceil(volumeM3 - 1) * 1000 : 0;
+      const fee = 4500 + extraW + extraV;
+      return {
+        fee, mode: 'heavy', weightKg, volumeM3,
+        breakdown: `Ауыр / көлемді жүк (${weightKg} кг, ${volumeM3} м³): база 4 500 ₸${extraW ? ` + салмақ ${extraW} ₸` : ''}${extraV ? ` + көлем ${extraV} ₸` : ''}`
+      };
+    }
+
+    function parseLineSmart(line) {
+      let parts = line.split(/[;\t|]/).map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const rawName = parts[0];
+        const qtyStr = String(parts[1]).replace(',', '.');
+        const n = parseFloat(qtyStr.replace(/[^0-9.]/g, ''));
+        const unitFromQty = qtyStr.replace(/[0-9.\s]/g, '');
+        return { rawName, rawQty: isFinite(n) && n > 0 ? n : 1, rawUnit: parts[2] || unitFromQty || '' };
+      }
+      // Leading quantity: "100 метр кабель ВВГнг-LS 3x2.5"
+      const lead = line.match(/^(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)(?:\s+|-|–|—)+(.+)$/i);
+      if (lead) {
+        return { rawName: lead[3].trim(), rawQty: parseFloat(lead[1].replace(',', '.')) || 1, rawUnit: lead[2].trim() };
+      }
+      // Trailing quantity: "Кабель ВВГнг-LS 3x2.5 - 100 метр" or "Автомат C32 4 шт"
+      const trail = line.match(/^(.*?)[\s\-–—]+(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)?\.?$/i);
+      if (trail && trail[1].trim()) {
+        return { rawName: trail[1].trim(), rawQty: parseFloat(trail[2].replace(',', '.')) || 1, rawUnit: (trail[3] || '').trim() };
+      }
+      return { rawName: line, rawQty: 1, rawUnit: '' };
+    }
+
+    function parseAndMatch() {
+      const text = document.getElementById('rawInput').value.trim();
+      if (!text) { showToast('Алдымен материалдар тізімін енгізіңіз'); return; }
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        if (/^(атауы|наименование|товар|name|№)/i.test(line)) continue;
+        const { rawName, rawQty, rawUnit } = parseLineSmart(line);
+        const rawUnitNorm = normUnit(rawUnit);
+        const hit = matchProduct(rawName, rawUnitNorm);
+        if (hit && hit.product) {
+          const p = hit.product;
+          const conv = computeConvertedQty(rawQty, rawUnitNorm, p);
+          parsed.push({
+            rawName, rawQty, rawUnit: rawUnit || conv.unit, rawUnitNorm,
+            productId: p.id, name: p.titleKk, unit: conv.unit, convNote: conv.convNote,
+            qty: conv.qty, price: p.price, weightKg: p.weightKg || 0, volumeM3: p.volumeM3 || 0,
+            heavy: !!p.heavy, matched: true, missReason: ''
+          });
+        } else {
+          parsed.push({
+            rawName, rawQty, rawUnit: rawUnit || 'дана', rawUnitNorm,
+            productId: '', name: rawName, unit: rawUnitNorm || rawUnit || 'дана', convNote: '',
+            qty: Math.max(1, Math.round(rawQty)), price: 0, weightKg: 0, volumeM3: 0,
+            heavy: HEAVY_REGEX.test(rawName), matched: false, missReason: (hit && hit.reason) || 'Каталогта жоқ'
+          });
+        }
+      }
+      rows = parsed;
+      renderKP();
+      const okCount = rows.filter(r => r.matched).length;
+      const missCount = rows.length - okCount;
+      showToast(`${rows.length} жол • ${okCount} дәл сәйкесті${missCount ? ` • ${missCount} тексеру қажет` : ''}`);
+    }
+
+    function setSeller(id) {
+      sellerId = id === 'too' ? 'too' : 'ip';
+      document.getElementById('optIp').className = 'toggle-opt' + (sellerId === 'ip' ? ' active' : '');
+      document.getElementById('optToo').className = 'toggle-opt' + (sellerId === 'too' ? ' active-blue' : '');
+      renderKP();
+    }
+
+    function setDelivery(mode) {
+      deliveryType = mode === 'pickup' ? 'pickup' : 'delivery';
+      document.getElementById('optDeliv').className = 'toggle-opt' + (deliveryType === 'delivery' ? ' active' : '');
+      document.getElementById('optPickup').className = 'toggle-opt' + (deliveryType === 'pickup' ? ' active' : '');
+      renderKP();
+    }
+
+    function onRowSelect(idx, prodId) {
+      const r = rows[idx]; if (!r) return;
+      if (!prodId) { r.productId = ''; r.matched = false; r.price = 0; r.convNote = ''; r.missReason = 'Қолмен баға енгізу'; renderKP(); return; }
+      const p = CATALOG.find(x => x.id === prodId);
+      if (p) {
+        const conv = computeConvertedQty(r.rawQty || r.qty, r.rawUnitNorm || normUnit(r.rawUnit), p);
+        r.productId = p.id; r.name = p.titleKk; r.price = p.price; r.unit = conv.unit; r.qty = conv.qty; r.convNote = conv.convNote;
+        r.weightKg = p.weightKg || 0; r.volumeM3 = p.volumeM3 || 0; r.heavy = !!p.heavy; r.matched = true; r.missReason = '';
+      }
+      renderKP();
+    }
+
+    function onRowQty(idx, val) {
+      const r = rows[idx]; if (!r) return;
+      r.qty = Math.max(1, parseFloat(String(val).replace(',', '.')) || 1);
+      r.convNote = '';
+      renderKP();
+    }
+
+    function onRowPrice(idx, val) {
+      const r = rows[idx]; if (!r) return;
+      r.price = Math.max(0, Math.round(Number(val) || 0));
+      renderKP();
+    }
+
+    function removeRow(idx) {
+      rows.splice(idx, 1);
+      renderKP();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function renderKP() {
+      const ent = SELLERS[sellerId];
+      document.getElementById('sellerReqsBox').innerHTML = `
+        <b class="lbl">Жеткізуші / Поставщик (${ent.sub})</b>
+        <div><b>${ent.name}</b> • БИН/ИИН: ${ent.bin}</div>
+        <div>Банк: ${ent.bank} • БИК: ${ent.bik} • КБе: ${ent.kbe}</div>
+        <div>ИИК: <b>${ent.iban}</b></div>
+        <div>${ent.addr}</div>
+      `;
+      const cn = document.getElementById('clientName').value.trim() || 'Көрсетілмеген';
+      const cb = document.getElementById('clientBin').value.trim();
+      const po = document.getElementById('projectObj').value.trim() || 'Шымкент қ.';
+      document.getElementById('buyerReqsBox').innerHTML = `
+        <b class="lbl">Тапсырыс беруші / Заказчик</b>
+        <div><b>${esc(cn)}</b>${cb ? ` • БИН/ИИН: ${esc(cb)}` : ''}</div>
+        <div>Объект: ${esc(po)}</div>
+        <div>Төлем шарты: ${sellerId === 'too' ? 'Счет на оплату (ҚҚС 16%, ЭСФ)' : 'Kaspi / Halyk / Freedom / Шот (ҚҚС-сыз)'}</div>
+      `;
+      document.getElementById('signSellerTitle').textContent = `${ent.name} (${ent.dir})`;
+      const vd = document.getElementById('validUntil').value;
+      document.getElementById('kpValid').textContent = vd ? vd.split('-').reverse().join('.') : '—';
+
+      const tbody = document.getElementById('kpBody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Тізім бос — жоғарыда материалдар тізімін қойып <b>«⚡ Сметаны есептеу»</b> батырмасын басыңыз.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map((r, i) => {
+          const opts = `<option value="">— Қолмен баға енгізу / Табылмады —</option>` + CATALOG.map(p =>
+            `<option value="${esc(p.id)}" ${r.productId === p.id ? 'selected' : ''}>${esc(p.titleKk)} (${p.price} ₸ / ${esc(p.unit || 'дана')})</option>`
+          ).join('');
+          const sum = Math.round(r.price * r.qty);
+          const badge = r.matched
+            ? `<span class="match-ok">✓ Дәл сәйкесті</span>`
+            : `<span class="match-miss">! ${esc(r.missReason || 'Табылмады')}</span>`;
+          const convHtml = r.convNote
+            ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🔄 ${esc(r.convNote)}</div>`
+            : '';
+          return `<tr style="${r.matched ? '' : 'background:#fffbfb'}">
+            <td class="num">${i + 1}</td>
+            <td><div><b>${esc(r.rawName)}</b></div><div style="margin-top:2px">${badge}</div>${convHtml}</td>
+            <td><select style="font-size:12px;padding:5px 7px" onchange="onRowSelect(${i}, this.value)">${opts}</select></td>
+            <td><b>${esc(r.unit)}</b></td>
+            <td><input class="inline-edit" type="text" value="${r.qty}" style="width:62px;padding:5px 6px;text-align:right" onchange="onRowQty(${i}, this.value)" /></td>
+            <td class="num"><input class="inline-edit" type="text" value="${r.price}" style="width:82px;padding:5px 6px;text-align:right" onchange="onRowPrice(${i}, this.value)" /></td>
+            <td class="num"><b>${fmt(sum)}</b></td>
+            <td class="btn-del-row" style="text-align:center"><button type="button" onclick="removeRow(${i})" style="border:0;background:transparent;color:#b91c1c;cursor:pointer;font-weight:900">✕</button></td>
+          </tr>`;
+        }).join('');
+      }
+
+      const subtotal = rows.reduce((s, r) => s + Math.round(r.price * r.qty), 0);
+      const deliv = calcDelivery(rows.filter(r => r.price > 0));
+      const baseTotal = subtotal + deliv.fee;
+      const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
+      const grand = baseTotal + vat16;
+      const cashback = Math.round(subtotal * 0.02);
+      const missCount = rows.filter(r => !r.matched).length;
+
+      document.getElementById('shipNote').innerHTML = `
+        <div style="font-weight:800;margin-bottom:4px">🚚 Жеткізу есебі (${deliv.mode === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл тауар'})</div>
+        <div>${esc(deliv.breakdown)}</div>
+        ${missCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:800;font-size:11.5px">⚠️ ${missCount} жол каталогта дәл сәйкес келмеді (қима / ампераж / өлшем). Менеджер нақтылайды немесе тізімнен қолмен таңдаңыз.</div>` : ''}
+        <div style="margin-top:6px;color:#475569;font-size:11.5px">🎁 <b>2% кэшбек</b> тек тауар сомасынан (${fmt(subtotal)}) есептеледі және төлем расталғаннан кейін клиент шотына түседі.</div>
+      `;
+      document.getElementById('sumTable').innerHTML = `
+        <tr><td>Тауарлар сомасы (${rows.filter(r => r.matched || r.price > 0).length} поз.)</td><td class="num"><b>${fmt(subtotal)}</b></td></tr>
+        <tr><td>Жеткізу (${deliv.weightKg} кг / ${deliv.volumeM3} м³)</td><td class="num"><b>${fmt(deliv.fee)}</b></td></tr>
+        ${sellerId === 'too' ? `<tr><td>ҚҚС 16% (үстінен, ЭСФ)</td><td class="num"><b>${fmt(vat16)}</b></td></tr>` : ''}
+        <tr class="sum-cb"><td>🎁 Кэшбек 2% (төлем расталған соң)</td><td class="num">+${fmt(cashback)}</td></tr>
+        <tr class="grand"><td>БАРЛЫҒЫ ТӨЛЕУГЕ</td><td class="num">${fmt(grand)}</td></tr>
+      `;
+    }
+
+    function loadSample() {
+      document.getElementById('rawInput').value = [
+        'Кабель ВВГнг-LS 3×2.5; 100; метр',
+        'Автомат Easy9 C16; 12; дана',
+        'Автомат C32; 4; дана',
+        'Кабель ВВГнг-LS 3×4; 50; метр',
+        'Дифавтомат ABB C16 30mA; 2; дана',
+        'Розетка двойная Valena; 18; дана',
+        'Щит ЩРн-П-12; 1; дана',
+        'Гофра 20 мм; 2; бухта',
+        'Цемент М400 50кг; 10; қап',
+        'AlinEX Finish; 6; қап',
+        'Гипсокартон Knauf 12.5; 12; лист'
+      ].join('\n');
+      parseAndMatch();
+    }
+
+    function clearInput() {
+      document.getElementById('rawInput').value = '';
+      rows = [];
+      renderKP();
+    }
+
+    function handleFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('rawInput').value = String(reader.result || '');
+        parseAndMatch();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function downloadTemplate() {
+      const csv = '\uFEFFАтауы немесе артикул;Саны;Өлшем\nКабель ВВГнг-LS 3x2.5;4;бухта\nАвтомат Easy9 16A;10;дана\nЦемент М400;15;қап\n';
+      triggerDownload(csv, 'zaurbek_smeta_template.csv', 'text/csv;charset=utf-8');
+    }
+
+    function exportCsv() {
+      if (!rows.length) { showToast('Экспорттау үшін смета бос'); return; }
+      const lines = ['№;Сметадағы атауы;Тауар;Өлшем;Саны;Бағасы (₸);Сомасы (₸)'];
+      rows.forEach((r, i) => lines.push(`${i+1};"${r.rawName.replace(/"/g,'""')}";"${r.name.replace(/"/g,'""')}";${r.unit};${r.qty};${r.price};${Math.round(r.price*r.qty)}`));
+      triggerDownload('\uFEFF' + lines.join('\n'), `zaurbek_kp_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8');
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    function addAllToCart() {
+      const matched = rows.filter(r => r.matched && r.productId && r.qty > 0);
+      if (!matched.length) { showToast('Каталогтан сәйкестірілген тауар жоқ'); return; }
+      const payload = matched.map(r => ({
+        id: r.productId, title: r.name, price: r.price, qty: Math.max(1, Math.round(r.qty)),
+        unit: r.unit, weightKg: r.weightKg, volumeM3: r.volumeM3, heavy: r.heavy
+      }));
+      try {
+        localStorage.setItem('zaurbek_smeta_import_v1', JSON.stringify({ sellerId, deliveryType, items: payload, createdAt: Date.now() }));
+      } catch {}
+      showToast(`${matched.length} тауар себетке жіберілді!`);
+      const isNativeApk = Boolean(window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost');
+      setTimeout(() => { location.href = (isNativeApk ? 'index.html' : 'app.html') + '?from=smeta'; }, 600);
+    }
+
+    let toastT = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastT);
+      toastT = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    async function loadLiveCatalog() {
+      try {
+        const res = await fetch(`${API_BASE}/api/products`, { signal: AbortSignal.timeout(6000) });
+        if (!res.ok) return;
+        const data = await res.json();
+        const apiRows = Array.isArray(data.products) ? data.products : [];
+        for (const p of apiRows) {
+          const mapped = {
+            id: String(p.id), sku: String(p.id), titleKk: p.title_kk || p.title_ru || String(p.id),
+            titleRu: p.title_ru || p.title_kk || String(p.id), brand: p.manufacturer || '',
+            price: Number(p.price) || 0, unit: p.unit || 'дана',
+            weightKg: Number(p.weight_kg || 0), volumeM3: Number(p.volume_m3 || 0), heavy: Boolean(Number(p.heavy || 0))
+          };
+          const idx = CATALOG.findIndex(x => x.id === mapped.id);
+          if (idx >= 0) CATALOG[idx] = { ...CATALOG[idx], ...mapped };
+          else CATALOG.push(mapped);
+        }
+        document.getElementById('catalogStatus').textContent = `Каталог: ${CATALOG.length} тауар (live сервер қосылған)`;
+      } catch {}
+    }
+
+    (function init() {
+      const now = new Date();
+      document.getElementById('kpDate').textContent = now.toLocaleDateString('kk-KZ');
+      document.getElementById('kpNumber').textContent = 'KP-' + now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + '-' + String(Math.floor(100+Math.random()*899));
+      const v = new Date(now.getTime() + 7 * 86400000);
+      document.getElementById('validUntil').value = v.toISOString().slice(0, 10);
+      loadSample();
+      if (window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost') { const al = document.getElementById('navAppLink'); if (al) al.href = 'index.html'; }
+      loadLiveCatalog();
+    })();
+  </script>
+</body>
+</html>

@@ -105,7 +105,7 @@
       </a>
       <nav class="nav-links">
         <a href="./">🏪 Сайт</a>
-        <a href="app.html">📱 Қосымша</a>
+        <a href="app.html" id="navAppLink">📱 Қосымша</a>
         <a href="offer.html">📄 Оферта</a>
       </nav>
     </div>
@@ -293,9 +293,9 @@
 
     const BASE_CATALOG = [
       { id:'e1', sku:'ZB-E1', titleKk:'Кабель ВВГнг-LS 3×2.5 мм² мыс (50 м)', titleRu:'Кабель ВВГнг-LS 3×2.5 мм² медь (50 м)', brand:'КазКабель', price:34500, unit:'бухта', weightKg:7, volumeM3:0.018, heavy:false },
-      { id:'e2', sku:'ZB-E2', titleKk:'Автоматты ажыратқыш Easy9 16A (1P, C)', titleRu:'Автоматический выключатель Easy9 16A (1P, C)', brand:'Schneider Electric', price:2450, unit:'дана', weightKg:0.15, volumeM3:0.001, heavy:false },
-      { id:'e3', sku:'ZB-E3', titleKk:'Дифавтомат ABB DS201 C16 30mA (1P+N)', titleRu:'Дифавтомат ABB DS201 C16 30mA (1P+N)', brand:'ABB', price:18900, unit:'дана', weightKg:0.25, volumeM3:0.002, heavy:false },
-      { id:'e4', sku:'ZB-E4', titleKk:'Қос розетка Valena жерге қосуымен (ақ)', titleRu:'Розетка двойная Valena с заземлением (белая)', brand:'Legrand', price:3890, unit:'дана', weightKg:0.18, volumeM3:0.001, heavy:false },
+      { id:'e2', sku:'ZB-E2', titleKk:'Автоматты ажыратқыш Easy9 16A (1P, C, 230V)', titleRu:'Автоматический выключатель Easy9 16A (1P, C, 230V)', brand:'Schneider Electric', price:2450, unit:'дана', weightKg:0.15, volumeM3:0.001, heavy:false },
+      { id:'e3', sku:'ZB-E3', titleKk:'Дифавтомат ABB DS201 C16 30mA (1P+N, 230V)', titleRu:'Дифавтомат ABB DS201 C16 30mA (1P+N, 230V)', brand:'ABB', price:18900, unit:'дана', weightKg:0.25, volumeM3:0.002, heavy:false },
+      { id:'e4', sku:'ZB-E4', titleKk:'Қос розетка Valena жерге қосуымен (ақ, 16A 250V)', titleRu:'Розетка двойная Valena с заземлением (белая, 16A 250V)', brand:'Legrand', price:3890, unit:'дана', weightKg:0.18, volumeM3:0.001, heavy:false },
       { id:'e5', sku:'ZB-E5', titleKk:'LED прожектор 100W IP65 (6500K)', titleRu:'LED прожектор 100W IP65 (6500K)', brand:'Philips', price:8900, unit:'дана', weightKg:1.2, volumeM3:0.005, heavy:false },
       { id:'e6', sku:'ZB-E6', titleKk:'LED төбе шамы (светильник) 36W 4000K', titleRu:'LED светильник потолочный 36W 4000K', brand:'IEK', price:5400, unit:'дана', weightKg:0.9, volumeM3:0.006, heavy:false },
       { id:'e7', sku:'ZB-E7', titleKk:'Перфоратор Makita HR2470 (780W, SDS-Plus)', titleRu:'Перфоратор Makita HR2470 (780W, SDS-Plus)', brand:'Makita', price:74900, unit:'дана', weightKg:4.5, volumeM3:0.02, heavy:false },
@@ -321,36 +321,225 @@
     function normText(s) {
       return String(s || '')
         .toLowerCase()
-        .replace(/[×хx]/g, 'x')
+        .replace(/[×хx∗*]/g, 'x')
         .replace(/,/g, '.')
         .replace(/ё/g, 'е')
         .replace(/қ/g, 'к').replace(/ғ/g, 'г').replace(/ү|ұ/g, 'у').replace(/ә/g, 'а').replace(/ө/g, 'о').replace(/ң/g, 'н').replace(/і/g, 'и').replace(/һ/g, 'х')
-        .replace(/м(\d{3})/g, 'm$1')
-        .replace(/[^a-zа-я0-9.x]+/g, ' ')
+        .replace(/(\d+)\s*а(?=$|\s|[,;)])/g, '$1a')
+        .replace(/(\d+)\s*в(?=$|\s|[,;)])/g, '$1v')
+        .replace(/(\d+)\s*вт(?=\b|\s|[,;)])/g, '$1w')
+        .replace(/(\d+)\s*ма(?=$|\s|[,;)])/g, '$1ma')
+        .replace(/(\d+)\s*мм(?=\b|\s|[,;)])/g, '$1mm')
+        .replace(/м(\d{3})\b/g, 'm$1')
+        .replace(/([^a-zа-я0-9.+x])/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim();
     }
 
-    function matchProduct(rawName) {
-      const q = normText(rawName);
-      if (!q) return null;
-      // Direct ID or SKU match
-      const exactId = CATALOG.find(p => normText(p.id) === q || (p.sku && normText(p.sku) === q));
-      if (exactId) return { product: exactId, score: 100 };
+    function normUnit(u) {
+      const t = String(u || '').toLowerCase().replace(/[.,]/g, '').trim();
+      if (!t) return '';
+      if (/^(м|метр\w*|погм|мп|m)$/.test(t)) return 'метр';
+      if (/^(бухт\w*|орам\w*|рулон\w*|coil)$/.test(t)) return 'бухта';
+      if (/^(дана|шт\w*|ед|pcs)$/.test(t)) return 'дана';
+      if (/^(қап|кап|меш\w*|bag)$/.test(t)) return 'қап';
+      if (/^(лист\w*|парақ|парак)$/.test(t)) return 'лист';
+      if (/^(кг|kg|килогр\w*)$/.test(t)) return 'кг';
+      return t;
+    }
 
-      const qTokens = q.split(' ').filter(t => t.length >= 2 || /\d/.test(t));
+    function extractSpecs(raw) {
+      const s = normText(raw);
+      const spec = {
+        section: null, amps: null, curve: null, poles: null,
+        ma: null, voltage: null, watt: null, grade: null,
+        thickness: null, diam: null, packMeters: null, packKg: null
+      };
+      const isSheet = /гипсокартон|гкл|knauf/.test(s);
+      // Cable cross-section (e.g. 3x2.5, 3x4, 2x1.5) — skip sheet sizes like 2.5x1.2 on drywall
+      const secMatch = !isSheet && s.match(/\b([1-5])\s*x\s*(\d+(?:\.\d+)?)\b/);
+      if (secMatch) {
+        const area = String(parseFloat(secMatch[2]));
+        spec.section = `${secMatch[1]}x${area}`;
+      }
+      // Amperage & trip curve: C32, B16, D40 or 16A, 32A
+      const curveAmp = s.match(/(?:^|\s)([abcd])(6|10|13|16|20|25|32|40|50|63|80|100|125)(?:\b|a)/);
+      if (curveAmp) {
+        spec.curve = curveAmp[1].toUpperCase();
+        spec.amps = curveAmp[2];
+      } else {
+        const ampOnly = s.match(/(?:^|\s)(\d{1,3})a(?:\b|\s)/);
+        if (ampOnly) spec.amps = String(parseInt(ampOnly[1], 10));
+        if (/автомат|выключ|ажырат|диф/.test(s)) {
+          const stCurve = String(raw || '').match(/(?:^|[\s,(])([ABCD])(?=[\s,)]|$)/);
+          if (stCurve) spec.curve = stCurve[1].toUpperCase();
+        }
+      }
+      // Poles: 1P, 2P, 3P, 4P, 1P+N, 3P+N
+      const poleM = s.match(/(?:^|\s)([1-4])p(\+n)?(?:\b|\s)/);
+      if (poleM) spec.poles = poleM[1] + 'p' + (poleM[2] || '');
+      // Leakage current mA
+      const maM = s.match(/(?:^|\s)(\d{2,3})ma(?=$|\s)/);
+      if (maM) spec.ma = maM[1];
+      // Voltage (V)
+      const vM = s.match(/(?:^|\s)(12|24|36|110|220|230|240|250|380|400)v(?:\b|\s)/);
+      if (vM) spec.voltage = vM[1];
+      // Wattage (W)
+      const wM = s.match(/(?:^|\s)(\d{1,4})w(?:\b|\s)/);
+      if (wM) spec.watt = wM[1];
+      // Cement grade M400 / M500
+      const grM = s.match(/\bm(300|400|500|600)\b/);
+      if (grM) spec.grade = 'M' + grM[1];
+      // Drywall thickness
+      if (isSheet) {
+        const thM = s.match(/(\d+(?:\.\d+)?)\s*mm\b/);
+        if (thM) spec.thickness = String(parseFloat(thM[1]));
+      }
+      // Diameter (conduit)
+      const dM = s.match(/(?:ø|диаметр\s*|d)\s*(\d{2,3})\b/);
+      if (dM) spec.diam = dM[1];
+      // Pack length in meters: (50 м), (100 м)
+      const rawLow = String(raw || '').toLowerCase();
+      const pm = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:м|m|метр\w*)\s*\)/);
+      if (pm) spec.packMeters = parseFloat(pm[1].replace(',', '.'));
+      // Pack weight in kg: (50 кг), (20 кг), (25 кг)
+      const pk = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:кг|kg)\s*\)/);
+      if (pk) spec.packKg = parseFloat(pk[1].replace(',', '.'));
+      return spec;
+    }
+
+    function getProductPackInfo(p) {
+      const sp = extractSpecs(`${p.titleKk} ${p.titleRu}`);
+      const u = normUnit(p.unit || 'дана');
+      let packMeters = Number(p.packMeters || sp.packMeters || 0);
+      let packKg = Number(p.packKg || sp.packKg || 0);
+      if (!packKg && u === 'қап' && Number(p.weightKg) > 0) packKg = Number(p.weightKg);
+      return { unit: u, packMeters, packKg, specs: sp };
+    }
+
+    function checkStrictCompatibility(reqSpec, prodSpec, reqUnitNorm, p) {
+      const info = getProductPackInfo(p);
+      // 1. Cable cross-section MUST match strictly
+      if (reqSpec.section) {
+        if (!prodSpec.section || prodSpec.section !== reqSpec.section) {
+          return { ok: false, reason: `қима ${reqSpec.section.replace('x','×')} ≠ ${prodSpec.section ? prodSpec.section.replace('x','×') : 'басқа'}` };
+        }
+      }
+      // 2. Breaker/RCD amperage MUST match strictly
+      if (reqSpec.amps) {
+        if (!prodSpec.amps || prodSpec.amps !== reqSpec.amps) {
+          return { ok: false, reason: `ампераж ${reqSpec.amps}A ≠ ${prodSpec.amps ? prodSpec.amps + 'A' : 'басқа'}` };
+        }
+      }
+      // 3. Trip curve (C vs B vs D) if both specify curve
+      if (reqSpec.curve && (!prodSpec.curve || reqSpec.curve !== prodSpec.curve)) {
+        return { ok: false, reason: `сипаттама ${reqSpec.curve} ≠ ${prodSpec.curve || 'белгісіз'}` };
+      }
+      // 4. Poles (1P / 2P / 3P / 1P+N)
+      if (reqSpec.poles && (!prodSpec.poles || reqSpec.poles !== prodSpec.poles)) {
+        return { ok: false, reason: `полюс ${reqSpec.poles.toUpperCase()} ≠ ${prodSpec.poles ? prodSpec.poles.toUpperCase() : 'белгісіз'}` };
+      }
+      // 5. Leakage current mA
+      if (reqSpec.ma && (!prodSpec.ma || reqSpec.ma !== prodSpec.ma)) {
+        return { ok: false, reason: `тоқ ${reqSpec.ma}mA ≠ ${prodSpec.ma ? prodSpec.ma + 'mA' : 'белгісіз'}` };
+      }
+      // 6. Voltage MUST match strictly
+      if (reqSpec.voltage && (!prodSpec.voltage || reqSpec.voltage !== prodSpec.voltage)) {
+        return { ok: false, reason: `кернеу ${reqSpec.voltage}V ≠ ${prodSpec.voltage ? prodSpec.voltage + 'V' : 'белгісіз'}` };
+      }
+      // 7. Wattage MUST match strictly
+      if (reqSpec.watt && (!prodSpec.watt || reqSpec.watt !== prodSpec.watt)) {
+        return { ok: false, reason: `қуат ${reqSpec.watt}W ≠ ${prodSpec.watt ? prodSpec.watt + 'W' : 'басқа'}` };
+      }
+      // 8. Cement grade
+      if (reqSpec.grade && (!prodSpec.grade || reqSpec.grade !== prodSpec.grade)) {
+        return { ok: false, reason: `марка ${reqSpec.grade} ≠ ${prodSpec.grade || 'басқа'}` };
+      }
+      // 9. Drywall thickness
+      if (reqSpec.thickness && (!prodSpec.thickness || reqSpec.thickness !== prodSpec.thickness)) {
+        return { ok: false, reason: `қалыңдық ${reqSpec.thickness}мм ≠ ${prodSpec.thickness ? prodSpec.thickness + 'мм' : 'басқа'}` };
+      }
+      // 10. Conduit diameter
+      if (reqSpec.diam && (!prodSpec.diam || reqSpec.diam !== prodSpec.diam)) {
+        return { ok: false, reason: `диаметр Ø${reqSpec.diam} ≠ ${prodSpec.diam ? 'Ø' + prodSpec.diam : 'басқа'}` };
+      }
+      // 11. Unit compatibility (allow exact OR known pack conversion e.g. метр -> бухта 50м, кг -> қап 50кг)
+      if (reqUnitNorm && reqUnitNorm !== info.unit) {
+        const canMeterToCoil = (reqUnitNorm === 'метр' && info.unit === 'бухта' && info.packMeters > 0);
+        const canKgToBag = (reqUnitNorm === 'кг' && info.unit === 'қап' && info.packKg > 0);
+        if (!canMeterToCoil && !canKgToBag) {
+          return { ok: false, reason: `өлшем ${reqUnitNorm} ≠ ${info.unit}` };
+        }
+      }
+      return { ok: true, reason: '' };
+    }
+
+    function computeConvertedQty(rawQty, rawUnitNorm, p) {
+      const q = Math.max(0.01, Number(rawQty) || 1);
+      if (!p) return { qty: Math.ceil(q), unit: rawUnitNorm || 'дана', convNote: '' };
+      const info = getProductPackInfo(p);
+      if (rawUnitNorm === 'метр' && info.unit === 'бухта' && info.packMeters > 0) {
+        const packs = Math.ceil(q / info.packMeters);
+        const totalM = packs * info.packMeters;
+        const extra = totalM > q ? ` (қосымша ${+(totalM - q).toFixed(1)} м)` : '';
+        return { qty: packs, unit: 'бухта', convNote: `${q} м → ${packs} бухта × ${info.packMeters} м${extra}` };
+      }
+      if (rawUnitNorm === 'кг' && info.unit === 'қап' && info.packKg > 0) {
+        const bags = Math.ceil(q / info.packKg);
+        const totalKg = bags * info.packKg;
+        const extra = totalKg > q ? ` (+${+(totalKg - q).toFixed(1)} кг)` : '';
+        return { qty: bags, unit: 'қап', convNote: `${q} кг → ${bags} қап × ${info.packKg} кг${extra}` };
+      }
+      return { qty: Math.max(1, Math.round(q)), unit: info.unit || rawUnitNorm || 'дана', convNote: '' };
+    }
+
+    function matchProduct(rawName, rawUnit) {
+      const q = normText(rawName);
+      if (!q) return { product: null, reason: 'Атауы бос' };
+      const reqUnitNorm = normUnit(rawUnit);
+      const reqSpec = extractSpecs(rawName);
+
+      // Direct ID or SKU match (still verify unit compatibility!)
+      const exactId = CATALOG.find(p => normText(p.id) === q || (p.sku && normText(p.sku) === q));
+      if (exactId) {
+        const chk = checkStrictCompatibility(reqSpec, getProductPackInfo(exactId).specs, reqUnitNorm, exactId);
+        if (chk.ok) return { product: exactId, score: 100, reason: '' };
+        return { product: null, reason: chk.reason };
+      }
+
+      const stop = new Set(['мм','кг','м','в','а','ls','plus','finish','pvh','пвх','мыс','медь','ақ','белая','белый','финиш','фиништік','финишная']);
+      const qTokens = q.split(' ').filter(t => (t.length >= 2 || /\d/.test(t)) && !stop.has(t));
+
       let best = null;
       let bestScore = 0;
+      let bestRejected = null;
+      let bestRejectedScore = 0;
+
       for (const p of CATALOG) {
         const hay = normText(`${p.id} ${p.sku || ''} ${p.brand || ''} ${p.titleKk} ${p.titleRu}`);
+        const pInfo = getProductPackInfo(p);
         let score = 0;
         for (const t of qTokens) {
-          if (hay.includes(t)) score += t.length >= 4 || /\d/.test(t) ? 3 : 1.5;
-          else if (t === '16a' && hay.includes('16a') || (t === 'c16' && (hay.includes('c16') || hay.includes('16a')))) score += 3;
-          else if (t === 'gkl' || t === 'гкл' && hay.includes('гкл')) score += 3;
+          if (hay.includes(t)) score += (t.length >= 4 || /\d/.test(t)) ? 3 : 1.5;
+          else if (/^[abcd]\d+$/.test(t) && hay.includes(t.slice(1) + 'a')) score += 2.5;
+          else if (/кабел|сым/.test(t) && /кабел|сым/.test(hay)) score += 3;
+          else if (/автомат|выключ|ажырат/.test(t) && /автомат|выключ|ажырат/.test(hay)) score += 3;
+          else if (/розетк/.test(t) && /розетк/.test(hay)) score += 3;
+          else if (/щит|қалқан/.test(t) && /щит|калкан/.test(hay)) score += 3;
+          else if (/гофр/.test(t) && /гофр/.test(hay)) score += 3;
+          else if (/цемент/.test(t) && /цемент/.test(hay)) score += 3;
+          else if (/гипсокартон|гкл/.test(t) && /гипсокартон|гкл/.test(hay)) score += 3;
+        }
+        if (score < 3) continue;
+        const chk = checkStrictCompatibility(reqSpec, pInfo.specs, reqUnitNorm, p);
+        if (!chk.ok) {
+          if (score > bestRejectedScore) { bestRejectedScore = score; bestRejected = chk.reason; }
+          continue;
         }
         if (score > bestScore) { bestScore = score; best = p; }
       }
-      return bestScore >= 3 ? { product: best, score: bestScore } : null;
+      if (best) return { product: best, score: bestScore, reason: '' };
+      return { product: null, score: 0, reason: bestRejected || 'Каталогта дәл сәйкестік жоқ' };
     }
 
     function calcDelivery(items) {
@@ -380,49 +569,61 @@
       };
     }
 
+    function parseLineSmart(line) {
+      let parts = line.split(/[;\t|]/).map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const rawName = parts[0];
+        const qtyStr = String(parts[1]).replace(',', '.');
+        const n = parseFloat(qtyStr.replace(/[^0-9.]/g, ''));
+        const unitFromQty = qtyStr.replace(/[0-9.\s]/g, '');
+        return { rawName, rawQty: isFinite(n) && n > 0 ? n : 1, rawUnit: parts[2] || unitFromQty || '' };
+      }
+      // Leading quantity: "100 метр кабель ВВГнг-LS 3x2.5"
+      const lead = line.match(/^(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)(?:\s+|-|–|—)+(.+)$/i);
+      if (lead) {
+        return { rawName: lead[3].trim(), rawQty: parseFloat(lead[1].replace(',', '.')) || 1, rawUnit: lead[2].trim() };
+      }
+      // Trailing quantity: "Кабель ВВГнг-LS 3x2.5 - 100 метр" or "Автомат C32 4 шт"
+      const trail = line.match(/^(.*?)[\s\-–—]+(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)?\.?$/i);
+      if (trail && trail[1].trim()) {
+        return { rawName: trail[1].trim(), rawQty: parseFloat(trail[2].replace(',', '.')) || 1, rawUnit: (trail[3] || '').trim() };
+      }
+      return { rawName: line, rawQty: 1, rawUnit: '' };
+    }
+
     function parseAndMatch() {
       const text = document.getElementById('rawInput').value.trim();
       if (!text) { showToast('Алдымен материалдар тізімін енгізіңіз'); return; }
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
-      for (let line of lines) {
+      for (const line of lines) {
         if (/^(атауы|наименование|товар|name|№)/i.test(line)) continue;
-        let parts = line.split(/[;\t|]/).map(s => s.trim()).filter(Boolean);
-        let rawName = '', qty = 1, unit = '';
-        if (parts.length >= 2) {
-          rawName = parts[0];
-          const n = parseFloat(String(parts[1]).replace(',', '.').replace(/[^0-9.]/g, ''));
-          qty = isFinite(n) && n > 0 ? n : 1;
-          unit = parts[2] || '';
-        } else {
-          // WhatsApp style: "Кабель ВВГ 3x2.5 - 5 бухта" or "Цемент М400 20 қап"
-          const m = line.match(/^(.*?)[\s\-–—]+(\d+(?:[.,]\d+)?)\s*(дана|шт|бухта|қап|меш|лист|м|метр|уп|кор)?\.?$/i);
-          if (m) {
-            rawName = m[1].trim();
-            qty = parseFloat(m[2].replace(',', '.')) || 1;
-            unit = m[3] || '';
-          } else {
-            rawName = line;
-          }
-        }
-        const hit = matchProduct(rawName);
-        if (hit) {
+        const { rawName, rawQty, rawUnit } = parseLineSmart(line);
+        const rawUnitNorm = normUnit(rawUnit);
+        const hit = matchProduct(rawName, rawUnitNorm);
+        if (hit && hit.product) {
           const p = hit.product;
+          const conv = computeConvertedQty(rawQty, rawUnitNorm, p);
           parsed.push({
-            rawName, productId: p.id, name: p.titleKk, unit: unit || p.unit || 'дана',
-            qty, price: p.price, weightKg: p.weightKg || 0, volumeM3: p.volumeM3 || 0, heavy: !!p.heavy, matched: true
+            rawName, rawQty, rawUnit: rawUnit || conv.unit, rawUnitNorm,
+            productId: p.id, name: p.titleKk, unit: conv.unit, convNote: conv.convNote,
+            qty: conv.qty, price: p.price, weightKg: p.weightKg || 0, volumeM3: p.volumeM3 || 0,
+            heavy: !!p.heavy, matched: true, missReason: ''
           });
         } else {
           parsed.push({
-            rawName, productId: '', name: rawName, unit: unit || 'дана',
-            qty, price: 0, weightKg: 0, volumeM3: 0, heavy: HEAVY_REGEX.test(rawName), matched: false
+            rawName, rawQty, rawUnit: rawUnit || 'дана', rawUnitNorm,
+            productId: '', name: rawName, unit: rawUnitNorm || rawUnit || 'дана', convNote: '',
+            qty: Math.max(1, Math.round(rawQty)), price: 0, weightKg: 0, volumeM3: 0,
+            heavy: HEAVY_REGEX.test(rawName), matched: false, missReason: (hit && hit.reason) || 'Каталогта жоқ'
           });
         }
       }
       rows = parsed;
       renderKP();
       const okCount = rows.filter(r => r.matched).length;
-      showToast(`${rows.length} жол өңделді • ${okCount} тауар сәйкестендірілді`);
+      const missCount = rows.length - okCount;
+      showToast(`${rows.length} жол • ${okCount} дәл сәйкесті${missCount ? ` • ${missCount} тексеру қажет` : ''}`);
     }
 
     function setSeller(id) {
@@ -441,11 +642,12 @@
 
     function onRowSelect(idx, prodId) {
       const r = rows[idx]; if (!r) return;
-      if (!prodId) { r.productId = ''; r.matched = false; r.price = 0; renderKP(); return; }
+      if (!prodId) { r.productId = ''; r.matched = false; r.price = 0; r.convNote = ''; r.missReason = 'Қолмен баға енгізу'; renderKP(); return; }
       const p = CATALOG.find(x => x.id === prodId);
       if (p) {
-        r.productId = p.id; r.name = p.titleKk; r.price = p.price; r.unit = p.unit || r.unit;
-        r.weightKg = p.weightKg || 0; r.volumeM3 = p.volumeM3 || 0; r.heavy = !!p.heavy; r.matched = true;
+        const conv = computeConvertedQty(r.rawQty || r.qty, r.rawUnitNorm || normUnit(r.rawUnit), p);
+        r.productId = p.id; r.name = p.titleKk; r.price = p.price; r.unit = conv.unit; r.qty = conv.qty; r.convNote = conv.convNote;
+        r.weightKg = p.weightKg || 0; r.volumeM3 = p.volumeM3 || 0; r.heavy = !!p.heavy; r.matched = true; r.missReason = '';
       }
       renderKP();
     }
@@ -453,6 +655,7 @@
     function onRowQty(idx, val) {
       const r = rows[idx]; if (!r) return;
       r.qty = Math.max(1, parseFloat(String(val).replace(',', '.')) || 1);
+      r.convNote = '';
       renderKP();
     }
 
@@ -498,15 +701,21 @@
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Тізім бос — жоғарыда материалдар тізімін қойып <b>«⚡ Сметаны есептеу»</b> батырмасын басыңыз.</td></tr>';
       } else {
         tbody.innerHTML = rows.map((r, i) => {
-          const opts = `<option value="">— Қолмен баға енгізу —</option>` + CATALOG.map(p =>
-            `<option value="${esc(p.id)}" ${r.productId === p.id ? 'selected' : ''}>${esc(p.titleKk)} (${p.price} ₸)</option>`
+          const opts = `<option value="">— Қолмен баға енгізу / Табылмады —</option>` + CATALOG.map(p =>
+            `<option value="${esc(p.id)}" ${r.productId === p.id ? 'selected' : ''}>${esc(p.titleKk)} (${p.price} ₸ / ${esc(p.unit || 'дана')})</option>`
           ).join('');
           const sum = Math.round(r.price * r.qty);
-          return `<tr>
+          const badge = r.matched
+            ? `<span class="match-ok">✓ Дәл сәйкесті</span>`
+            : `<span class="match-miss">! ${esc(r.missReason || 'Табылмады')}</span>`;
+          const convHtml = r.convNote
+            ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🔄 ${esc(r.convNote)}</div>`
+            : '';
+          return `<tr style="${r.matched ? '' : 'background:#fffbfb'}">
             <td class="num">${i + 1}</td>
-            <td><div><b>${esc(r.rawName)}</b></div><span class="${r.matched ? 'match-ok' : 'match-miss'}">${r.matched ? '✓ Сәйкесті' : '! Табылмады'}</span></td>
+            <td><div><b>${esc(r.rawName)}</b></div><div style="margin-top:2px">${badge}</div>${convHtml}</td>
             <td><select style="font-size:12px;padding:5px 7px" onchange="onRowSelect(${i}, this.value)">${opts}</select></td>
-            <td>${esc(r.unit)}</td>
+            <td><b>${esc(r.unit)}</b></td>
             <td><input class="inline-edit" type="text" value="${r.qty}" style="width:62px;padding:5px 6px;text-align:right" onchange="onRowQty(${i}, this.value)" /></td>
             <td class="num"><input class="inline-edit" type="text" value="${r.price}" style="width:82px;padding:5px 6px;text-align:right" onchange="onRowPrice(${i}, this.value)" /></td>
             <td class="num"><b>${fmt(sum)}</b></td>
@@ -521,14 +730,16 @@
       const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
       const grand = baseTotal + vat16;
       const cashback = Math.round(subtotal * 0.02);
+      const missCount = rows.filter(r => !r.matched).length;
 
       document.getElementById('shipNote').innerHTML = `
         <div style="font-weight:800;margin-bottom:4px">🚚 Жеткізу есебі (${deliv.mode === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл тауар'})</div>
         <div>${esc(deliv.breakdown)}</div>
+        ${missCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:800;font-size:11.5px">⚠️ ${missCount} жол каталогта дәл сәйкес келмеді (қима / ампераж / өлшем). Менеджер нақтылайды немесе тізімнен қолмен таңдаңыз.</div>` : ''}
         <div style="margin-top:6px;color:#475569;font-size:11.5px">🎁 <b>2% кэшбек</b> тек тауар сомасынан (${fmt(subtotal)}) есептеледі және төлем расталғаннан кейін клиент шотына түседі.</div>
       `;
       document.getElementById('sumTable').innerHTML = `
-        <tr><td>Тауарлар сомасы (${rows.length} поз.)</td><td class="num"><b>${fmt(subtotal)}</b></td></tr>
+        <tr><td>Тауарлар сомасы (${rows.filter(r => r.matched || r.price > 0).length} поз.)</td><td class="num"><b>${fmt(subtotal)}</b></td></tr>
         <tr><td>Жеткізу (${deliv.weightKg} кг / ${deliv.volumeM3} м³)</td><td class="num"><b>${fmt(deliv.fee)}</b></td></tr>
         ${sellerId === 'too' ? `<tr><td>ҚҚС 16% (үстінен, ЭСФ)</td><td class="num"><b>${fmt(vat16)}</b></td></tr>` : ''}
         <tr class="sum-cb"><td>🎁 Кэшбек 2% (төлем расталған соң)</td><td class="num">+${fmt(cashback)}</td></tr>
@@ -538,9 +749,11 @@
 
     function loadSample() {
       document.getElementById('rawInput').value = [
-        'Кабель ВВГнг-LS 3x2.5; 4; бухта',
+        'Кабель ВВГнг-LS 3×2.5; 100; метр',
         'Автомат Easy9 C16; 12; дана',
-        'Дифавтомат ABB 16A; 2; дана',
+        'Автомат C32; 4; дана',
+        'Кабель ВВГнг-LS 3×4; 50; метр',
+        'Дифавтомат ABB C16 30mA; 2; дана',
         'Розетка двойная Valena; 18; дана',
         'Щит ЩРн-П-12; 1; дана',
         'Гофра 20 мм; 2; бухта',
@@ -599,7 +812,8 @@
         localStorage.setItem('zaurbek_smeta_import_v1', JSON.stringify({ sellerId, deliveryType, items: payload, createdAt: Date.now() }));
       } catch {}
       showToast(`${matched.length} тауар себетке жіберілді!`);
-      setTimeout(() => { location.href = 'app.html?from=smeta'; }, 600);
+      const isNativeApk = Boolean(window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost');
+      setTimeout(() => { location.href = (isNativeApk ? 'index.html' : 'app.html') + '?from=smeta'; }, 600);
     }
 
     let toastT = null;
@@ -639,6 +853,7 @@
       const v = new Date(now.getTime() + 7 * 86400000);
       document.getElementById('validUntil').value = v.toISOString().slice(0, 10);
       loadSample();
+      if (window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost') { const al = document.getElementById('navAppLink'); if (al) al.href = 'index.html'; }
       loadLiveCatalog();
     })();
   </script>
