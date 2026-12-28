@@ -1,44 +1,44 @@
 {
-  "updatedAt": "2026-12-28T12:33:35Z",
-  "commit": "v1.2.2-real-catalog-photos-descriptions",
+  "updatedAt": "2026-12-28T12:58:26Z",
+  "commit": "v1.2.3-111-exact-catalog-photos-descriptions",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "version": "1.2.2",
-      "versionCode": 6,
+      "version": "1.2.3",
+      "versionCode": 7,
       "buildType": "release-apk",
-      "sha256": "8a721af253c8a7d9a3c870898ba96bd00d60617f40dbad618af8ccbf5162117e",
-      "size": 4361649,
-      "caption": "Заурбек v1.2.2 Release (Android) • 3 570 тауар: нақты фото, ҚАЗ/РУС сипаттама және ГОСТ"
+      "sha256": "725325bd8224ca1e4704f8b7c6b9deba6fb7a179e795abc594d473bc10c516a5",
+      "size": 4583626,
+      "caption": "Заурбек v1.2.3 Release • 111 дәл фото-тип, 100% нақты сипаттама және ГОСТ"
     },
     {
       "name": "zaurbek-seller.apk",
-      "version": "1.2.2",
-      "versionCode": 7,
+      "version": "1.2.3",
+      "versionCode": 8,
       "buildType": "release-apk",
-      "sha256": "ed8ad60da693cbbed8092c34cf30e38608c9d86b2ae6509918bccda0b3dbcd58",
-      "size": 4418252,
-      "caption": "Заурбек Сатушы PRO v1.2.2 Release (Android) • Қойма фотосы, сипаттама, .xlsx импорт"
+      "sha256": "6f4d38b4ac9a8f24408fea10f39a90639a1e9d8ab6d4b1e8fad22bde14ef9121",
+      "size": 4640209,
+      "caption": "Заурбек Сатушы PRO v1.2.3 Release • 111 дәл фото-тип, сипаттама, .xlsx импорт"
     }
   ],
   "playBundles": [
     {
       "name": "zaurbek-buyer-release.aab",
-      "version": "1.2.2",
-      "versionCode": 6,
+      "version": "1.2.3",
+      "versionCode": 7,
       "buildType": "release-aab",
-      "sha256": "1d6d36644f6697099b6e5ce33eade5a38d6b86eabbc52f500c55f0b9aae4a783",
-      "size": 4158735,
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.2.2)"
+      "sha256": "388ab74a83af9da070a4ceae90c511b2263bc6ddc555feecdf1ffd3da301942b",
+      "size": 4380881,
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.2.3)"
     },
     {
       "name": "zaurbek-seller-release.aab",
-      "version": "1.2.2",
-      "versionCode": 7,
+      "version": "1.2.3",
+      "versionCode": 8,
       "buildType": "release-aab",
-      "sha256": "17c3bdfd3a2aab4abd5be085104274cf8617eb48b566a7ef61dc52504ac037f8",
-      "size": 4218339,
-      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.2.2)"
+      "sha256": "0e9e58b7057283fc34ee0f83945fce4b34cf9b6fa2dcfbb0d40bd9a15fbced18",
+      "size": 4440488,
+      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.2.3)"
     }
   ]
 }
