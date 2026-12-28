@@ -1272,12 +1272,22 @@ const KS_PRICE_BUCKETS = [
   { id: 'preq', kk: 'Бағасы сұраныс бойынша (1С)', ru: 'Цена по запросу (1С)', match: p => !p || p <= 0 }
 ];
 
+const KS_METAL_META = {
+  cu:       { kk: 'Мыс (Cu)', ru: 'Медь (Cu)', hex: '#C86D3B' },
+  al:       { kk: 'Алюминий (Al)', ru: 'Алюминий (Al)', hex: '#B8C0CC' },
+  al_alloy: { kk: 'Алюминий қорытпасы (Ас)', ru: 'Алюминиевый сплав (Ас)', hex: '#94A3B8' },
+  al_steel: { kk: 'Болат-алюминий (АС)', ru: 'Сталеалюминий (АС)', hex: '#7C8798' },
+  steel:    { kk: 'Болат (Fe)', ru: 'Сталь (Fe)', hex: '#52525B' },
+  fiber:    { kk: 'Оптика (SM)', ru: 'Оптика (SM)', hex: '#0EA5E9' }
+};
+
 window._ksFilters = window._ksFilters || {
   prices: [],
   brands: [],
   colors: [],
   gangs: [],
-  expandedCats: ['sockets'],
+  metals: [],
+  expandedCats: ['cables', 'sockets'],
   showAllBrands: false
 };
 
@@ -1316,6 +1326,7 @@ function resetKsFilters() {
   window._ksFilters.brands = [];
   window._ksFilters.colors = [];
   window._ksFilters.gangs = [];
+  window._ksFilters.metals = [];
   state.group = 'all';
   state.subCat = 'all';
   window._siteCatalogLimit = 48;
@@ -1376,6 +1387,7 @@ function filteredProducts() {
   if (f.brands.length) list = list.filter(p => f.brands.includes(String(p.brand || '')));
   if (f.colors.length) list = list.filter(p => p.col && f.colors.includes(String(p.col)));
   if (f.gangs.length) list = list.filter(p => p.gang && f.gangs.includes(String(p.gang)));
+  if (f.metals && f.metals.length) list = list.filter(p => p.cm && f.metals.includes(String(p.cm)));
   if (state.sort === 'cheap') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (a.price - b.price));
   else if (state.sort === 'exp') list.sort((a, b) => b.price - a.price);
   else if (state.sort === 'rating') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (b.rating - a.rating));
@@ -1399,6 +1411,7 @@ function renderKaspiSidebar() {
   const brandCnt = {};
   const colorCnt = {};
   const gangCnt = {};
+  const metalCnt = {};
   for (const p of baseList) {
     const pr = Number(p.price) || 0;
     for (const b of KS_PRICE_BUCKETS) {
@@ -1408,19 +1421,21 @@ function renderKaspiSidebar() {
     if (br && br !== 'Заурбек 1С') brandCnt[br] = (brandCnt[br] || 0) + 1;
     if (p.col && KS_COLOR_META[p.col]) colorCnt[p.col] = (colorCnt[p.col] || 0) + 1;
     if (p.gang) gangCnt[String(p.gang)] = (gangCnt[String(p.gang)] || 0) + 1;
+    if (p.cm && KS_METAL_META[p.cm]) metalCnt[p.cm] = (metalCnt[p.cm] || 0) + 1;
   }
   const sortedBrands = Object.entries(brandCnt).sort((a, b) => b[1] - a[1]);
   const shownBrands = f.showAllBrands ? sortedBrands : sortedBrands.slice(0, 6);
   const sortedColors = Object.entries(colorCnt).sort((a, b) => b[1] - a[1]);
   const sortedGangs = Object.entries(gangCnt).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const sortedMetals = Object.entries(metalCnt).sort((a, b) => b[1] - a[1]);
   const chkIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`;
   const chevDown = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>`;
   const chevRight = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M10 7l5 5-5 5z"/></svg>`;
 
-  const hasAny = state.group !== 'all' || (state.subCat && state.subCat !== 'all') || f.prices.length || f.brands.length || f.colors.length || f.gangs.length;
+  const hasAny = state.group !== 'all' || (state.subCat && state.subCat !== 'all') || f.prices.length || f.brands.length || f.colors.length || f.gangs.length || (f.metals && f.metals.length);
   const mobBtnTxt = document.getElementById('ksMobileFilterTxt');
   if (mobBtnTxt) {
-    const activeN = f.prices.length + f.brands.length + f.colors.length + f.gangs.length + (state.group !== 'all' ? 1 : 0);
+    const activeN = f.prices.length + f.brands.length + f.colors.length + f.gangs.length + (f.metals ? f.metals.length : 0) + (state.group !== 'all' ? 1 : 0);
     mobBtnTxt.textContent = (kk ? 'Сүзгілер' : 'Фильтры') + (activeN ? ` (${activeN})` : '');
   }
 
@@ -1485,6 +1500,24 @@ function renderKaspiSidebar() {
         }).join('')}
       </div>
     </div>
+
+    ${sortedMetals.length ? `
+      <hr class="ks-div" />
+      <div>
+        <div class="ks-sec-title"><span>${kk ? 'Өткізгіш материалы' : 'Материал жилы'}</span></div>
+        <div class="ks-chk-list">
+          ${sortedMetals.map(([mid, cnt]) => {
+            const mm = KS_METAL_META[mid];
+            const chk = f.metals && f.metals.includes(mid);
+            return `
+              <label onclick="toggleKsFacet('metals','${mid}')" class="ks-chk-label">
+                <span class="ks-chk-box ${chk ? 'checked' : ''}">${chk ? chkIcon : ''}</span>
+                <span class="ks-swatch" style="background:${mm.hex}"></span>
+                <span>${kk ? mm.kk : mm.ru} <span class="ks-cnt">(${cnt})</span></span>
+              </label>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
 
     ${sortedBrands.length ? `
       <hr class="ks-div" />
@@ -1657,9 +1690,12 @@ function renderCatalog() {
     const vat = isComp ? Math.round(p.price * 0.16) : 0;
     const shownPrice = isComp ? (p.price + vat) : p.price;
     const cm = p.col && KS_COLOR_META[p.col];
-    const varChip = (cm || p.gang)
-      ? `<div class="ks-var-chip">${cm ? `<span class="ks-swatch" style="background:${cm.hex}"></span><span>${kk ? cm.kk : cm.ru}</span>` : ''}${cm && p.gang ? '<span>•</span>' : ''}${p.gang ? `<span>${p.gang} ${kk ? 'орын' : 'пост/гн.'}</span>` : ''}</div>`
-      : '';
+    const mm = p.cm && KS_METAL_META[p.cm];
+    const varChip = (mm || p.cs)
+      ? `<div class="ks-var-chip">${mm ? `<span class="ks-swatch" style="background:${mm.hex}"></span><span>${kk ? mm.kk : mm.ru}</span>` : ''}${mm && p.cs ? '<span>•</span>' : ''}${p.cs ? `<span>${p.cs}</span>` : ''}</div>`
+      : ((cm || p.gang)
+        ? `<div class="ks-var-chip">${cm ? `<span class="ks-swatch" style="background:${cm.hex}"></span><span>${kk ? cm.kk : cm.ru}</span>` : ''}${cm && p.gang ? '<span>•</span>' : ''}${p.gang ? `<span>${p.gang} ${kk ? 'орын' : 'пост/гн.'}</span>` : ''}</div>`
+        : '');
     return `
       <div class="ks-card">
         <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="ks-card-img">
@@ -2488,14 +2524,18 @@ async function zbLoadSite1cCatalog() {
       const brand = raw.b || 'Заурбек 1С';
       const col = raw.col || '';
       const gang = Number(raw.gang) || 0;
+      const cmMetal = raw.cm || '';
+      const csVal = raw.cs || '';
+      const stdVal = raw.std || (m && m.std) || '';
       const cm = col && KS_COLOR_META[col];
       const skuSpecs = Array.isArray(raw.sp) ? raw.sp : [];
+      const hasStdRow = skuSpecs.some(([k]) => /гост|стандарт/i.test(String(k)));
       const specsKk = [
         ['Артикул (1С)', raw.sku || id],
         ['Бренд', brand],
         ...(cm ? [['Түсі', cm.kk]] : []),
         ...(gang ? [['Орын / Клавиш саны', `${gang}`]] : []),
-        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...(stdVal && !hasStdRow ? [['Стандарт / ГОСТ', stdVal]] : []),
         ...skuSpecs.map(([k, v]) => [String(k).split(' / ')[0], v]),
         ['Өлшем бірлігі', unit],
         ['Қойма', 'Шымкент, Арғынбеков 5/7']
@@ -2505,7 +2545,7 @@ async function zbLoadSite1cCatalog() {
         ['Бренд', brand],
         ...(cm ? [['Цвет', cm.ru]] : []),
         ...(gang ? [['Количество постов / гнёзд', `${gang}`]] : []),
-        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...(stdVal && !hasStdRow ? [['Стандарт / ГОСТ', stdVal]] : []),
         ...skuSpecs.map(([k, v]) => [String(k).includes(' / ') ? String(k).split(' / ')[1] : k, v]),
         ['Ед. изм.', unit],
         ['Склад', 'Шымкент, Аргынбекова 5/7']
@@ -2519,11 +2559,13 @@ async function zbLoadSite1cCatalog() {
         sc: raw.sc || '',
         col,
         gang,
+        cm: cmMetal,
+        cs: csVal,
         brand,
         titleKk: title,
         titleRu: title,
-        descKk: [varNoteKk, (m && m.descKk) || ''].filter(Boolean).join('. '),
-        descRu: [varNoteRu, (m && m.descRu) || ''].filter(Boolean).join('. '),
+        descKk: raw.dKk || [varNoteKk, (m && m.descKk) || ''].filter(Boolean).join('. '),
+        descRu: raw.dRu || [varNoteRu, (m && m.descRu) || ''].filter(Boolean).join('. '),
         imageUrl: imgUrl,
         price: Number(raw.p) || 0,
         oldPrice: 0,

@@ -1,45 +1,45 @@
 {
-  "updatedAt": "2026-12-28T14:17:56Z",
-  "version": "1.2.5",
-  "commit": "v1.2.5-kaspi-ui-right-sidebar-color-gang-variants",
+  "updatedAt": "2026-12-28T15:13:15Z",
+  "version": "1.2.6",
+  "commit": "v1.2.6-gost-pue-cable-decoding-specs-45-photos",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "version": "1.2.5",
-      "versionCode": 9,
+      "version": "1.2.6",
+      "versionCode": 10,
       "buildType": "release-apk",
-      "sha256": "b70dc2f0c2a328adc65b85147f5eb2ef81944bf753ef262cf04e23d5ede391c2",
-      "size": 5140216,
-      "caption": "Заурбек v1.2.5 Release • Kaspi.kz шрифт & графика, оң жақ сүзгі, түсі мен орын санына дәл 102 фото-вариант"
+      "sha256": "2c0dbf39d63deadf3f6b710030194b151b225a1d700a6154f2c5024460633edc",
+      "size": 5536470,
+      "caption": "Заурбек v1.2.6 Release • 736 кабельдің толық ГОСТ/ПУЭ расшифровкасы, мыс/алюминий сүзгісі және 45 кабель фотосы"
     },
     {
       "name": "zaurbek-seller.apk",
-      "version": "1.2.5",
-      "versionCode": 10,
+      "version": "1.2.6",
+      "versionCode": 11,
       "buildType": "release-apk",
-      "sha256": "0426d74ab927ed25a742a2a4450e0821d52cd111ad59e98b69b3d53bcdfc5b89",
-      "size": 5187618,
-      "caption": "Заурбек Сатушы PRO v1.2.5 Release • Түсі мен орын санына дәл 220 фото, .xlsx импорт"
+      "sha256": "f117ca72a8a53ea79217a7cc5f8440b77cf770ffe838ac80390e350b918ee1d3",
+      "size": 5583318,
+      "caption": "Заурбек Сатушы PRO v1.2.6 Release • 736 кабельдің толық ГОСТ/ПУЭ сипаттамасы және 45 кабель фотосы"
     }
   ],
   "playBundles": [
     {
       "name": "zaurbek-buyer-release.aab",
-      "version": "1.2.5",
-      "versionCode": 9,
+      "version": "1.2.6",
+      "versionCode": 10,
       "buildType": "release-aab",
-      "sha256": "2f4b7e2a9e55dfc25b1b3c7be66fef32607cb85d6b50ded9957cf198d5e01142",
-      "size": 4937031,
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.2.5)"
+      "sha256": "f0ce389551fb230f2c204fb7e0258501af999dff97c4ec4ca1bc4ecb1a763104",
+      "size": 5333225,
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.2.6)"
     },
     {
       "name": "zaurbek-seller-release.aab",
-      "version": "1.2.5",
-      "versionCode": 10,
+      "version": "1.2.6",
+      "versionCode": 11,
       "buildType": "release-aab",
-      "sha256": "1634ce87887e0633cfc6a1200c75ba6527afa8d188f1ef702dbdc414b253921b",
-      "size": 4987440,
-      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.2.5)"
+      "sha256": "e0b6f3d07465c38a6e2ba9abc66496ae5d0b1ad5d99de57416a4dd0a930cf33d",
+      "size": 5383058,
+      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.2.6)"
     }
   ]
 }
