@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 /**
- * Zaurbek.kz — Локальды 1С ↔ api.zaurbek.kz екіжақты синхрондау агенті
+ * Zaurbek.kz — Локальды 1С 8.3 (1–3 база) ↔ api.zaurbek.kz екіжақты синхрондау агенті
  * Zero dependencies (Node.js 20/22+ built-in fetch).
  *
+ * Қолдау көрсетілетін 3 база:
+ *   1) ip     — ИП БАТЫРХАН           (ONEC_BASE1_URL / ONEC_ODATA_URL)
+ *   2) too    — ТОО «Electicity SHYM» (ONEC_BASE2_URL)
+ *   3) store2 — Екінші қойма / дүкен  (ONEC_BASE3_URL)
+ *
+ * Бірдей тауарлар 1 карточкаға біріктіріліп, қалдықтары ҚОСЫЛАДЫ (ip + too + store2).
+ *
  * Режимдер:
- *   node 1c-sync-agent.mjs --check     # 1С OData + api.zaurbek.kz байланысын тексеру
- *   node 1c-sync-agent.mjs --dry-run   # Жазбай, тауар/тапсырыс картасын көрсету
+ *   node 1c-sync-agent.mjs --check     # Барлық 1С OData базалары + api.zaurbek.kz тексеру
+ *   node 1c-sync-agent.mjs --dry-run   # Жазбай, 3 базадан біріктірілген тауарларды көрсету
  *   node 1c-sync-agent.mjs --once      # 1 рет толық 2-жақты синхрондау (Task Scheduler үшін)
  *   node 1c-sync-agent.mjs --watch     # Тұрақты циклмен синхрондау (SYNC_INTERVAL_SEC)
  */
@@ -13,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mergeProductsAcrossBases } from './merge_bases.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,31 +43,64 @@ const MODE_CHECK = args.has('--check');
 const MODE_DRY = args.has('--dry-run');
 const MODE_WATCH = args.has('--watch');
 
+function buildBasesConfig() {
+  const defaultEntityCatalog = process.env.ONEC_ENTITY_CATALOG || 'Catalog_Номенклатура';
+  const defaultEntityPrices = process.env.ONEC_ENTITY_PRICES || 'InformationRegister_ЦеныНоменклатуры_RecordType';
+  const defaultEntityStock = process.env.ONEC_ENTITY_STOCK || 'AccumulationRegister_ТоварыНаСкладах_Balance';
+  const defaultEntityOrder = process.env.ONEC_ENTITY_ORDER || 'Document_ЗаказКлиента';
+  const defaultUser = String(process.env.ONEC_ODATA_USER || '').trim();
+  const defaultPass = String(process.env.ONEC_ODATA_PASSWORD || '');
+
+  const bases = [];
+  const defs = [
+    { n: 1, key: 'ip', label: 'ИП БАТЫРХАН', fallbackUrl: process.env.ONEC_ODATA_URL || '' },
+    { n: 2, key: 'too', label: 'ТОО «Electicity SHYM»', fallbackUrl: '' },
+    { n: 3, key: 'store2', label: 'Екінші қойма/дүкен', fallbackUrl: '' },
+  ];
+
+  for (const d of defs) {
+    const url = String(process.env[`ONEC_BASE${d.n}_URL`] || d.fallbackUrl || '').trim().replace(/\/+$/, '');
+    if (!url) continue;
+    bases.push({
+      key: String(process.env[`ONEC_BASE${d.n}_KEY`] || d.key).trim().toLowerCase(),
+      label: String(process.env[`ONEC_BASE${d.n}_LABEL`] || d.label).trim(),
+      odataUrl: url,
+      odataUser: String(process.env[`ONEC_BASE${d.n}_USER`] || defaultUser).trim(),
+      odataPass: String(process.env[`ONEC_BASE${d.n}_PASSWORD`] ?? defaultPass),
+      entityCatalog: process.env[`ONEC_BASE${d.n}_ENTITY_CATALOG`] || defaultEntityCatalog,
+      entityPrices: process.env[`ONEC_BASE${d.n}_ENTITY_PRICES`] ?? defaultEntityPrices,
+      entityStock: process.env[`ONEC_BASE${d.n}_ENTITY_STOCK`] ?? defaultEntityStock,
+      entityOrder: process.env[`ONEC_BASE${d.n}_ENTITY_ORDER`] || defaultEntityOrder,
+      orderHttpUrl: String(process.env[`ONEC_BASE${d.n}_ORDER_HTTP_URL`] || process.env.ONEC_ORDER_HTTP_URL || '').trim(),
+    });
+  }
+
+  if (!bases.length) {
+    bases.push({
+      key: 'ip',
+      label: 'ИП БАТЫРХАН',
+      odataUrl: 'http://localhost/ut/odata/standard.odata',
+      odataUser: defaultUser,
+      odataPass: defaultPass,
+      entityCatalog: defaultEntityCatalog,
+      entityPrices: defaultEntityPrices,
+      entityStock: defaultEntityStock,
+      entityOrder: defaultEntityOrder,
+      orderHttpUrl: String(process.env.ONEC_ORDER_HTTP_URL || '').trim(),
+    });
+  }
+  return bases;
+}
+
 const CFG = {
   apiBase: String(process.env.ZAURBEK_API_BASE || 'https://api.zaurbek.kz').replace(/\/+$/, ''),
   oneCApiKey: String(process.env.ONEC_API_KEY || '').trim(),
+  bases: buildBasesConfig(),
 
-  // Local 1C OData endpoint (on office PC — no public ports required!)
-  odataUrl: String(process.env.ONEC_ODATA_URL || 'http://localhost/ut/odata/standard.odata').replace(/\/+$/, ''),
-  odataUser: String(process.env.ONEC_ODATA_USER || '').trim(),
-  odataPass: String(process.env.ONEC_ODATA_PASSWORD || ''),
-
-  // Entity names (auto-detected during --check for УТ 11, Розница, УНФ, Бухгалтерия 3.0 KZ)
-  entityCatalog: process.env.ONEC_ENTITY_CATALOG || 'Catalog_Номенклатура',
-  entityPrices: process.env.ONEC_ENTITY_PRICES || 'InformationRegister_ЦеныНоменклатуры_RecordType',
-  entityStock: process.env.ONEC_ENTITY_STOCK || 'AccumulationRegister_ТоварыНаСкладах_Balance',
-  entityOrder: process.env.ONEC_ENTITY_ORDER || 'Document_ЗаказКлиента',
-
-  // Business mapping
-  defaultSeller: process.env.ONEC_DEFAULT_SELLER === 'too' ? 'too' : 'ip',
-  tooKeywords: String(process.env.ONEC_TOO_KEYWORDS || 'цемент,гипс,профиль,knauf,alinex,штукатур,шпаклев,клей,кирпич,арматура,строй,құрылыс,too,тоо')
-    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
   buildKeywords: String(process.env.ONEC_BUILD_KEYWORDS || 'цемент,гипс,профиль,knauf,alinex,грунтовк,штукатур,шпаклев,клей,саморез,шуруп,плитк,краск,пена,құрылыс,строй')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
 
-  // Order export mode: file (safest default) | http (custom 1C HTTP-service) | odata (direct Document create)
   orderMode: String(process.env.ONEC_ORDER_MODE || 'file').toLowerCase(),
-  orderHttpUrl: String(process.env.ONEC_ORDER_HTTP_URL || '').trim(),
   onlyPaidOrders: process.env.ONEC_ONLY_PAID_ORDERS === '1',
   outboxDir: path.resolve(__dirname, process.env.ONEC_OUTBOX_DIR || './outbox'),
   intervalSec: Math.max(30, Number(process.env.SYNC_INTERVAL_SEC || 300)),
@@ -71,10 +112,10 @@ function log(msg) {
   console.log(`[${new Date().toISOString()}] ${msg}`);
 }
 
-function odataHeaders() {
+function odataHeadersFor(base) {
   const h = { Accept: 'application/json', 'Content-Type': 'application/json' };
-  if (CFG.odataUser || CFG.odataPass) {
-    h.Authorization = 'Basic ' + Buffer.from(`${CFG.odataUser}:${CFG.odataPass}`, 'utf-8').toString('base64');
+  if (base.odataUser || base.odataPass) {
+    h.Authorization = 'Basic ' + Buffer.from(`${base.odataUser}:${base.odataPass}`, 'utf-8').toString('base64');
   }
   return h;
 }
@@ -103,15 +144,6 @@ function detectCategory(title) {
   return CFG.buildKeywords.some(k => low.includes(k)) ? 'build' : 'electro';
 }
 
-function detectSeller(title, rawObj = {}) {
-  const hint = String(rawObj.Организация || rawObj.Продавец || rawObj.Комментарий || '').toLowerCase();
-  if (hint.includes('electicity') || hint.includes('тоо') || hint.includes('too')) return 'too';
-  if (hint.includes('батырхан') || hint.includes('ип') || hint.includes('ip')) return 'ip';
-  const low = String(title || '').toLowerCase();
-  if (CFG.tooKeywords.some(k => low.includes(k))) return 'too';
-  return CFG.defaultSeller;
-}
-
 async function checkConnections() {
   log('=== 1) api.zaurbek.kz тексерілуде ===');
   if (!CFG.oneCApiKey) {
@@ -125,80 +157,97 @@ async function checkConnections() {
     }
   }
 
-  log('=== 2) Локальды 1С OData тексерілуде ===');
-  try {
-    const res = await fetch(`${CFG.odataUrl}/$metadata`, {
-      headers: { ...odataHeaders(), Accept: 'application/xml' },
-      signal: AbortSignal.timeout(CFG.timeoutMs),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const xml = await res.text();
-    const entitySets = [...xml.matchAll(/EntitySet\s+Name="([^"]+)"/g)].map(m => m[1]);
-    const interesting = entitySets.filter(n =>
-      /Номенклатур|ЦеныНоменклатур|ТоварыНаСклад|ЗаказКлиента|ЗаказПокупателя|Контрагент|Организаци/i.test(n)
-    );
-    log(`✓ 1С OData OK (${entitySets.length} EntitySet табылды)`);
-    log('Табылған негізгі 1С объектілері:\n  - ' + (interesting.slice(0, 25).join('\n  - ') || '(табылмады — OData публикация құрамын тексеріңіз)'));
-  } catch (err) {
-    log(`✕ 1С OData қатесі (${CFG.odataUrl}): ${err.message}`);
-    log('Кеңес: 1С Конфигуратор → Администрирование → Публикация на веб-сервере → «Публиковать стандартный интерфейс OData» белгілеңіз.');
+  log(`=== 2) Локальды 1С 8.3 OData базалары тексерілуде (${CFG.bases.length} база) ===`);
+  for (const base of CFG.bases) {
+    try {
+      const res = await fetch(`${base.odataUrl}/$metadata`, {
+        headers: { ...odataHeadersFor(base), Accept: 'application/xml' },
+        signal: AbortSignal.timeout(CFG.timeoutMs),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const xml = await res.text();
+      const entitySets = [...xml.matchAll(/EntitySet\s+Name="([^"]+)"/g)].map(m => m[1]);
+      const interesting = entitySets.filter(n =>
+        /Номенклатур|ЦеныНоменклатур|ТоварыНаСклад|ЗаказКлиента|ЗаказПокупателя|Контрагент|Организаци/i.test(n)
+      );
+      log(`✓ [${base.key}] ${base.label} OK (${entitySets.length} EntitySet)`);
+      log('  Объектілер: ' + (interesting.slice(0, 12).join(', ') || '(табылмады)'));
+    } catch (err) {
+      log(`✕ [${base.key}] ${base.label} (${base.odataUrl}): ${err.message}`);
+    }
   }
 }
 
-async function fetchOneCProducts() {
-  const qs = encodeURI("$filter=IsFolder eq false and DeletionMark eq false&$top=1000&$format=json");
-  const catData = await fetchJson(`${CFG.odataUrl}/${encodeURIComponent(CFG.entityCatalog)}?${qs}`, {
-    headers: odataHeaders(),
-  });
-  const rows = Array.isArray(catData?.value) ? catData.value : [];
+async function fetchProductsFromBase(base) {
+  const headers = odataHeadersFor(base);
+  const rows = [];
+  let skip = 0;
+  const pageSize = 1000;
+  while (true) {
+    const qs = encodeURI(`$filter=IsFolder eq false and DeletionMark eq false&$top=${pageSize}&$skip=${skip}&$format=json`);
+    const catData = await fetchJson(`${base.odataUrl}/${encodeURIComponent(base.entityCatalog)}?${qs}`, { headers });
+    const page = Array.isArray(catData?.value) ? catData.value : [];
+    rows.push(...page);
+    if (page.length < pageSize || rows.length >= 20000) break;
+    skip += pageSize;
+  }
 
   // Prices map (best-effort)
   const priceMap = new Map();
-  if (CFG.entityPrices) {
+  const costMap = new Map();
+  if (base.entityPrices) {
     try {
-      const pUrl = `${CFG.odataUrl}/${encodeURIComponent(CFG.entityPrices)}?${encodeURI('$top=5000&$orderby=Period desc&$format=json')}`;
-      const pData = await fetchJson(pUrl, { headers: odataHeaders() });
+      const pUrl = `${base.odataUrl}/${encodeURIComponent(base.entityPrices)}?${encodeURI('$top=10000&$orderby=Period desc&$format=json')}`;
+      const pData = await fetchJson(pUrl, { headers });
       for (const pr of (pData?.value || [])) {
         const key = pr.Номенклатура_Key || pr.Номенклатура;
         const val = Number(pr.Цена || pr.Price || 0);
-        if (key && val > 0 && !priceMap.has(key)) {
+        const typeName = String(pr.ВидЦены || pr.ТипЦен || '').toLowerCase();
+        if (!key || val <= 0) continue;
+        if (/закуп|себест|приход|поступ/.test(typeName)) {
+          if (!costMap.has(key)) costMap.set(key, Math.round(val));
+        } else if (!priceMap.has(key)) {
           priceMap.set(key, Math.round(val));
         }
       }
     } catch (err) {
-      log(`⚠️ Бағалар тізілімі оқылмады (${CFG.entityPrices}): ${err.message}`);
+      log(`⚠️ [${base.key}] Бағалар тізілімі оқылмады (${base.entityPrices}): ${err.message}`);
     }
   }
 
   // Stock map (best-effort)
   const stockMap = new Map();
-  if (CFG.entityStock) {
+  if (base.entityStock) {
     try {
-      const sUrl = `${CFG.odataUrl}/${encodeURIComponent(CFG.entityStock)}?${encodeURI('$top=5000&$format=json')}`;
-      const sData = await fetchJson(sUrl, { headers: odataHeaders() });
+      const sUrl = `${base.odataUrl}/${encodeURIComponent(base.entityStock)}?${encodeURI('$top=10000&$format=json')}`;
+      const sData = await fetchJson(sUrl, { headers });
       for (const st of (sData?.value || [])) {
         const key = st.Номенклатура_Key || st.Номенклатура;
         const qty = Number(st.ВНаличииBalance ?? st.КоличествоBalance ?? st.Количество ?? 0);
         if (key) stockMap.set(key, (stockMap.get(key) || 0) + qty);
       }
     } catch (err) {
-      log(`⚠️ Қойма қалдығы оқылмады (${CFG.entityStock}): ${err.message}`);
+      log(`⚠️ [${base.key}] Қойма қалдығы оқылмады (${base.entityStock}): ${err.message}`);
     }
   }
 
   return rows.map(r => {
     const refKey = String(r.Ref_Key || '');
-    const sku = String(r.Артикул || r.Code || refKey.slice(0, 12)).trim();
-    const id = '1C-' + String(sku || refKey).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    const article = String(r.Артикул || '').trim();
+    const code = String(r.Code || '').trim();
+    const barcode = String(r.Штрихкод || r.Barcode || '').trim();
     const title = String(r.НаименованиеПолное || r.Description || '').trim();
     if (!title) return null;
     const price = priceMap.get(refKey) ?? Math.round(Number(r.Цена || 0));
-    const costPrice = Math.max(0, Math.round(Number(r.ЦенаЗакупки || r.ЗакупочнаяЦена || r.Себестоимость || r.CostPrice || 0)));
+    const costPrice = costMap.get(refKey) ?? Math.max(0, Math.round(Number(r.ЦенаЗакупки || r.ЗакупочнаяЦена || r.Себестоимость || r.CostPrice || 0)));
     const stock = Math.max(0, Math.round(stockMap.get(refKey) ?? 0));
     return {
-      id,
-      sku,
-      sellerId: detectSeller(title, r),
+      baseKey: base.key,
+      baseLabel: base.label,
+      refKey,
+      article,
+      sku: article || code || refKey.slice(0, 12),
+      barcode,
       category: detectCategory(title),
       titleKk: title,
       titleRu: title,
@@ -206,12 +255,12 @@ async function fetchOneCProducts() {
       costPrice,
       stock,
       unit: String(r.ЕдиницаИзмерения || 'дана').trim() || 'дана',
-      source: '1c',
+      manufacturer: String(r.Производитель || '').trim(),
     };
   }).filter(Boolean);
 }
 
-async function syncProductsToZaurbek(products) {
+async function syncProductsToZaurbek(products, batchLabel) {
   let ok = 0, failed = 0, missingPhoto = 0;
   for (let i = 0; i < products.length; i += CFG.batchSize) {
     const batch = products.slice(i, i + CFG.batchSize);
@@ -219,7 +268,7 @@ async function syncProductsToZaurbek(products) {
     const res = await fetchJson(`${CFG.apiBase}/api/1c/sync/products`, {
       method: 'POST',
       headers: zaurbekHeaders(),
-      body: JSON.stringify({ products: batch, batchInfo: `batch #${batchNo}` }),
+      body: JSON.stringify({ products: batch, batchInfo: `${batchLabel} #${batchNo}` }),
     });
     ok += Number(res.count || 0);
     failed += Number(res.failed || 0);
@@ -230,12 +279,14 @@ async function syncProductsToZaurbek(products) {
 
 async function pushOrderToOneC(order, entities) {
   const ent = entities?.[order.sellerId] || {};
+  const targetBase = CFG.bases.find(b => b.key === order.sellerId) || CFG.bases[0];
   const payload = {
     externalId: order.id,
     date: order.createdAt || new Date().toISOString(),
     sellerId: order.sellerId,
     sellerName: ent.name || order.sellerId,
     sellerBin: ent.bin || '',
+    targetBase: targetBase.key,
     paymentStatus: order.paymentStatus,
     payMethod: order.payMethod,
     buyerName: order.companyName || order.buyer || 'Онлайн сатып алушы',
@@ -256,17 +307,18 @@ async function pushOrderToOneC(order, entities) {
   };
 
   if (CFG.orderMode === 'file') {
-    fs.mkdirSync(CFG.outboxDir, { recursive: true });
-    const outPath = path.join(CFG.outboxDir, `order_${order.id.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
+    const subDir = path.join(CFG.outboxDir, targetBase.key);
+    fs.mkdirSync(subDir, { recursive: true });
+    const outPath = path.join(subDir, `order_${order.id.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
     fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf-8');
-    return { docNumber: `OUTBOX:${path.basename(outPath)}` };
+    return { docNumber: `OUTBOX:${targetBase.key}/${path.basename(outPath)}` };
   }
 
   if (CFG.orderMode === 'http') {
-    if (!CFG.orderHttpUrl) throw new Error('ONEC_ORDER_HTTP_URL бос');
-    const res = await fetchJson(CFG.orderHttpUrl, {
+    if (!targetBase.orderHttpUrl) throw new Error(`[${targetBase.key}] ONEC_ORDER_HTTP_URL бос`);
+    const res = await fetchJson(targetBase.orderHttpUrl, {
       method: 'POST',
-      headers: odataHeaders(),
+      headers: odataHeadersFor(targetBase),
       body: JSON.stringify(payload),
     });
     return { docNumber: String(res?.docNumber || res?.number || res?.Ref_Key || `HTTP-${order.id}`) };
@@ -278,9 +330,9 @@ async function pushOrderToOneC(order, entities) {
       Date: new Date(order.createdAt || Date.now()).toISOString().slice(0, 19),
       Комментарий: comment,
     };
-    const res = await fetchJson(`${CFG.odataUrl}/${encodeURIComponent(CFG.entityOrder)}?$format=json`, {
+    const res = await fetchJson(`${targetBase.odataUrl}/${encodeURIComponent(targetBase.entityOrder)}?$format=json`, {
       method: 'POST',
-      headers: odataHeaders(),
+      headers: odataHeadersFor(targetBase),
       body: JSON.stringify(docBody),
     });
     return { docNumber: String(res?.Number || res?.Ref_Key || `ODATA-${order.id}`) };
@@ -294,21 +346,27 @@ async function runSyncOnce() {
     throw new Error('ONEC_API_KEY орнатылмаған (.env файлын толтырыңыз)');
   }
 
-  log(`1С-тен тауарлар оқылуда (${CFG.odataUrl}/${CFG.entityCatalog})...`);
-  let products = [];
-  try {
-    products = await fetchOneCProducts();
-    log(`✓ 1С-тен ${products.length} тауар алынды.`);
-  } catch (err) {
-    log(`✕ Тауарларды оқу қатесі: ${err.message}`);
+  const allRaw = [];
+  for (const base of CFG.bases) {
+    log(`1С [${base.key} — ${base.label}] оқылуда (${base.odataUrl})...`);
+    try {
+      const items = await fetchProductsFromBase(base);
+      log(`✓ [${base.key}] ${items.length} тауар оқылды.`);
+      allRaw.push(...items);
+    } catch (err) {
+      log(`✕ [${base.key}] оқу қатесі: ${err.message}`);
+    }
   }
+
+  const { products, stats } = mergeProductsAcrossBases(allRaw);
+  log(`🔀 Біріктіру (1 карточка + қалдықтар қосылды): ${stats.rawRows} жол → ${stats.uniqueProducts} бірегей тауар (${stats.mergedDuplicates} дубль біріктірілді, жалпы қалдық: ${stats.totalStock})`);
 
   if (MODE_DRY) {
     log('DRY-RUN үлгі тауарлар (алғашқы 5):');
     console.log(JSON.stringify(products.slice(0, 5), null, 2));
   } else if (products.length > 0) {
-    const res = await syncProductsToZaurbek(products);
-    log(`✓ 1С → Zaurbek.kz: ${res.ok} жаңартылды, қате: ${res.failed}, суретсіз: ${res.missingPhoto}`);
+    const res = await syncProductsToZaurbek(products, `${CFG.bases.length} база`);
+    log(`✓ 1С (${CFG.bases.length} база) → Zaurbek.kz: ${res.ok} жаңартылды, қате: ${res.failed}, суретсіз: ${res.missingPhoto}`);
   }
 
   log('Zaurbek.kz → 1С жаңа тапсырыстар тексерілуде...');
@@ -330,7 +388,7 @@ async function runSyncOnce() {
         headers: zaurbekHeaders(),
         body: JSON.stringify({ ok: true, docNumber: done.docNumber }),
       });
-      log(`✓ Тапсырыс #${order.id} → 1С (${done.docNumber})`);
+      log(`✓ Тапсырыс #${order.id} (${order.sellerId}) → 1С (${done.docNumber})`);
     } catch (err) {
       log(`✕ Тапсырыс #${order.id} 1С-ке жіберу қатесі: ${err.message}`);
       try {
