@@ -28,21 +28,28 @@
   </script>
   <link rel="icon" type="image/png" href="icons/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/buyer-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <style id="tw-standalone">
 
     :root {
-      --bg: #f6f7f9;
+      --bg: #f5f5f5;
       --card: #ffffff;
-      --fg: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --fg: #111111;
+      --muted: #8e8e93;
+      --border: #e5e5e5;
       --brand: #0B2239;
       --brand-dark: #143757;
+      --kaspi-blue: #0089D0;
+      --kaspi-blue-hover: #006da6;
+      --kaspi-red: #F14635;
+      --kaspi-yellow: #FFD300;
       --b2b: #2563eb;
       --ok: #059669;
     }
     html { scroll-behavior: smooth; }
-    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
+    body { font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; background: var(--bg); color: var(--fg); margin: 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .hero-grad { background: linear-gradient(125deg, #0B2239 0%, #123352 60%, #D97706 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -74,8 +81,64 @@
 .kaspi-cat-card.active .kaspi-cat-badge{background:#FF8C00;color:#fff}
 .kaspi-sub-pill{padding:6px 12px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid #e2e8f0;background:#fff;color:#334155;cursor:pointer;transition:all .15s}
 .kaspi-sub-pill:hover{border-color:#FF8C00;color:#0f172a}
-.kaspi-sub-pill.active{background:#FF8C00;border-color:#FF8C00;color:#fff}
+.kaspi-sub-pill.active{background:#0089D0;border-color:#0089D0;color:#fff}
 .kaspi-sub-pill.active-dark{background:#0B2239;border-color:#0B2239;color:#fff}
+
+/* Kaspi.kz Magazin Layout, Right Filter Sidebar & Product Cards */
+.ks-layout{display:flex;align-items:flex-start;gap:20px}
+.ks-main{flex:1;min-width:0}
+.ks-sidebar{width:272px;flex-shrink:0;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;font-family:'Roboto',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.ks-sidebar::-webkit-scrollbar{width:5px}
+.ks-sidebar::-webkit-scrollbar-thumb{background:#d4d4d8;border-radius:9999px}
+@media (max-width:1023px){
+  .ks-layout{display:block}
+  .ks-sidebar{display:none;position:fixed;top:0;right:0;bottom:0;z-index:55;width:300px;max-width:88vw;max-height:100vh;border-radius:0;border:none;border-left:1px solid #e5e5e5;box-shadow:-12px 0 32px rgba(0,0,0,.18)}
+  .ks-sidebar.open{display:block}
+}
+.ks-mobile-filter-btn{display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid #d4d4d4;background:#fff;color:#0089D0;font-size:13px;font-weight:500;cursor:pointer}
+.ks-mob-only{display:none}
+@media (max-width:1023px){.ks-mobile-filter-btn{display:inline-flex}.ks-mob-only{display:flex}}
+.ks-all-link{display:inline-flex;align-items:baseline;gap:4px;font-size:14px;font-weight:400;color:#0089D0;background:none;border:none;padding:0;margin-bottom:10px;cursor:pointer;text-align:left;line-height:1.35}
+.ks-all-link:hover{color:#006da6;text-decoration:underline}
+.ks-cnt{color:#999999;font-weight:400;font-size:13px}
+.ks-tree-item{margin-bottom:6px}
+.ks-tree-row{display:flex;align-items:flex-start;gap:8px;padding:2px 0}
+.ks-arrow{width:20px;height:20px;min-width:20px;border-radius:9999px;border:1px solid #dcdcdc;background:#fff;display:inline-flex;align-items:center;justify-content:center;color:#9e9e9e;margin-top:1px;cursor:pointer;transition:all .15s}
+.ks-arrow:hover{border-color:#0089D0;color:#0089D0}
+.ks-arrow.open{border-color:#e5e5e5;background:#f5f5f5;color:#111111}
+.ks-cat-link{font-size:14px;line-height:1.35;color:#0089D0;font-weight:400;background:none;border:none;padding:0;text-align:left;cursor:pointer}
+.ks-cat-link:hover{color:#006da6;text-decoration:underline}
+.ks-cat-link.active{color:#111111;font-weight:700}
+.ks-sub-list{margin:4px 0 8px 26px;display:flex;flex-direction:column;gap:6px}
+.ks-sub-row{display:flex;align-items:flex-start;gap:7px;background:none;border:none;padding:0;text-align:left;cursor:pointer;font-size:13.5px;line-height:1.32;color:#0089D0}
+.ks-sub-row:hover .ks-sub-txt{color:#006da6;text-decoration:underline}
+.ks-sub-row.active .ks-sub-txt{color:#111111;font-weight:700}
+.ks-dot{width:5px;height:5px;min-width:5px;border-radius:9999px;border:1.2px solid #c4c4c4;margin-top:6px;display:inline-block}
+.ks-sub-row.active .ks-dot{background:#0089D0;border-color:#0089D0}
+.ks-div{border:none;border-top:1px solid #e5e5e5;margin:14px 0}
+.ks-sec-title{font-size:15px;font-weight:700;color:#111111;margin:0 0 10px 0;display:flex;align-items:center;justify-content:space-between}
+.ks-chk-list{display:flex;flex-direction:column;gap:8px}
+.ks-chk-label{display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.3;color:#111111;cursor:pointer;user-select:none}
+.ks-chk-box{width:17px;height:17px;min-width:17px;border-radius:3px;border:1px solid #d4d4d4;background:#fff;display:inline-flex;align-items:center;justify-content:center;transition:all .12s}
+.ks-chk-label:hover .ks-chk-box{border-color:#0089D0}
+.ks-chk-box.checked{background:#0089D0;border-color:#0089D0;color:#fff}
+.ks-more-btn{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:13.5px;font-weight:400;color:#0089D0;background:none;border:none;padding:0;cursor:pointer}
+.ks-more-btn:hover{color:#006da6;text-decoration:underline}
+.ks-swatch{width:11px;height:11px;min-width:11px;border-radius:9999px;border:1px solid rgba(0,0,0,.22);display:inline-block}
+.ks-card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px;display:flex;flex-direction:column;transition:box-shadow .18s,border-color .18s}
+.ks-card:hover{border-color:#d4d4d4;box-shadow:0 6px 20px rgba(0,0,0,.07)}
+.ks-card-img{position:relative;aspect-ratio:1/1;background:#fff;border-bottom:1px solid #f0f0f0;margin-bottom:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+.ks-card-img img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .2s}
+.ks-card:hover .ks-card-img img{transform:scale(1.03)}
+.ks-card-title{font-size:13.5px;font-weight:400;line-height:1.35;color:#0089D0;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-decoration:none}
+.ks-card-title:hover{color:#006da6;text-decoration:underline}
+.ks-stars{color:#F14635;font-size:12px;letter-spacing:0.5px}
+.ks-price-label{font-size:11px;color:#999999;font-weight:400;line-height:1.2}
+.ks-price-val{font-size:17px;font-weight:700;color:#000000;font-variant-numeric:tabular-nums;line-height:1.25}
+.ks-inst-pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#FFD300;color:#000000;font-size:11px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.ks-var-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:5px;background:#f5f5f5;border:1px solid #ebebeb;font-size:11px;font-weight:500;color:#444444;margin-bottom:6px;width:fit-content}
+#ksProductGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:768px){#ksProductGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 </style>
   <style>
     :root {
@@ -214,21 +277,36 @@
       <div id="kaspiSubBar" class="hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-2.5 shadow-sm"></div>
     </section>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap gap-2" id="groupTabs"></div>
-      <div class="flex items-center gap-2 text-xs">
-        <select id="sortSelect" onchange="state.sort=this.value; renderCatalog();" class="px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold">
-          <option value="pop">Танымал бойынша</option>
-          <option value="cheap">Бағасы: арзанынан</option>
-          <option value="exp">Бағасы: қымбатынан</option>
-          <option value="rating">Жоғары рейтинг</option>
-        </select>
-      </div>
-    </div>
+    <div class="ks-layout">
+      <div class="ks-main space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2" id="groupTabs"></div>
+          <div class="flex items-center gap-2 text-xs">
+            <button type="button" onclick="toggleKsSidebar()" class="ks-mobile-filter-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              <span id="ksMobileFilterTxt">Сүзгілер</span>
+            </button>
+            <select id="sortSelect" onchange="state.sort=this.value; renderCatalog();" class="px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold">
+              <option value="pop">Танымал бойынша</option>
+              <option value="cheap">Бағасы: арзанынан</option>
+              <option value="exp">Бағасы: қымбатынан</option>
+              <option value="rating">Жоғары рейтинг</option>
+            </select>
+          </div>
+        </div>
 
-    <div id="catalogCount" class="text-xs text-slate-500 font-semibold"></div>
-    <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
-    <div id="catalogLoadMore" class="mt-5 text-center"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="catalogCount" class="text-xs text-slate-500 font-semibold"></div>
+          <div id="ksActiveFilters" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+        <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+        <div id="catalogLoadMore" class="mt-5 text-center"></div>
+      </div>
+
+      <!-- Kaspi.kz-style Right Sidebar: Category Tree + Price + Brand + Color + Gang Filters -->
+      <div id="ksSidebarBackdrop" onclick="toggleKsSidebar(false)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:54"></div>
+      <aside id="kaspiRightSidebar" class="ks-sidebar" aria-label="Санаттар және сүзгілер"></aside>
+    </div>
   </main>
 
   <!-- B2B CTA Strip -->
@@ -1171,12 +1249,95 @@ function toggleLang() {
   renderAll();
 }
 
+const KS_COLOR_META = {
+  white:    { kk: 'Ақ', ru: 'Белый', hex: '#FFFFFF' },
+  black:    { kk: 'Қара', ru: 'Чёрный', hex: '#1A1A1A' },
+  grey:     { kk: 'Сұр', ru: 'Серый', hex: '#8B919A' },
+  graphite: { kk: 'Графит', ru: 'Графит', hex: '#43484F' },
+  silver:   { kk: 'Күміс / Інжу', ru: 'Серебро / Жемчуг', hex: '#D4D8DF' },
+  brown:    { kk: 'Қоңыр / Мокко', ru: 'Коричневый / Мокко', hex: '#6F4E37' },
+  gold:     { kk: 'Алтын', ru: 'Золото', hex: '#D4AF37' },
+  cream:    { kk: 'Крем / Шампань', ru: 'Кремовый / Шампань', hex: '#EFE4CE' },
+  red:      { kk: 'Қызыл', ru: 'Красный', hex: '#DC2626' },
+  blue:     { kk: 'Көк', ru: 'Синий', hex: '#2563EB' },
+  green:    { kk: 'Жасыл', ru: 'Зелёный', hex: '#16A34A' },
+  yellow:   { kk: 'Сары / Қызғылт сары', ru: 'Жёлтый / Оранжевый', hex: '#F59E0B' }
+};
+
+const KS_PRICE_BUCKETS = [
+  { id: 'p0', kk: '10 000 ₸ дейін', ru: 'до 10 000 ₸', match: p => p > 0 && p < 10000 },
+  { id: 'p1', kk: '10 000 – 49 999 ₸', ru: '10 000 – 49 999 ₸', match: p => p >= 10000 && p <= 49999 },
+  { id: 'p2', kk: '50 000 – 99 999 ₸', ru: '50 000 – 99 999 ₸', match: p => p >= 50000 && p <= 99999 },
+  { id: 'p3', kk: '100 000 ₸ жоғары', ru: 'более 100 000 ₸', match: p => p >= 100000 },
+  { id: 'preq', kk: 'Бағасы сұраныс бойынша (1С)', ru: 'Цена по запросу (1С)', match: p => !p || p <= 0 }
+];
+
+window._ksFilters = window._ksFilters || {
+  prices: [],
+  brands: [],
+  colors: [],
+  gangs: [],
+  expandedCats: ['sockets'],
+  showAllBrands: false
+};
+
+function toggleKsSidebar(force) {
+  const sb = document.getElementById('kaspiRightSidebar');
+  const bd = document.getElementById('ksSidebarBackdrop');
+  if (!sb) return;
+  const next = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+  sb.classList.toggle('open', next);
+  if (bd) bd.style.display = next ? 'block' : 'none';
+}
+function toggleKsTreeCat(catId) {
+  const arr = window._ksFilters.expandedCats;
+  const idx = arr.indexOf(catId);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(catId);
+  renderKaspiSidebar();
+}
+function toggleKsFacet(key, val) {
+  const arr = window._ksFilters[key];
+  if (!arr) return;
+  const sv = String(val);
+  const idx = arr.indexOf(sv);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(sv);
+  window._siteCatalogLimit = 48;
+  renderGroups();
+  renderCatalog();
+}
+function toggleKsShowAllBrands() {
+  window._ksFilters.showAllBrands = !window._ksFilters.showAllBrands;
+  renderKaspiSidebar();
+}
+function resetKsFilters() {
+  window._ksFilters.prices = [];
+  window._ksFilters.brands = [];
+  window._ksFilters.colors = [];
+  window._ksFilters.gangs = [];
+  state.group = 'all';
+  state.subCat = 'all';
+  window._siteCatalogLimit = 48;
+  renderGroups();
+  renderCatalog();
+}
+
 function setSearch(v) { state.search = v || ''; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
-function setGroup(g) { state.group = g; state.subCat = 'all'; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
+function setGroup(g) {
+  state.group = g; state.subCat = 'all'; window._siteCatalogLimit = 48;
+  if (g && g !== 'all' && g !== 'electro' && g !== 'build' && !window._ksFilters.expandedCats.includes(g)) {
+    window._ksFilters.expandedCats.push(g);
+  }
+  renderGroups(); renderCatalog();
+}
 function setSubCat(sc) { state.subCat = sc || 'all'; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
 function selectKaspiCat(catId, subId) {
   if (!subId && state.group === catId) { state.group = 'all'; state.subCat = 'all'; }
-  else { state.group = catId; state.subCat = subId || 'all'; }
+  else {
+    state.group = catId; state.subCat = subId || 'all';
+    if (!window._ksFilters.expandedCats.includes(catId)) window._ksFilters.expandedCats.push(catId);
+  }
   window._siteCatalogLimit = 48;
   renderGroups();
   renderCatalog();
@@ -1184,7 +1345,7 @@ function selectKaspiCat(catId, subId) {
   if (el && state.group !== 'all') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function filteredProducts() {
+function baseFilteredProducts() {
   let list = PRODUCTS.slice();
   if (state.group === 'electro') list = list.filter(p => p.group === 'electro');
   else if (state.group === 'build') list = list.filter(p => p.group === 'build');
@@ -1195,15 +1356,199 @@ function filteredProducts() {
     const nq = q.replace(/[×хx]/g,'x').replace(/,/g,'.');
     list = list.filter(p => {
       const sp = ((p.specsKk || []).concat(p.specsRu || [])).map(r => Array.isArray(r) ? r.join(' ') : r).join(' ');
-      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${p.sc || ''} ${sp}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
+      const colTxt = p.col && KS_COLOR_META[p.col] ? `${KS_COLOR_META[p.col].kk} ${KS_COLOR_META[p.col].ru}` : '';
+      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${p.sc || ''} ${colTxt} ${sp}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
       return nq.split(/\s+/).every(tok => hay.includes(tok));
     });
   }
+  return list;
+}
+
+function filteredProducts() {
+  let list = baseFilteredProducts();
+  const f = window._ksFilters || { prices: [], brands: [], colors: [], gangs: [] };
+  if (f.prices.length) {
+    list = list.filter(p => f.prices.some(bid => {
+      const b = KS_PRICE_BUCKETS.find(x => x.id === bid);
+      return b && b.match(Number(p.price) || 0);
+    }));
+  }
+  if (f.brands.length) list = list.filter(p => f.brands.includes(String(p.brand || '')));
+  if (f.colors.length) list = list.filter(p => p.col && f.colors.includes(String(p.col)));
+  if (f.gangs.length) list = list.filter(p => p.gang && f.gangs.includes(String(p.gang)));
   if (state.sort === 'cheap') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (a.price - b.price));
   else if (state.sort === 'exp') list.sort((a, b) => b.price - a.price);
   else if (state.sort === 'rating') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (b.rating - a.rating));
   else list.sort((a, b) => (Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0));
   return list;
+}
+
+function renderKaspiSidebar() {
+  const sb = document.getElementById('kaspiRightSidebar');
+  if (!sb) return;
+  const kk = state.lang !== 'ru';
+  const cats = (window._zbKaspiCats && window._zbKaspiCats.length) ? window._zbKaspiCats : KASPI_CATEGORIES;
+  const f = window._ksFilters;
+  const catCnt = {}, subCnt = {};
+  for (const p of PRODUCTS) {
+    catCnt[p.cat] = (catCnt[p.cat] || 0) + 1;
+    if (p.sc) subCnt[p.sc] = (subCnt[p.sc] || 0) + 1;
+  }
+  const baseList = baseFilteredProducts();
+  const priceCnt = {};
+  const brandCnt = {};
+  const colorCnt = {};
+  const gangCnt = {};
+  for (const p of baseList) {
+    const pr = Number(p.price) || 0;
+    for (const b of KS_PRICE_BUCKETS) {
+      if (b.match(pr)) priceCnt[b.id] = (priceCnt[b.id] || 0) + 1;
+    }
+    const br = String(p.brand || '').trim();
+    if (br && br !== 'Заурбек 1С') brandCnt[br] = (brandCnt[br] || 0) + 1;
+    if (p.col && KS_COLOR_META[p.col]) colorCnt[p.col] = (colorCnt[p.col] || 0) + 1;
+    if (p.gang) gangCnt[String(p.gang)] = (gangCnt[String(p.gang)] || 0) + 1;
+  }
+  const sortedBrands = Object.entries(brandCnt).sort((a, b) => b[1] - a[1]);
+  const shownBrands = f.showAllBrands ? sortedBrands : sortedBrands.slice(0, 6);
+  const sortedColors = Object.entries(colorCnt).sort((a, b) => b[1] - a[1]);
+  const sortedGangs = Object.entries(gangCnt).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const chkIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const chevDown = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>`;
+  const chevRight = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M10 7l5 5-5 5z"/></svg>`;
+
+  const hasAny = state.group !== 'all' || (state.subCat && state.subCat !== 'all') || f.prices.length || f.brands.length || f.colors.length || f.gangs.length;
+  const mobBtnTxt = document.getElementById('ksMobileFilterTxt');
+  if (mobBtnTxt) {
+    const activeN = f.prices.length + f.brands.length + f.colors.length + f.gangs.length + (state.group !== 'all' ? 1 : 0);
+    mobBtnTxt.textContent = (kk ? 'Сүзгілер' : 'Фильтры') + (activeN ? ` (${activeN})` : '');
+  }
+
+  sb.innerHTML = `
+    <div class="ks-mob-only items-center justify-between mb-2">
+      <span class="font-bold text-sm" style="color:#111111">${kk ? 'Санаттар және сүзгілер' : 'Категории и фильтры'}</span>
+      <button type="button" onclick="toggleKsSidebar(false)" class="text-xs font-bold" style="color:#0089D0">${kk ? 'Жабу ×' : 'Закрыть ×'}</button>
+    </div>
+
+    <!-- Category Tree (exact Kaspi.kz Magazin style) -->
+    <button type="button" onclick="setGroup('all')" class="ks-all-link">
+      <span>${kk ? 'Барлық санаттар' : 'Все категории'}</span>
+      <span class="ks-cnt">(${PRODUCTS.length})</span>
+    </button>
+
+    <div>
+      ${cats.map(c => {
+        const isCatActive = state.group === c.id;
+        const isOpen = f.expandedCats.includes(c.id) || isCatActive;
+        const cnt = catCnt[c.id] || 0;
+        const subs = c.subs || [];
+        return `
+          <div class="ks-tree-item">
+            <div class="ks-tree-row">
+              <button type="button" onclick="toggleKsTreeCat('${c.id}')" class="ks-arrow ${isOpen ? 'open' : ''}" aria-label="Toggle">
+                ${isOpen ? chevDown : chevRight}
+              </button>
+              <button type="button" onclick="selectKaspiCat('${c.id}','all')" class="ks-cat-link ${isCatActive ? 'active' : ''}">
+                ${kk ? c.kk : c.ru} <span class="ks-cnt">(${cnt})</span>
+              </button>
+            </div>
+            ${isOpen && subs.length ? `
+              <div class="ks-sub-list">
+                ${subs.map(s => {
+                  const isSubAct = isCatActive && state.subCat === s.id;
+                  return `
+                    <button type="button" onclick="selectKaspiCat('${c.id}','${s.id}')" class="ks-sub-row ${isSubAct ? 'active' : ''}">
+                      <span class="ks-dot"></span>
+                      <span class="ks-sub-txt">${kk ? s.kk : s.ru} <span class="ks-cnt">(${subCnt[s.id] || 0})</span></span>
+                    </button>`;
+                }).join('')}
+              </div>` : ''}
+          </div>`;
+      }).join('')}
+    </div>
+
+    <hr class="ks-div" />
+
+    <!-- Price Filter -->
+    <div>
+      <div class="ks-sec-title"><span>${kk ? 'Бағасы' : 'Цена'}</span></div>
+      <div class="ks-chk-list">
+        ${KS_PRICE_BUCKETS.map(b => {
+          const cnt = priceCnt[b.id] || 0;
+          if (!cnt && !f.prices.includes(b.id)) return '';
+          const chk = f.prices.includes(b.id);
+          return `
+            <label onclick="toggleKsFacet('prices','${b.id}')" class="ks-chk-label">
+              <span class="ks-chk-box ${chk ? 'checked' : ''}">${chk ? chkIcon : ''}</span>
+              <span>${kk ? b.kk : b.ru} <span class="ks-cnt">(${cnt})</span></span>
+            </label>`;
+        }).join('')}
+      </div>
+    </div>
+
+    ${sortedBrands.length ? `
+      <hr class="ks-div" />
+      <div>
+        <div class="ks-sec-title"><span>${kk ? 'Бренд' : 'Бренд'}</span></div>
+        <div class="ks-chk-list">
+          ${shownBrands.map(([br, cnt]) => {
+            const chk = f.brands.includes(br);
+            const safeBr = br.replace(/'/g, "\\'");
+            return `
+              <label onclick="toggleKsFacet('brands','${safeBr}')" class="ks-chk-label">
+                <span class="ks-chk-box ${chk ? 'checked' : ''}">${chk ? chkIcon : ''}</span>
+                <span>${br} <span class="ks-cnt">(${cnt})</span></span>
+              </label>`;
+          }).join('')}
+        </div>
+        ${sortedBrands.length > 6 ? `
+          <button type="button" onclick="toggleKsShowAllBrands()" class="ks-more-btn">
+            <span>${f.showAllBrands ? (kk ? 'Жасыру' : 'Свернуть') : (kk ? 'Тағы көрсету' : 'Показать еще')}</span>
+            <span>${f.showAllBrands ? '⌃' : '⌄'}</span>
+          </button>` : ''}
+      </div>` : ''}
+
+    ${sortedColors.length ? `
+      <hr class="ks-div" />
+      <div>
+        <div class="ks-sec-title"><span>${kk ? 'Түсі' : 'Цвет'}</span></div>
+        <div class="ks-chk-list">
+          ${sortedColors.map(([cid, cnt]) => {
+            const cm = KS_COLOR_META[cid];
+            const chk = f.colors.includes(cid);
+            return `
+              <label onclick="toggleKsFacet('colors','${cid}')" class="ks-chk-label">
+                <span class="ks-chk-box ${chk ? 'checked' : ''}">${chk ? chkIcon : ''}</span>
+                <span class="ks-swatch" style="background:${cm.hex}"></span>
+                <span>${kk ? cm.kk : cm.ru} <span class="ks-cnt">(${cnt})</span></span>
+              </label>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
+
+    ${sortedGangs.length ? `
+      <hr class="ks-div" />
+      <div>
+        <div class="ks-sec-title"><span>${kk ? 'Орын / Клавиш саны' : 'Количество постов / гнёзд'}</span></div>
+        <div class="ks-chk-list">
+          ${sortedGangs.map(([g, cnt]) => {
+            const chk = f.gangs.includes(g);
+            const gLabel = kk ? `${g} орынды / клавиш` : `${g}-местн. / клавишн.`;
+            return `
+              <label onclick="toggleKsFacet('gangs','${g}')" class="ks-chk-label">
+                <span class="ks-chk-box ${chk ? 'checked' : ''}">${chk ? chkIcon : ''}</span>
+                <span>${gLabel} <span class="ks-cnt">(${cnt})</span></span>
+              </label>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
+
+    ${hasAny ? `
+      <hr class="ks-div" />
+      <button type="button" onclick="resetKsFilters()" class="w-full py-2 rounded-lg border border-[#e5e5e5] bg-[#f5f5f5] hover:bg-[#ebebeb] text-xs font-medium text-[#111111]">
+        ${kk ? 'Барлық сүзгіні тазалау' : 'Сбросить все фильтры'}
+      </button>` : ''}
+  `;
 }
 
 function renderGroups() {
@@ -1230,7 +1575,7 @@ function renderGroups() {
       return `
         <button onclick="selectKaspiCat('${c.id}')" data-cat="${c.id}" class="kaspi-cat-card ${active ? 'active' : ''}">
           <div class="flex items-start justify-between gap-2">
-            <span class="text-xs font-extrabold leading-tight ${active ? 'text-[#E07000]' : 'text-slate-900'}">${kk ? c.kk : c.ru}</span>
+            <span class="text-xs font-medium leading-tight ${active ? 'text-[#0089D0] font-bold' : 'text-[#111111]'}">${kk ? c.kk : c.ru}</span>
             <span class="kaspi-cat-badge">${cnt}</span>
           </div>
           <div class="kaspi-cat-thumb">
@@ -1247,13 +1592,13 @@ function renderGroups() {
       subBar.classList.remove('hidden');
       subBar.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5 font-bold text-slate-500">
-            <button onclick="setGroup('all')" class="hover:text-[#E07000]">${kk ? 'Барлығы' : 'Все'}</button>
+          <div class="flex flex-wrap items-center gap-1.5 font-medium text-[#8e8e93]">
+            <button onclick="setGroup('all')" style="color:#0089D0" class="hover:underline">${kk ? 'Барлығы' : 'Все'}</button>
             <span>›</span>
-            <button onclick="setSubCat('all')" class="${!activeSub ? 'text-slate-900' : 'hover:text-[#E07000]'}">${kk ? activeCat.kk : activeCat.ru}</button>
-            ${activeSub ? `<span>›</span><span class="text-[#E07000]">${kk ? activeSub.kk : activeSub.ru}</span>` : ''}
+            <button onclick="setSubCat('all')" style="color:${!activeSub ? '#111111' : '#0089D0'}" class="${!activeSub ? 'font-bold' : 'hover:underline'}">${kk ? activeCat.kk : activeCat.ru}</button>
+            ${activeSub ? `<span>›</span><span class="font-bold text-[#111111]">${kk ? activeSub.kk : activeSub.ru}</span>` : ''}
           </div>
-          <span class="text-[11px] font-semibold text-slate-400">${(activeCat.subs || []).length} ${kk ? 'бөлімше' : 'подкатегорий'}</span>
+          <span class="text-[11px] text-[#999999]">${(activeCat.subs || []).length} ${kk ? 'бөлімше' : 'подкатегорий'}</span>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="setSubCat('all')" data-sub="all" class="kaspi-sub-pill ${(!state.subCat || state.subCat === 'all') ? 'active-dark' : ''}">
@@ -1271,8 +1616,9 @@ function renderGroups() {
     }
   }
   document.getElementById('groupTabs').innerHTML = SITE_GROUPS.map(g => `
-    <button onclick="setGroup('${g.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.group === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}">${kk ? g.kk : g.ru}</button>
+    <button onclick="setGroup('${g.id}')" class="px-3.5 py-2 rounded-lg text-xs font-medium border transition ${state.group === g.id ? 'bg-[#0B2239] text-white border-[#0B2239]' : 'bg-white text-[#111111] border-[#e5e5e5] hover:border-[#0089D0]'}">${kk ? g.kk : g.ru}</button>
   `).join('');
+  renderKaspiSidebar();
 }
 
 function zbSiteWaPriceUrl(p) {
@@ -1288,52 +1634,71 @@ function zbLoadMoreSiteCatalog() {
 }
 
 function renderCatalog() {
+  const kk = state.lang !== 'ru';
   const list = filteredProducts();
   const limit = window._siteCatalogLimit || 48;
   const shownList = list.slice(0, limit);
   const rem = list.length - shownList.length;
   const isComp = normBT((state.user && state.user.accountType) || state.mode) === 'too';
-  document.getElementById('catalogCount').textContent = `${list.length} тауар табылды` + (isComp ? ' • ТОО «Electicity SHYM» (ҚҚС 16% есебімен)' : ' • ИП БАТЫРХАН');
+  document.getElementById('catalogCount').textContent = (kk ? `${list.length} тауар табылды` : `Найдено ${list.length} товаров`) + (isComp ? ' • ТОО «Electicity SHYM» (ҚҚС 16%)' : ' • ИП БАТЫРХАН');
+  const af = document.getElementById('ksActiveFilters');
+  if (af) {
+    const f = window._ksFilters;
+    const chips = [];
+    f.colors.forEach(c => { const m = KS_COLOR_META[c]; if (m) chips.push(`<button onclick="toggleKsFacet('colors','${c}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#e5e5e5] text-[11px] font-medium text-[#111111]"><span class="ks-swatch" style="background:${m.hex}"></span>${kk ? m.kk : m.ru} ×</button>`); });
+    f.gangs.forEach(g => chips.push(`<button onclick="toggleKsFacet('gangs','${g}')" class="px-2.5 py-1 rounded-full bg-white border border-[#e5e5e5] text-[11px] font-medium text-[#111111]">${g} ${kk ? 'орын' : 'пост.'} ×</button>`));
+    f.brands.forEach(b => chips.push(`<button onclick="toggleKsFacet('brands','${b.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full bg-white border border-[#e5e5e5] text-[11px] font-medium text-[#111111]">${b} ×</button>`));
+    af.innerHTML = chips.join('');
+  }
   document.getElementById('productGrid').innerHTML = shownList.map(p => {
     const hasPrice = Number(p.price) > 0;
     const disc = (hasPrice && p.oldPrice) ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
     const inCart = state.cart.find(c => c.productId === p.id);
     const vat = isComp ? Math.round(p.price * 0.16) : 0;
     const shownPrice = isComp ? (p.price + vat) : p.price;
+    const cm = p.col && KS_COLOR_META[p.col];
+    const varChip = (cm || p.gang)
+      ? `<div class="ks-var-chip">${cm ? `<span class="ks-swatch" style="background:${cm.hex}"></span><span>${kk ? cm.kk : cm.ru}</span>` : ''}${cm && p.gang ? '<span>•</span>' : ''}${p.gang ? `<span>${p.gang} ${kk ? 'орын' : 'пост/гн.'}</span>` : ''}</div>`
+      : '';
     return `
-      <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col hover:shadow-md hover:border-slate-300 transition">
-        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="relative aspect-square rounded-xl bg-slate-50 overflow-hidden mb-2.5 flex items-center justify-center">
+      <div class="ks-card">
+        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="ks-card-img">
           ${productArt(p)}
-          ${disc ? `<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-[#0B2239] text-white text-[10px] font-black">−${disc}%</span>` : ''}
-          ${p.express ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">2 сағ</span>` : ''}
+          ${disc ? `<span style="position:absolute;top:6px;left:6px;padding:2px 6px;border-radius:4px;background:#F14635;color:#fff;font-size:10px;font-weight:700;line-height:1.2">−${disc}%</span>` : ''}
+          ${p.express ? `<span style="position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:4px;background:#00A859;color:#fff;font-size:10px;font-weight:500;line-height:1.2">2 сағ</span>` : ''}
         </a>
-        <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-          <span class="font-bold truncate">${p.brand}</span>
-          <span class="text-amber-500 font-bold shrink-0">★ ${p.rating}</span>
+        ${varChip}
+        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="ks-card-title">${pTitle(p)}</a>
+        <div class="flex items-center justify-between gap-2 mt-1.5 mb-2">
+          <span class="ks-stars">★★★★★ <span style="color:#999999;font-weight:400">${p.rating}</span></span>
+          <span class="text-[11px] truncate" style="color:#999999">${p.brand}</span>
         </div>
-        <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E07000] no-underline">${pTitle(p)}</a>
-        <div class="mt-2 pt-2 border-t border-slate-100 flex-1 flex flex-col justify-end gap-2">
+        <div class="mt-auto pt-2 flex flex-col justify-end gap-2" style="border-top:1px solid #f0f0f0">
           ${hasPrice ? `
-            <div>
-              <div class="flex items-baseline gap-2">
-                <span class="text-base sm:text-lg font-black tabular-nums">${fmt(p.price)}</span>
-                ${p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
+            <div class="flex items-end justify-between gap-2">
+              <div>
+                <div class="ks-price-label">${kk ? 'Бағасы' : 'Цена'}</div>
+                <div class="ks-price-val">${fmt(p.price)}</div>
               </div>
-              ${isComp ? `<div class="text-[10.5px] text-blue-600 font-semibold">ҚҚС 16%-пен: ${fmt(shownPrice)} (+${fmt(vat)})</div>` : `<div class="text-[10.5px] text-slate-500">0·0·12: ${fmt(Math.ceil(p.price / 12))}/ай</div>`}
+              <div class="text-right">
+                <div class="ks-price-label">${kk ? 'Бөліп төлеу' : 'В рассрочку'}</div>
+                <span class="ks-inst-pill">${fmt(Math.ceil(p.price / 12))}</span> <span class="text-[11px]" style="color:#999999">×12</span>
+              </div>
             </div>
+            ${isComp ? `<div class="text-[11px] font-medium" style="color:#0089D0">ҚҚС 16%: ${fmt(shownPrice)} (+${fmt(vat)})</div>` : ''}
             ${inCart
-              ? `<div class="flex items-center justify-between rounded-xl bg-slate-900 text-white px-2 py-1.5 text-xs font-extrabold">
-                   <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white/15">−</button>
+              ? `<div class="flex items-center justify-between rounded-lg text-white px-2 py-1 text-xs font-bold" style="background:#0B2239">
+                   <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded bg-white/15">−</button>
                    <span>${inCart.qty}</span>
-                   <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white/15">+</button>
+                   <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded bg-white/15">+</button>
                  </div>`
-              : `<button onclick="addToCart('${p.id}')" class="w-full py-2.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#0B2239] hover:bg-[#143757]'} text-white text-xs font-extrabold transition">+ Себетке</button>`}
+              : `<button onclick="addToCart('${p.id}')" class="w-full py-2 rounded-lg text-white text-xs font-medium transition" style="background:${isComp ? '#0089D0' : '#0B2239'}">${kk ? 'Себетке салу' : 'В корзину'}</button>`}
           ` : `
             <div>
-              <div class="text-xs sm:text-sm font-black text-amber-600">${state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу'}</div>
-              <div class="text-[10.5px] text-slate-500">1С каталог • ${p.unit || 'дана'}</div>
+              <div class="ks-price-label">1С каталог • ${p.unit || 'дана'}</div>
+              <div style="font-size:13.5px;font-weight:700;color:#111111">${kk ? 'Бағасы сұраныс бойынша' : 'Цена по запросу'}</div>
             </div>
-            <a href="${zbSiteWaPriceUrl(p)}" target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center no-underline transition block">💬 ${state.lang === 'kk' ? 'Бағасын сұрау' : 'Узнать цену'}</a>
+            <a href="${zbSiteWaPriceUrl(p)}" target="_blank" rel="noopener" class="w-full py-2 rounded-lg text-white text-xs font-medium text-center no-underline transition block" style="background:#00A859;color:#ffffff">${kk ? 'Бағасын білу (WhatsApp)' : 'Узнать цену (WhatsApp)'}</a>
           `}
         </div>
       </div>`;
@@ -1341,7 +1706,7 @@ function renderCatalog() {
   const lm = document.getElementById('catalogLoadMore');
   if (lm) {
     lm.innerHTML = rem > 0
-      ? `<button onclick="zbLoadMoreSiteCatalog()" class="px-6 py-3 rounded-2xl bg-white border border-slate-300 hover:border-[#FF8C00] text-slate-900 text-xs sm:text-sm font-extrabold shadow-sm transition">${state.lang === 'kk' ? `Тағы көрсету (+${Math.min(48, rem)}) • Қалғаны: ${rem} тауар` : `Показать ещё (+${Math.min(48, rem)}) • Осталось: ${rem}`}</button>`
+      ? `<button onclick="zbLoadMoreSiteCatalog()" class="px-6 py-2.5 rounded-lg bg-white border border-[#e5e5e5] hover:border-[#0089D0] text-[#0089D0] text-xs sm:text-sm font-medium transition">${kk ? `Тағы көрсету (+${Math.min(48, rem)}) • Қалғаны: ${rem}` : `Показать ещё (+${Math.min(48, rem)}) • Осталось: ${rem}`}</button>`
       : '';
   }
 }
@@ -2121,10 +2486,15 @@ async function zbLoadSite1cCatalog() {
       byTitle.add(title.toLowerCase());
       const unit = raw.u || 'дана';
       const brand = raw.b || 'Заурбек 1С';
+      const col = raw.col || '';
+      const gang = Number(raw.gang) || 0;
+      const cm = col && KS_COLOR_META[col];
       const skuSpecs = Array.isArray(raw.sp) ? raw.sp : [];
       const specsKk = [
         ['Артикул (1С)', raw.sku || id],
         ['Бренд', brand],
+        ...(cm ? [['Түсі', cm.kk]] : []),
+        ...(gang ? [['Орын / Клавиш саны', `${gang}`]] : []),
         ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
         ...skuSpecs.map(([k, v]) => [String(k).split(' / ')[0], v]),
         ['Өлшем бірлігі', unit],
@@ -2133,21 +2503,27 @@ async function zbLoadSite1cCatalog() {
       const specsRu = [
         ['Артикул (1С)', raw.sku || id],
         ['Бренд', brand],
+        ...(cm ? [['Цвет', cm.ru]] : []),
+        ...(gang ? [['Количество постов / гнёзд', `${gang}`]] : []),
         ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
         ...skuSpecs.map(([k, v]) => [String(k).includes(' / ') ? String(k).split(' / ')[1] : k, v]),
         ['Ед. изм.', unit],
         ['Склад', 'Шымкент, Аргынбекова 5/7']
       ];
+      const varNoteKk = [cm ? `Түсі: ${cm.kk}` : '', gang ? `${gang} орынды/клавишті` : ''].filter(Boolean).join(' • ');
+      const varNoteRu = [cm ? `Цвет: ${cm.ru}` : '', gang ? `${gang}-местн./клавишн.` : ''].filter(Boolean).join(' • ');
       const obj = {
         id, sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
         cat: raw.c || 'wiring',
         sc: raw.sc || '',
+        col,
+        gang,
         brand,
         titleKk: title,
         titleRu: title,
-        descKk: (m && m.descKk) || '',
-        descRu: (m && m.descRu) || '',
+        descKk: [varNoteKk, (m && m.descKk) || ''].filter(Boolean).join('. '),
+        descRu: [varNoteRu, (m && m.descRu) || ''].filter(Boolean).join('. '),
         imageUrl: imgUrl,
         price: Number(raw.p) || 0,
         oldPrice: 0,

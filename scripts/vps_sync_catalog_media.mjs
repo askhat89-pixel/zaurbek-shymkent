@@ -31,6 +31,14 @@ async function fetchJsonWithFallback(relPath) {
   throw lastErr;
 }
 
+const COL_LABELS = {
+  white: ['Ақ', 'Белый'], black: ['Қара', 'Чёрный'], grey: ['Сұр', 'Серый'],
+  graphite: ['Графит', 'Графит'], silver: ['Күміс / Інжу', 'Серебро / Жемчуг'],
+  brown: ['Қоңыр / Мокко', 'Коричневый / Мокко'], gold: ['Алтын', 'Золото'],
+  cream: ['Крем / Шампань', 'Кремовый / Шампань'], red: ['Қызыл', 'Красный'],
+  blue: ['Көк', 'Синий'], green: ['Жасыл', 'Зелёный'], yellow: ['Сары / Қызғылт сары', 'Жёлтый / Оранжевый'],
+};
+
 function buildSpecs(item, meta) {
   const specsKk = [
     ['Артикул (1С)', item.sku || item.id],
@@ -40,6 +48,14 @@ function buildSpecs(item, meta) {
     ['Артикул (1С)', item.sku || item.id],
     ['Производитель / Бренд', item.b || 'Заурбек 1С'],
   ];
+  if (item.col && COL_LABELS[item.col]) {
+    specsKk.push(['Түсі', COL_LABELS[item.col][0]]);
+    specsRu.push(['Цвет', COL_LABELS[item.col][1]]);
+  }
+  if (item.gang) {
+    specsKk.push(['Орын / Клавиш саны', String(item.gang)]);
+    specsRu.push(['Количество постов / гнёзд', String(item.gang)]);
+  }
   if (meta?.std) {
     specsKk.push(['Стандарт / ГОСТ', meta.std]);
     specsRu.push(['Стандарт / ГОСТ', meta.std]);
@@ -134,6 +150,9 @@ async function main() {
     const keepPrice = existing && Number(existing.price) > 0 ? Number(existing.price) : Math.max(0, Number(it.p) || 0);
     const keepStock = existing && Number(existing.stock) > 0 ? Number(existing.stock) : Math.max(0, Number(it.s) || 0);
     const keepCost = existing && Number(existing.cost_price) > 0 ? Number(existing.cost_price) : 0;
+    const cl = it.col && COL_LABELS[it.col];
+    const vKk = [cl ? `Түсі: ${cl[0]}` : '', it.gang ? `${it.gang} орынды/клавишті` : ''].filter(Boolean).join(' • ');
+    const vRu = [cl ? `Цвет: ${cl[1]}` : '', it.gang ? `${it.gang}-местн./клавишн.` : ''].filter(Boolean).join(' • ');
     return {
       id: it.id,
       sku: it.sku || it.id,
@@ -153,8 +172,10 @@ async function main() {
         tp: it.tp || '',
         cat: it.c || 'building',
         sc: it.sc || '',
-        descKk: meta.descKk || '',
-        descRu: meta.descRu || '',
+        col: it.col || '',
+        gang: Number(it.gang) || 0,
+        descKk: [vKk, meta.descKk || ''].filter(Boolean).join('. '),
+        descRu: [vRu, meta.descRu || ''].filter(Boolean).join('. '),
         specsKk,
         specsRu,
       },
