@@ -1204,11 +1204,46 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const update = await readJson(req);
+
+      // Capture /start or any message from pending APK subscribers (e.g. @DI17777777)
+      const msg = update.message || update.edited_message;
+      if (msg?.chat?.id && msg?.from?.username) {
+        try {
+          const dataDir = process.env.APK_DATA_DIR || (fs.existsSync('/app/data') ? '/app/data' : path.join(__dirname, 'data'));
+          const subsFile = path.join(dataDir, 'apk_subscribers.json');
+          let subs = { chats: [], pendingUsernames: ['DI17777777'] };
+          try { subs = JSON.parse(fs.readFileSync(subsFile, 'utf8')); } catch {}
+          if (!Array.isArray(subs.chats)) subs.chats = [];
+          if (!Array.isArray(subs.pendingUsernames)) subs.pendingUsernames = ['DI17777777'];
+          const uLow = String(msg.from.username).replace(/^@+/, '').toLowerCase();
+          const isPending = subs.pendingUsernames.some(u => String(u).replace(/^@+/, '').toLowerCase() === uLow);
+          const already = subs.chats.some(c => String(c.chatId) === String(msg.chat.id));
+          if (isPending && !already) {
+            subs.chats.push({ chatId: String(msg.chat.id), username: msg.from.username, addedAt: new Date().toISOString() });
+            subs.pendingUsernames = subs.pendingUsernames.filter(u => String(u).replace(/^@+/, '').toLowerCase() !== uLow);
+            fs.mkdirSync(dataDir, { recursive: true });
+            fs.writeFileSync(subsFile, JSON.stringify(subs, null, 2) + '\n', 'utf8');
+            if (TELEGRAM_BOT_TOKEN) {
+              await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  chat_id: msg.chat.id,
+                  text: `✅ @${msg.from.username} Заурбек APK жаңартулар тізіміне қосылды! Енді жаңа нұсқалар автоматты түрде осы чатқа түсіп отырады.`,
+                }),
+                signal: AbortSignal.timeout(8000),
+              }).catch(() => {});
+            }
+          }
+        } catch {}
+      }
+
       const cb = update.callback_query;
       if (!cb) return sendJson(res, 200, { ok: true });
 
       const fromId = String(cb.from?.id || '');
-      if (TELEGRAM_ADMIN_CHAT_ID && fromId !== String(TELEGRAM_ADMIN_CHAT_ID)) {
+      const allowedAdmins = String(TELEGRAM_ADMIN_CHAT_ID || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (allowedAdmins.length && !allowedAdmins.includes(fromId)) {
         await tg.answerCallback(cb.id, 'Тек дүкен әкімшісіне рұқсат бар', true);
         return sendJson(res, 200, { ok: true, ignored: true });
       }
