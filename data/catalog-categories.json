@@ -1,0 +1,609 @@
+[
+  {
+    "id": "cables",
+    "group": "electro",
+    "thumb": "images/catalog/cable_vvg.webp",
+    "kk": "Кабель және сым",
+    "ru": "Кабель и провод",
+    "subs": [
+      {
+        "id": "cable_vvg",
+        "kk": "ВВГнг-LS (мыс)",
+        "ru": "ВВГнг-LS (медь)",
+        "tps": [
+          "cable_vvg"
+        ]
+      },
+      {
+        "id": "cable_avvg",
+        "kk": "АВВГ / АППВ (алюминий)",
+        "ru": "АВВГ / АППВ (алюминий)",
+        "tps": [
+          "cable_avvg"
+        ]
+      },
+      {
+        "id": "cable_armored",
+        "kk": "Брондалған (ВБШв, АВБШв)",
+        "ru": "Бронированный (ВБШв, АВБШв)",
+        "tps": [
+          "cable_armored"
+        ]
+      },
+      {
+        "id": "cable_sip",
+        "kk": "СИП әуе сымы",
+        "ru": "Провод СИП",
+        "tps": [
+          "cable_sip"
+        ]
+      },
+      {
+        "id": "cable_kg",
+        "kk": "КГ иілгіш кабель",
+        "ru": "Кабель КГ гибкий",
+        "tps": [
+          "cable_kg"
+        ]
+      },
+      {
+        "id": "cable_pvs_shvvp",
+        "kk": "ПВС және ШВВП",
+        "ru": "ПВС и ШВВП",
+        "tps": [
+          "cable_pvs",
+          "cable_shvvp"
+        ]
+      },
+      {
+        "id": "cable_pugv",
+        "kk": "ПВ-3 / ПуГВ монтаждық",
+        "ru": "ПВ-3 / ПуГВ монтажный",
+        "tps": [
+          "cable_pugv"
+        ]
+      },
+      {
+        "id": "wire_ac",
+        "kk": "АС / МГ сымы",
+        "ru": "Провод АС / МГ",
+        "tps": [
+          "wire_ac"
+        ]
+      },
+      {
+        "id": "cable_utp",
+        "kk": "UTP / FTP / КПС әлсіз тоқ",
+        "ru": "Слаботочный (UTP / КПС)",
+        "tps": [
+          "cable_utp"
+        ]
+      },
+      {
+        "id": "cable_other",
+        "kk": "Бақылау және ыстыққа төзімді",
+        "ru": "Контрольный и термостойкий",
+        "tps": [
+          "cable_wire_other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "automation",
+    "group": "electro",
+    "thumb": "images/catalog/breaker_easy9.webp",
+    "kk": "Автоматтар мен қорғаныс",
+    "ru": "Автоматы и защита",
+    "subs": [
+      {
+        "id": "breakers_mod",
+        "kk": "Модульдік автоматтар (1P–4P)",
+        "ru": "Модульные автоматы (1P–4P)",
+        "tps": [
+          "breaker_1p",
+          "breaker_2p",
+          "breaker_3p",
+          "breaker_4p",
+          "breaker_easy9"
+        ]
+      },
+      {
+        "id": "breaker_mccb",
+        "kk": "Күштік автоматтар (ВА88, 125–1600А)",
+        "ru": "Силовые автоматы (ВА88)",
+        "tps": [
+          "breaker_mccb"
+        ]
+      },
+      {
+        "id": "dif_uzo",
+        "kk": "УЗО және Дифавтоматтар",
+        "ru": "УЗО и Дифавтоматы",
+        "tps": [
+          "dif_uzo"
+        ]
+      },
+      {
+        "id": "contactor",
+        "kk": "Контакторлар мен іске қосқыштар",
+        "ru": "Контакты и пускатели",
+        "tps": [
+          "contactor"
+        ]
+      },
+      {
+        "id": "relays_all",
+        "kk": "Реле, кернеу релесі, таймер",
+        "ru": "Реле, реле напряжения, таймеры",
+        "tps": [
+          "voltage_relay",
+          "relay",
+          "photorelay",
+          "thermostat"
+        ]
+      },
+      {
+        "id": "rubilnik",
+        "kk": "Рубильниктер мен ВН",
+        "ru": "Рубильники и выключатели нагрузки",
+        "tps": [
+          "rubilnik"
+        ]
+      },
+      {
+        "id": "fuse",
+        "kk": "Сақтандырғыштар (ППН, ПКТ)",
+        "ru": "Предохранители (ППН, ПКТ)",
+        "tps": [
+          "fuse"
+        ]
+      },
+      {
+        "id": "pushbutton",
+        "kk": "Басқару батырмалары",
+        "ru": "Кнопки управления",
+        "tps": [
+          "pushbutton"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sockets",
+    "group": "electro",
+    "thumb": "images/catalog/socket_wall.webp",
+    "kk": "Розеткалар мен ұзартқыштар",
+    "ru": "Розетки, выключатели и удлинители",
+    "subs": [
+      {
+        "id": "sockets_all",
+        "kk": "Розеткалар",
+        "ru": "Розетки",
+        "tps": [
+          "socket_wall",
+          "socket_valena"
+        ]
+      },
+      {
+        "id": "switches_all",
+        "kk": "Ажыратқыштар мен диммерлер",
+        "ru": "Выключатели и диммеры",
+        "tps": [
+          "switch_wall",
+          "dimmer"
+        ]
+      },
+      {
+        "id": "socket_frame",
+        "kk": "Рамкалар",
+        "ru": "Рамки",
+        "tps": [
+          "socket_frame"
+        ]
+      },
+      {
+        "id": "extension_block",
+        "kk": "Ұзартқыш колодкалары",
+        "ru": "Колодки для удлинителей",
+        "tps": [
+          "extension_block"
+        ]
+      },
+      {
+        "id": "extension_cords_all",
+        "kk": "Ұзартқыштар мен фильтрлер",
+        "ru": "Удлинители и сетевые фильтры",
+        "tps": [
+          "extension_cord",
+          "power_strip",
+          "cable_reel"
+        ]
+      },
+      {
+        "id": "plugs_all",
+        "kk": "Вилка, тройник, күштік разъём",
+        "ru": "Вилки, тройники, силовые разъёмы",
+        "tps": [
+          "plug",
+          "tee_adapter",
+          "power_plug_socket"
+        ]
+      },
+      {
+        "id": "sensor_doorbell",
+        "kk": "Датчиктер мен қоңыраулар",
+        "ru": "Датчики движения и звонки",
+        "tps": [
+          "sensor_bell",
+          "doorbell"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lighting",
+    "group": "electro",
+    "thumb": "images/catalog/floodlight.webp",
+    "kk": "Жарықтандыру",
+    "ru": "Освещение",
+    "subs": [
+      {
+        "id": "lamp_bulb",
+        "kk": "LED және разрядты лампалар",
+        "ru": "Лампы LED и ДНаТ",
+        "tps": [
+          "lamp_bulb"
+        ]
+      },
+      {
+        "id": "lamp_tube",
+        "kk": "T8 сызықтық лампалар",
+        "ru": "Линейные лампы T8",
+        "tps": [
+          "lamp_tube"
+        ]
+      },
+      {
+        "id": "panel_lamp",
+        "kk": "LED панельдер (600×600)",
+        "ru": "LED панели (600×600)",
+        "tps": [
+          "panel_lamp"
+        ]
+      },
+      {
+        "id": "linear_lamp",
+        "kk": "Сызықтық және IP65 шамдар",
+        "ru": "Линейные и IP65 светильники",
+        "tps": [
+          "linear_lamp"
+        ]
+      },
+      {
+        "id": "downlight",
+        "kk": "Downlight / спот / төбе шамдары",
+        "ru": "Встраиваемые Downlight и споты",
+        "tps": [
+          "downlight"
+        ]
+      },
+      {
+        "id": "floodlight",
+        "kk": "LED прожекторлар",
+        "ru": "LED прожекторы",
+        "tps": [
+          "floodlight"
+        ]
+      },
+      {
+        "id": "street_park",
+        "kk": "Көше және саябақ шамдары",
+        "ru": "Уличные и парковые светильники",
+        "tps": [
+          "street_light",
+          "sphere_lamp"
+        ]
+      },
+      {
+        "id": "led_acc",
+        "kk": "LED таспа, драйвер, патрон, EXIT",
+        "ru": "LED лента, драйверы, патроны, EXIT",
+        "tps": [
+          "led_strip",
+          "power_supply",
+          "lamp_holder",
+          "exit_sign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "panels",
+    "group": "electro",
+    "thumb": "images/catalog/panel_metal.webp",
+    "kk": "Қалқандар мен қораптар",
+    "ru": "Щиты, шкафы и коробки",
+    "subs": [
+      {
+        "id": "panel_metal",
+        "kk": "Металл шкафтар (ЩМП, ЩРН, ВРУ)",
+        "ru": "Металлические щиты (ЩМП, ВРУ)",
+        "tps": [
+          "panel_metal"
+        ]
+      },
+      {
+        "id": "panel_plastic",
+        "kk": "Пластик қалқандар мен бокстар",
+        "ru": "Пластиковые щиты и боксы",
+        "tps": [
+          "panel_plastic"
+        ]
+      },
+      {
+        "id": "boxes_all",
+        "kk": "Тарату қораптары мен подрозетник",
+        "ru": "Распредкоробки и подрозетники",
+        "tps": [
+          "junction_box",
+          "flush_box"
+        ]
+      },
+      {
+        "id": "busbar_din",
+        "kk": "Шиналар, РБД, DIN-рейка",
+        "ru": "Шины, РБД и DIN-рейки",
+        "tps": [
+          "busbar_din"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wiring",
+    "group": "electro",
+    "thumb": "images/catalog/lug_copper.webp",
+    "kk": "Кабель арматурасы және монтаж",
+    "ru": "Кабельная арматура и монтаж",
+    "subs": [
+      {
+        "id": "lugs_all",
+        "kk": "Ұштықтар (ТМЛ, ТА, НШВИ)",
+        "ru": "Наконечники (ТМЛ, ТА, НШВИ)",
+        "tps": [
+          "lug_copper",
+          "lug_alum",
+          "lug_insulated"
+        ]
+      },
+      {
+        "id": "sleeve",
+        "kk": "Гильзалар (ГМ, ГА)",
+        "ru": "Гильзы кабельные (ГМ, ГА)",
+        "tps": [
+          "sleeve"
+        ]
+      },
+      {
+        "id": "cable_joint",
+        "kk": "Кабель муфталары",
+        "ru": "Кабельные муфты",
+        "tps": [
+          "cable_joint"
+        ]
+      },
+      {
+        "id": "conduits_all",
+        "kk": "Гофра, ПВХ құбыр, металлорукав",
+        "ru": "Гофра, трубы ПВХ, металлорукав",
+        "tps": [
+          "corrugated_pipe",
+          "pvc_pipe",
+          "metal_hose"
+        ]
+      },
+      {
+        "id": "channels_trays",
+        "kk": "Кабель-арна мен лотоктар",
+        "ru": "Кабель-каналы и лотки",
+        "tps": [
+          "cable_channel",
+          "cable_tray"
+        ]
+      },
+      {
+        "id": "terminals_glands",
+        "kk": "Клемма, сальник PG, термоусадка",
+        "ru": "Клеммы, сальники, термоусадка",
+        "tps": [
+          "terminal_block",
+          "cable_gland",
+          "heat_shrink"
+        ]
+      },
+      {
+        "id": "clips_tapes",
+        "kk": "Клипса, скоба, хомут, изолента",
+        "ru": "Клипсы, скобы, хомуты, изолента",
+        "tps": [
+          "pipe_clip",
+          "cable_ties",
+          "tape_ties",
+          "cable_marker",
+          "warning_tape"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hv_power",
+    "group": "electro",
+    "thumb": "images/catalog/meter.webp",
+    "kk": "ЛЭП, есептегіш және энергетика",
+    "ru": "ЛЭП, учёт и энергетика",
+    "subs": [
+      {
+        "id": "sip_clamp",
+        "kk": "СИП және ЛЭП қысқыштары",
+        "ru": "Арматура СИП и ВЛ",
+        "tps": [
+          "sip_clamp"
+        ]
+      },
+      {
+        "id": "insulator",
+        "kk": "Изоляторлар (ШФ, ПС, ИОС)",
+        "ru": "Изоляторы (ШФ, ПС, ИОС)",
+        "tps": [
+          "insulator"
+        ]
+      },
+      {
+        "id": "meters_inst",
+        "kk": "Есептегіш, амперметр, мультиметр",
+        "ru": "Счётчики, амперметры, мультиметры",
+        "tps": [
+          "meter",
+          "ammeter",
+          "multimeter"
+        ]
+      },
+      {
+        "id": "transformers_hv",
+        "kk": "Трансформатор, ОПН, КВАР",
+        "ru": "Трансформаторы, ОПН, конденсаторы",
+        "tps": [
+          "transformer_ct",
+          "surge_arrester",
+          "capacitor_kvar"
+        ]
+      },
+      {
+        "id": "stabilizer_ups",
+        "kk": "Стабилизатор, ИБП, частотник",
+        "ru": "Стабилизаторы, ИБП, частотники",
+        "tps": [
+          "stabilizer",
+          "ups",
+          "vfd_inverter",
+          "fire_alarm"
+        ]
+      },
+      {
+        "id": "concrete_pole",
+        "kk": "ЖБ тіректер (СВ, СГКФ, ФБС)",
+        "ru": "Опоры ЛЭП (СВ, СГКФ, ФБС)",
+        "tps": [
+          "concrete_pole"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tools_equip",
+    "group": "electro",
+    "thumb": "images/catalog/welder.webp",
+    "kk": "Құрал-сайман және жабдық",
+    "ru": "Инструмент и оборудование",
+    "subs": [
+      {
+        "id": "power_tools",
+        "kk": "Дәнекерлеу, УШМ, дрель, бұрғы",
+        "ru": "Сварка, УШМ, дрели, буры",
+        "tps": [
+          "welder",
+          "angle_grinder",
+          "cordless_drill",
+          "drill_makita",
+          "drill_bit",
+          "trimmer"
+        ]
+      },
+      {
+        "id": "heavy_equip",
+        "kk": "Сорғы, компрессор, тельфер, саты",
+        "ru": "Насосы, компрессоры, тельферы, стремянки",
+        "tps": [
+          "water_pump",
+          "compressor",
+          "electric_hoist",
+          "ladder"
+        ]
+      },
+      {
+        "id": "hand_safety",
+        "kk": "Пресс, қол құралы, диэлектрика, АКБ",
+        "ru": "Прессы, ручной инструмент, СИЗ, АКБ",
+        "tps": [
+          "tools",
+          "hand_tool",
+          "dielectric_gear",
+          "safety_sign",
+          "battery_sla",
+          "battery_other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "climate",
+    "group": "electro",
+    "thumb": "images/catalog/convector.webp",
+    "kk": "Жылыту және желдету",
+    "ru": "Отопление и вентиляция",
+    "subs": [
+      {
+        "id": "heaters_all",
+        "kk": "Конвектор, радиатор, пушка, жылы еден",
+        "ru": "Конвекторы, радиаторы, пушки, теплый пол",
+        "tps": [
+          "convector",
+          "oil_radiator",
+          "heater_fan",
+          "warm_floor"
+        ]
+      },
+      {
+        "id": "ventilation_all",
+        "kk": "Желдеткіштер мен торлар",
+        "ru": "Вентиляторы и решётки",
+        "tps": [
+          "vent_fan",
+          "vent_grille"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "building",
+    "group": "build",
+    "thumb": "images/catalog/putty_alinex.webp",
+    "kk": "Құрылыс материалдары мен бекіткіш",
+    "ru": "Стройматериалы и крепёж",
+    "subs": [
+      {
+        "id": "mixes_sealants",
+        "kk": "Қоспа, шпатлевка, ГКЛ, пена, силикон",
+        "ru": "Смеси, шпатлёвка, ГКЛ, пена, силикон",
+        "tps": [
+          "cement_mix",
+          "putty_alinex",
+          "tile_glue",
+          "drywall",
+          "foam_sealant",
+          "silicone_sealant"
+        ]
+      },
+      {
+        "id": "metal_fasteners",
+        "kk": "Жолақ, профиль және бекіткіштер",
+        "ru": "Полоса, профиль и крепёж",
+        "tps": [
+          "metal_profile",
+          "fastener"
+        ]
+      }
+    ]
+  }
+]

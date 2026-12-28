@@ -49,6 +49,15 @@
       background: linear-gradient(135deg, #F59E0B, #F14635);
       color: #FFFFFF;
     }
+    .kaspi-m-card { flex-shrink: 0; width: 116px; border-radius: 16px; padding: 8px 9px; background: #ffffff; border: 1.5px solid var(--border); text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; transition: border-color .15s, box-shadow .15s, transform .12s; }
+    .kaspi-m-card.active { border-color: #FF8C00; background: #fffaf2; box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.22); }
+    .kaspi-m-thumb { height: 56px; width: 100%; border-radius: 10px; background: #ffffff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .kaspi-m-thumb img { max-height: 52px; max-width: 90%; width: auto; height: auto; object-fit: contain; }
+    .kaspi-m-sub { padding: 5px 10px; border-radius: 11px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: #ffffff; color: #1e293b; transition: all .15s; }
+    .kaspi-m-sub.active { background: #FF8C00; border-color: #FF8C00; color: #ffffff; }
+    .kaspi-m-sub.active-dark { background: #0B2239; border-color: #0B2239; color: #ffffff; }
+    .kaspi-tab-thumb { width: 48px; height: 48px; border-radius: 12px; background: #ffffff; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; padding: 4px; }
+    .kaspi-tab-thumb img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
     .card-shadow {
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     }
@@ -990,6 +999,7 @@ const DEFAULT_STATE = {
   group: 'all', // all | electro | build
   search: '',
   selectedCat: 'all',
+  selectedSub: 'all',
   filter: 'all',
   sort: 'popular',
   cart: [],
@@ -1434,6 +1444,7 @@ function renderHome() {
   let list = PRODUCTS.filter(p => {
     if (state.group !== 'all' && p.group !== state.group) return false;
     if (state.selectedCat !== 'all' && p.cat !== state.selectedCat) return false;
+    if (state.selectedSub && state.selectedSub !== 'all' && p.sc !== state.selectedSub) return false;
     if (state.filter === 'express' && !p.express) return false;
     if (state.filter === 'sale' && !p.oldPrice) return false;
     if (state.filter === 'hit' && !p.hit) return false;
@@ -1459,7 +1470,15 @@ function renderHome() {
   const _buyerSlice = list.slice(0, _buyerLimit);
   const _buyerRem = list.length - _buyerSlice.length;
 
-  const visibleCats = CATEGORIES.filter(c => c.id !== 'all' && (state.group === 'all' || c.group === state.group));
+  const _allKaspiCats = KASPI_CATEGORIES;
+  const visibleCats = _allKaspiCats.filter(c => state.group === 'all' || c.group === state.group);
+  const _catCnt = {};
+  const _subCnt = {};
+  for (const _p of PRODUCTS) {
+    _catCnt[_p.cat] = (_catCnt[_p.cat] || 0) + 1;
+    if (_p.sc) _subCnt[_p.sc] = (_subCnt[_p.sc] || 0) + 1;
+  }
+  const _activeKaspiCat = _allKaspiCats.find(c => c.id === state.selectedCat) || null;
 
   return `
     <div class="space-y-3 pb-3">
@@ -1511,21 +1530,47 @@ function renderHome() {
           </div>
         </div>
 
-        <!-- Category Quick Strip -->
-        <div class="px-3.5">
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Kaspi.kz-style Visual Categories + Subcategories -->
+        <div class="px-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase tracking-wide">${state.lang === 'kk' ? 'Санаттар' : 'Категории'}</span>
+            ${state.selectedCat !== 'all'
+              ? `<button onclick="selectCategory('all')" class="text-xs font-bold" style="color:#E07000">${state.lang === 'kk' ? 'Барлығы ×' : 'Все ×'}</button>`
+              : `<button onclick="switchTab('categories')" class="text-xs font-bold" style="color:#E07000">${state.lang === 'kk' ? 'Барлық бөлімдер →' : 'Все разделы →'}</button>`}
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             ${visibleCats.map(c => {
               const active = state.selectedCat === c.id;
+              const cnt = _catCnt[c.id] || 0;
               return `
-                <button onclick="selectCategory('${active ? 'all' : c.id}')" class="shrink-0 flex flex-col items-center gap-1 w-[74px] active:scale-95 transition">
-                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center transition ${active ? 'brand-red' : 'bg-[var(--card)] border border-[var(--border)]'}" style="${active ? '' : `color:${c.color}`}">
-                    ${catIcon(c.id)}
+                <button onclick="selectCategory('${active ? 'all' : c.id}')" class="kaspi-m-card active:scale-95 ${active ? 'active' : ''}">
+                  <div class="kaspi-m-thumb">
+                    <img src="${c.thumb}" alt="" loading="lazy"/>
                   </div>
-                  <span class="text-xs leading-tight text-center ${active ? 'font-bold brand-red-text' : 'text-[var(--foreground)]'} line-clamp-2">${catName(c).split('/')[0]}</span>
+                  <div class="text-[11px] font-extrabold leading-tight line-clamp-2" style="color:${active ? '#E07000' : '#0f172a'}">${state.lang === 'kk' ? c.kk : c.ru}</div>
+                  <div class="text-[10px] font-bold" style="color:#64748b">${cnt} ${state.lang === 'kk' ? 'тауар' : 'шт'}</div>
                 </button>
               `;
             }).join('')}
           </div>
+          ${_activeKaspiCat ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold text-slate-900">${state.lang === 'kk' ? _activeKaspiCat.kk : _activeKaspiCat.ru}</span>
+                <span class="font-semibold" style="color:#64748b">${(_activeKaspiCat.subs || []).length} ${state.lang === 'kk' ? 'бөлімше' : 'подкат.'}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="selectSubCategory('all')" class="kaspi-m-sub ${(!state.selectedSub || state.selectedSub === 'all') ? 'active-dark' : ''}">
+                  ${state.lang === 'kk' ? 'Барлығы' : 'Все'} (${_catCnt[_activeKaspiCat.id] || 0})
+                </button>
+                ${(_activeKaspiCat.subs || []).map(s => {
+                  const scCnt = _subCnt[s.id] || 0;
+                  const actS = state.selectedSub === s.id;
+                  return `<button onclick="selectSubCategory('${s.id}')" class="kaspi-m-sub ${actS ? 'active' : ''}">${state.lang === 'kk' ? s.kk : s.ru} (${scCnt})</button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       ` : `
         <div class="px-3.5 pt-3 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
@@ -1641,31 +1686,14 @@ function renderProductCard(p) {
 function renderCategories() {
   const q = state.search.trim().toLowerCase();
   if (q) return renderHome();
-
-  const popular = ['Кабель', 'Schneider', 'Цемент', 'AlinEX', 'Makita', 'Knauf', 'Ceresit', 'LED'];
-  const electroCats = CATEGORIES.filter(c => c.group === 'electro');
-  const buildCats = CATEGORIES.filter(c => c.group === 'build');
-
-  const renderGroup = (title, items) => `
-    <div class="space-y-2">
-      <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase tracking-wide">${title}</div>
-      ${items.map(c => {
-        const count = PRODUCTS.filter(p => p.cat === c.id).length;
-        return `
-          <button onclick="state.group='${c.group}'; selectCategory('${c.id}'); switchTab('home');" class="w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex items-center gap-3 active:scale-[0.99] transition text-left">
-            <div class="w-11 h-11 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-center shrink-0" style="color:${c.color}">
-              ${catIcon(c.id)}
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="font-bold text-sm truncate">${catName(c)}</div>
-              <div class="text-xs text-[var(--muted-foreground)]">${count} ${state.lang === 'kk' ? 'тауар' : 'товаров'} • 0·0·12</div>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[var(--muted-foreground)] shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        `;
-      }).join('')}
-    </div>
-  `;
+  const kk = state.lang !== 'ru';
+  const popular = ['ВВГнг', 'Колодка', 'Schneider', 'Автомат', 'Конвектор', 'Прожектор', 'Счетчик', 'AlinEX'];
+  const catCnt = {};
+  const subCnt = {};
+  for (const p of PRODUCTS) {
+    catCnt[p.cat] = (catCnt[p.cat] || 0) + 1;
+    if (p.sc) subCnt[p.sc] = (subCnt[p.sc] || 0) + 1;
+  }
 
   return `
     <div class="p-3.5 space-y-4">
@@ -1677,8 +1705,33 @@ function renderCategories() {
           `).join('')}
         </div>
       </div>
-      ${renderGroup(t('segElectro'), electroCats)}
-      ${renderGroup(t('segBuild'), buildCats)}
+      <div class="space-y-2.5">
+        <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase tracking-wide">${kk ? 'Санаттар мен бөлімшелер' : 'Категории и подкатегории'}</div>
+        ${KASPI_CATEGORIES.map(c => {
+          const count = catCnt[c.id] || 0;
+          return `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+              <button onclick="state.group='all'; selectCategory('${c.id}','all'); switchTab('home');" class="w-full flex items-center gap-3 text-left active:scale-[0.99] transition">
+                <div class="kaspi-tab-thumb">
+                  <img src="${c.thumb}" alt="" loading="lazy"/>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-extrabold text-sm leading-snug text-slate-900">${kk ? c.kk : c.ru}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${count} ${kk ? 'тауар' : 'товаров'} • ${(c.subs || []).length} ${kk ? 'бөлімше' : 'подкат.'}</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[var(--muted-foreground)] shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border)]">
+                ${(c.subs || []).map(s => `
+                  <button onclick="state.group='all'; selectCategory('${c.id}','${s.id}'); switchTab('home');" class="px-2.5 py-1 rounded-xl bg-[var(--content)] hover:bg-amber-50 border border-[var(--border)] text-[11px] font-semibold text-[var(--foreground)] transition">
+                    ${kk ? s.kk : s.ru} <span class="text-[var(--muted-foreground)]">(${subCnt[s.id] || 0})</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
     </div>
   `;
 }
@@ -2012,8 +2065,28 @@ function toggleLang() { state.lang = state.lang === 'kk' ? 'ru' : 'kk'; saveStat
 function handleSearch(val) { state.search = val; if (state.tab !== 'home') state.tab = 'home'; render(); }
 function clearSearch() { state.search = ''; document.getElementById('searchInput').value = ''; render(); }
 function quickSearch(word) { state.search = word; document.getElementById('searchInput').value = word; state.tab = 'home'; state.group = 'all'; state.selectedCat = 'all'; render(); }
-function setGroup(g) { state.group = g; state.selectedCat = 'all'; saveState(); render(); }
-function selectCategory(id) { state.selectedCat = id; saveState(); render(); }
+const KASPI_CATEGORIES = [{"id": "cables", "group": "electro", "thumb": "images/catalog/cable_vvg.webp", "kk": "Кабель және сым", "ru": "Кабель и провод", "subs": [{"id": "cable_vvg", "kk": "ВВГнг-LS (мыс)", "ru": "ВВГнг-LS (медь)", "tps": ["cable_vvg"]}, {"id": "cable_avvg", "kk": "АВВГ / АППВ (алюминий)", "ru": "АВВГ / АППВ (алюминий)", "tps": ["cable_avvg"]}, {"id": "cable_armored", "kk": "Брондалған (ВБШв, АВБШв)", "ru": "Бронированный (ВБШв, АВБШв)", "tps": ["cable_armored"]}, {"id": "cable_sip", "kk": "СИП әуе сымы", "ru": "Провод СИП", "tps": ["cable_sip"]}, {"id": "cable_kg", "kk": "КГ иілгіш кабель", "ru": "Кабель КГ гибкий", "tps": ["cable_kg"]}, {"id": "cable_pvs_shvvp", "kk": "ПВС және ШВВП", "ru": "ПВС и ШВВП", "tps": ["cable_pvs", "cable_shvvp"]}, {"id": "cable_pugv", "kk": "ПВ-3 / ПуГВ монтаждық", "ru": "ПВ-3 / ПуГВ монтажный", "tps": ["cable_pugv"]}, {"id": "wire_ac", "kk": "АС / МГ сымы", "ru": "Провод АС / МГ", "tps": ["wire_ac"]}, {"id": "cable_utp", "kk": "UTP / FTP / КПС әлсіз тоқ", "ru": "Слаботочный (UTP / КПС)", "tps": ["cable_utp"]}, {"id": "cable_other", "kk": "Бақылау және ыстыққа төзімді", "ru": "Контрольный и термостойкий", "tps": ["cable_wire_other"]}]}, {"id": "automation", "group": "electro", "thumb": "images/catalog/breaker_easy9.webp", "kk": "Автоматтар мен қорғаныс", "ru": "Автоматы и защита", "subs": [{"id": "breakers_mod", "kk": "Модульдік автоматтар (1P–4P)", "ru": "Модульные автоматы (1P–4P)", "tps": ["breaker_1p", "breaker_2p", "breaker_3p", "breaker_4p", "breaker_easy9"]}, {"id": "breaker_mccb", "kk": "Күштік автоматтар (ВА88, 125–1600А)", "ru": "Силовые автоматы (ВА88)", "tps": ["breaker_mccb"]}, {"id": "dif_uzo", "kk": "УЗО және Дифавтоматтар", "ru": "УЗО и Дифавтоматы", "tps": ["dif_uzo"]}, {"id": "contactor", "kk": "Контакторлар мен іске қосқыштар", "ru": "Контакты и пускатели", "tps": ["contactor"]}, {"id": "relays_all", "kk": "Реле, кернеу релесі, таймер", "ru": "Реле, реле напряжения, таймеры", "tps": ["voltage_relay", "relay", "photorelay", "thermostat"]}, {"id": "rubilnik", "kk": "Рубильниктер мен ВН", "ru": "Рубильники и выключатели нагрузки", "tps": ["rubilnik"]}, {"id": "fuse", "kk": "Сақтандырғыштар (ППН, ПКТ)", "ru": "Предохранители (ППН, ПКТ)", "tps": ["fuse"]}, {"id": "pushbutton", "kk": "Басқару батырмалары", "ru": "Кнопки управления", "tps": ["pushbutton"]}]}, {"id": "sockets", "group": "electro", "thumb": "images/catalog/socket_wall.webp", "kk": "Розеткалар мен ұзартқыштар", "ru": "Розетки, выключатели и удлинители", "subs": [{"id": "sockets_all", "kk": "Розеткалар", "ru": "Розетки", "tps": ["socket_wall", "socket_valena"]}, {"id": "switches_all", "kk": "Ажыратқыштар мен диммерлер", "ru": "Выключатели и диммеры", "tps": ["switch_wall", "dimmer"]}, {"id": "socket_frame", "kk": "Рамкалар", "ru": "Рамки", "tps": ["socket_frame"]}, {"id": "extension_block", "kk": "Ұзартқыш колодкалары", "ru": "Колодки для удлинителей", "tps": ["extension_block"]}, {"id": "extension_cords_all", "kk": "Ұзартқыштар мен фильтрлер", "ru": "Удлинители и сетевые фильтры", "tps": ["extension_cord", "power_strip", "cable_reel"]}, {"id": "plugs_all", "kk": "Вилка, тройник, күштік разъём", "ru": "Вилки, тройники, силовые разъёмы", "tps": ["plug", "tee_adapter", "power_plug_socket"]}, {"id": "sensor_doorbell", "kk": "Датчиктер мен қоңыраулар", "ru": "Датчики движения и звонки", "tps": ["sensor_bell", "doorbell"]}]}, {"id": "lighting", "group": "electro", "thumb": "images/catalog/floodlight.webp", "kk": "Жарықтандыру", "ru": "Освещение", "subs": [{"id": "lamp_bulb", "kk": "LED және разрядты лампалар", "ru": "Лампы LED и ДНаТ", "tps": ["lamp_bulb"]}, {"id": "lamp_tube", "kk": "T8 сызықтық лампалар", "ru": "Линейные лампы T8", "tps": ["lamp_tube"]}, {"id": "panel_lamp", "kk": "LED панельдер (600×600)", "ru": "LED панели (600×600)", "tps": ["panel_lamp"]}, {"id": "linear_lamp", "kk": "Сызықтық және IP65 шамдар", "ru": "Линейные и IP65 светильники", "tps": ["linear_lamp"]}, {"id": "downlight", "kk": "Downlight / спот / төбе шамдары", "ru": "Встраиваемые Downlight и споты", "tps": ["downlight"]}, {"id": "floodlight", "kk": "LED прожекторлар", "ru": "LED прожекторы", "tps": ["floodlight"]}, {"id": "street_park", "kk": "Көше және саябақ шамдары", "ru": "Уличные и парковые светильники", "tps": ["street_light", "sphere_lamp"]}, {"id": "led_acc", "kk": "LED таспа, драйвер, патрон, EXIT", "ru": "LED лента, драйверы, патроны, EXIT", "tps": ["led_strip", "power_supply", "lamp_holder", "exit_sign"]}]}, {"id": "panels", "group": "electro", "thumb": "images/catalog/panel_metal.webp", "kk": "Қалқандар мен қораптар", "ru": "Щиты, шкафы и коробки", "subs": [{"id": "panel_metal", "kk": "Металл шкафтар (ЩМП, ЩРН, ВРУ)", "ru": "Металлические щиты (ЩМП, ВРУ)", "tps": ["panel_metal"]}, {"id": "panel_plastic", "kk": "Пластик қалқандар мен бокстар", "ru": "Пластиковые щиты и боксы", "tps": ["panel_plastic"]}, {"id": "boxes_all", "kk": "Тарату қораптары мен подрозетник", "ru": "Распредкоробки и подрозетники", "tps": ["junction_box", "flush_box"]}, {"id": "busbar_din", "kk": "Шиналар, РБД, DIN-рейка", "ru": "Шины, РБД и DIN-рейки", "tps": ["busbar_din"]}]}, {"id": "wiring", "group": "electro", "thumb": "images/catalog/lug_copper.webp", "kk": "Кабель арматурасы және монтаж", "ru": "Кабельная арматура и монтаж", "subs": [{"id": "lugs_all", "kk": "Ұштықтар (ТМЛ, ТА, НШВИ)", "ru": "Наконечники (ТМЛ, ТА, НШВИ)", "tps": ["lug_copper", "lug_alum", "lug_insulated"]}, {"id": "sleeve", "kk": "Гильзалар (ГМ, ГА)", "ru": "Гильзы кабельные (ГМ, ГА)", "tps": ["sleeve"]}, {"id": "cable_joint", "kk": "Кабель муфталары", "ru": "Кабельные муфты", "tps": ["cable_joint"]}, {"id": "conduits_all", "kk": "Гофра, ПВХ құбыр, металлорукав", "ru": "Гофра, трубы ПВХ, металлорукав", "tps": ["corrugated_pipe", "pvc_pipe", "metal_hose"]}, {"id": "channels_trays", "kk": "Кабель-арна мен лотоктар", "ru": "Кабель-каналы и лотки", "tps": ["cable_channel", "cable_tray"]}, {"id": "terminals_glands", "kk": "Клемма, сальник PG, термоусадка", "ru": "Клеммы, сальники, термоусадка", "tps": ["terminal_block", "cable_gland", "heat_shrink"]}, {"id": "clips_tapes", "kk": "Клипса, скоба, хомут, изолента", "ru": "Клипсы, скобы, хомуты, изолента", "tps": ["pipe_clip", "cable_ties", "tape_ties", "cable_marker", "warning_tape"]}]}, {"id": "hv_power", "group": "electro", "thumb": "images/catalog/meter.webp", "kk": "ЛЭП, есептегіш және энергетика", "ru": "ЛЭП, учёт и энергетика", "subs": [{"id": "sip_clamp", "kk": "СИП және ЛЭП қысқыштары", "ru": "Арматура СИП и ВЛ", "tps": ["sip_clamp"]}, {"id": "insulator", "kk": "Изоляторлар (ШФ, ПС, ИОС)", "ru": "Изоляторы (ШФ, ПС, ИОС)", "tps": ["insulator"]}, {"id": "meters_inst", "kk": "Есептегіш, амперметр, мультиметр", "ru": "Счётчики, амперметры, мультиметры", "tps": ["meter", "ammeter", "multimeter"]}, {"id": "transformers_hv", "kk": "Трансформатор, ОПН, КВАР", "ru": "Трансформаторы, ОПН, конденсаторы", "tps": ["transformer_ct", "surge_arrester", "capacitor_kvar"]}, {"id": "stabilizer_ups", "kk": "Стабилизатор, ИБП, частотник", "ru": "Стабилизаторы, ИБП, частотники", "tps": ["stabilizer", "ups", "vfd_inverter", "fire_alarm"]}, {"id": "concrete_pole", "kk": "ЖБ тіректер (СВ, СГКФ, ФБС)", "ru": "Опоры ЛЭП (СВ, СГКФ, ФБС)", "tps": ["concrete_pole"]}]}, {"id": "tools_equip", "group": "electro", "thumb": "images/catalog/welder.webp", "kk": "Құрал-сайман және жабдық", "ru": "Инструмент и оборудование", "subs": [{"id": "power_tools", "kk": "Дәнекерлеу, УШМ, дрель, бұрғы", "ru": "Сварка, УШМ, дрели, буры", "tps": ["welder", "angle_grinder", "cordless_drill", "drill_makita", "drill_bit", "trimmer"]}, {"id": "heavy_equip", "kk": "Сорғы, компрессор, тельфер, саты", "ru": "Насосы, компрессоры, тельферы, стремянки", "tps": ["water_pump", "compressor", "electric_hoist", "ladder"]}, {"id": "hand_safety", "kk": "Пресс, қол құралы, диэлектрика, АКБ", "ru": "Прессы, ручной инструмент, СИЗ, АКБ", "tps": ["tools", "hand_tool", "dielectric_gear", "safety_sign", "battery_sla", "battery_other"]}]}, {"id": "climate", "group": "electro", "thumb": "images/catalog/convector.webp", "kk": "Жылыту және желдету", "ru": "Отопление и вентиляция", "subs": [{"id": "heaters_all", "kk": "Конвектор, радиатор, пушка, жылы еден", "ru": "Конвекторы, радиаторы, пушки, теплый пол", "tps": ["convector", "oil_radiator", "heater_fan", "warm_floor"]}, {"id": "ventilation_all", "kk": "Желдеткіштер мен торлар", "ru": "Вентиляторы и решётки", "tps": ["vent_fan", "vent_grille"]}]}, {"id": "building", "group": "build", "thumb": "images/catalog/putty_alinex.webp", "kk": "Құрылыс материалдары мен бекіткіш", "ru": "Стройматериалы и крепёж", "subs": [{"id": "mixes_sealants", "kk": "Қоспа, шпатлевка, ГКЛ, пена, силикон", "ru": "Смеси, шпатлёвка, ГКЛ, пена, силикон", "tps": ["cement_mix", "putty_alinex", "tile_glue", "drywall", "foam_sealant", "silicone_sealant"]}, {"id": "metal_fasteners", "kk": "Жолақ, профиль және бекіткіштер", "ru": "Полоса, профиль и крепёж", "tps": ["metal_profile", "fastener"]}]}];
+const ZB_FLAGSHIP_CAT = {
+  e1: ['cables','cable_vvg','electro'],
+  e2: ['automation','breakers_mod','electro'],
+  e3: ['automation','dif_uzo','electro'],
+  e4: ['sockets','sockets_all','electro'],
+  e5: ['lighting','floodlight','electro'],
+  e6: ['lighting','panel_lamp','electro'],
+  e7: ['tools_equip','power_tools','electro'],
+  e8: ['hv_power','stabilizer_ups','electro'],
+  e9: ['hv_power','meters_inst','electro'],
+  e10: ['panels','panel_plastic','electro'],
+  b1: ['building','mixes_sealants','build'],
+  b2: ['building','mixes_sealants','build'],
+  b3: ['building','mixes_sealants','build'],
+  b4: ['building','mixes_sealants','build'],
+  b5: ['building','mixes_sealants','build'],
+  b6: ['wiring','conduits_all','electro']
+};
+function setGroup(g) { state.group = g; state.selectedCat = 'all'; state.selectedSub = 'all'; window._buyerCatalogLimit = 48; saveState(); render(); }
+function selectCategory(id, subId) { state.selectedCat = id || 'all'; state.selectedSub = subId || 'all'; window._buyerCatalogLimit = 48; saveState(); render(); }
+function selectSubCategory(subId) { state.selectedSub = subId || 'all'; window._buyerCatalogLimit = 48; saveState(); render(); }
 function setFilter(f) { state.filter = f; render(); }
 function setSort(s) { state.sort = s; render(); }
 function resetFilters() { state.search = ''; state.group = 'all'; state.selectedCat = 'all'; state.filter = 'all'; state.sort = 'popular'; document.getElementById('searchInput').value = ''; render(); }
@@ -3566,13 +3639,14 @@ async function loadLiveProductsFromServer() {
       if (existing) {
         if (livePrice > 0) existing.price = livePrice;
         if (liveStock > 0 || existing.stock == null) existing.stock = liveStock;
-        if (liveImg) existing.imageUrl = liveImg;
-        if (pr.manufacturer) existing.brand = pr.manufacturer;
-        if (pr.certificate) existing.certificate = pr.certificate;
-        if (attrs.descKk) existing.descKk = attrs.descKk;
-        if (attrs.descRu) existing.descRu = attrs.descRu;
-        if (Array.isArray(attrs.specsKk) && attrs.specsKk.length) existing.specsKk = attrs.specsKk;
-        if (Array.isArray(attrs.specsRu) && attrs.specsRu.length) existing.specsRu = attrs.specsRu;
+        if (liveImg && (!existing.imageUrl || !liveImg.includes('/images/catalog/'))) existing.imageUrl = liveImg;
+        if (pr.manufacturer && !existing.brand) existing.brand = pr.manufacturer;
+        if (pr.certificate && !existing.certificate) existing.certificate = pr.certificate;
+        if (!existing.descKk && attrs.descKk) existing.descKk = attrs.descKk;
+        if (!existing.descRu && attrs.descRu) existing.descRu = attrs.descRu;
+        if (!existing.sc && attrs.sc) existing.sc = attrs.sc;
+        if ((!Array.isArray(existing.specsKk) || !existing.specsKk.length) && Array.isArray(attrs.specsKk)) existing.specsKk = attrs.specsKk;
+        if ((!Array.isArray(existing.specsRu) || !existing.specsRu.length) && Array.isArray(attrs.specsRu)) existing.specsRu = attrs.specsRu;
         changed = true;
       } else {
         const isBuild = pr.category === 'build';
@@ -3581,7 +3655,8 @@ async function loadLiveProductsFromServer() {
         const obj = {
           id, sku: pr.sku || id,
           group: isBuild ? 'build' : 'electro',
-          cat: attrs.cat || (isBuild ? 'cement' : 'protection'),
+          cat: attrs.cat || (isBuild ? 'building' : 'wiring'),
+          sc: attrs.sc || '',
           sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
           titleKk, titleRu,
           descKk: attrs.descKk || '',
@@ -6908,6 +6983,8 @@ function zbLoadMoreBuyerCatalog() {
 
 function zbEnrichFlagshipProducts(meta) {
   for (const p of PRODUCTS) {
+    const fc = ZB_FLAGSHIP_CAT[p.id];
+    if (fc) { p.cat = fc[0]; p.sc = fc[1]; p.group = fc[2]; }
     const tp = ZB_FLAGSHIP_TYPE[p.id];
     if (!tp) continue;
     if (!p.imageUrl) p.imageUrl = `images/catalog/${tp}.webp`;
@@ -6978,7 +7055,8 @@ async function zbLoadBuyer1cCatalog() {
         id,
         sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
-        cat: raw.c || (raw.g === 'build' ? 'fasteners' : 'protection'),
+        cat: raw.c || (raw.g === 'build' ? 'building' : 'wiring'),
+        sc: raw.sc || '',
         brand,
         manufacturer: brand,
         certificate: (m && m.std) || '',

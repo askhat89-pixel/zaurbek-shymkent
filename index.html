@@ -61,6 +61,21 @@
 .border-emerald-600{border-color:#059669}
 
 .bg-\[\#0B2239\]{background-color:#0B2239}.hover\:bg-\[\#143757\]:hover{background-color:#143757}.border-\[\#FF8C00\]{border-color:#FF8C00}.focus\:border-\[\#FF8C00\]:focus{border-color:#FF8C00}.text-\[\#E07000\]{color:#E07000}.hover\:text-\[\#E07000\]:hover{color:#E07000}
+.kaspi-cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.kaspi-cat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (min-width:1024px){.kaspi-cat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}}
+.kaspi-cat-card{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:box-shadow .15s,border-color .15s,transform .15s;cursor:pointer}
+.kaspi-cat-card:hover{border-color:#cbd5e1;box-shadow:0 6px 18px rgba(11,34,57,.08);transform:translateY(-1px)}
+.kaspi-cat-card.active{border-color:#FF8C00;background:#fffaf2;box-shadow:0 0 0 3px rgba(255,140,0,.18)}
+.kaspi-cat-thumb{height:76px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;border-radius:10px}
+.kaspi-cat-thumb img{max-height:70px;max-width:92%;width:auto;height:auto;object-fit:contain;transition:transform .2s}
+.kaspi-cat-card:hover .kaspi-cat-thumb img{transform:scale(1.05)}
+.kaspi-cat-badge{flex-shrink:0;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:#f1f5f9;color:#64748b}
+.kaspi-cat-card.active .kaspi-cat-badge{background:#FF8C00;color:#fff}
+.kaspi-sub-pill{padding:6px 12px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid #e2e8f0;background:#fff;color:#334155;cursor:pointer;transition:all .15s}
+.kaspi-sub-pill:hover{border-color:#FF8C00;color:#0f172a}
+.kaspi-sub-pill.active{background:#FF8C00;border-color:#FF8C00;color:#fff}
+.kaspi-sub-pill.active-dark{background:#0B2239;border-color:#0B2239;color:#fff}
 </style>
   <style>
     :root {
@@ -189,6 +204,16 @@
 
   <!-- Catalog Controls & Grid -->
   <main id="catalog" class="max-w-7xl mx-auto px-4 py-7 space-y-5">
+    <!-- Kaspi.kz-style Categories & Subcategories -->
+    <section id="kaspiCatSection" class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="kaspiCatHeading" class="text-base sm:text-lg font-black text-slate-900">Санаттар каталогы</h2>
+        <button id="kaspiResetBtn" onclick="setGroup('all')" class="hidden text-xs font-bold text-[#E07000] hover:underline">Барлық санаттар ×</button>
+      </div>
+      <div id="kaspiCatGrid" class="kaspi-cat-grid"></div>
+      <div id="kaspiSubBar" class="hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-2.5 shadow-sm"></div>
+    </section>
+
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap gap-2" id="groupTabs"></div>
       <div class="flex items-center gap-2 text-xs">
@@ -950,19 +975,36 @@ function productArt(p) {
 }
 
 
+const KASPI_CATEGORIES = [{"id": "cables", "group": "electro", "thumb": "images/catalog/cable_vvg.webp", "kk": "Кабель және сым", "ru": "Кабель и провод", "subs": [{"id": "cable_vvg", "kk": "ВВГнг-LS (мыс)", "ru": "ВВГнг-LS (медь)", "tps": ["cable_vvg"]}, {"id": "cable_avvg", "kk": "АВВГ / АППВ (алюминий)", "ru": "АВВГ / АППВ (алюминий)", "tps": ["cable_avvg"]}, {"id": "cable_armored", "kk": "Брондалған (ВБШв, АВБШв)", "ru": "Бронированный (ВБШв, АВБШв)", "tps": ["cable_armored"]}, {"id": "cable_sip", "kk": "СИП әуе сымы", "ru": "Провод СИП", "tps": ["cable_sip"]}, {"id": "cable_kg", "kk": "КГ иілгіш кабель", "ru": "Кабель КГ гибкий", "tps": ["cable_kg"]}, {"id": "cable_pvs_shvvp", "kk": "ПВС және ШВВП", "ru": "ПВС и ШВВП", "tps": ["cable_pvs", "cable_shvvp"]}, {"id": "cable_pugv", "kk": "ПВ-3 / ПуГВ монтаждық", "ru": "ПВ-3 / ПуГВ монтажный", "tps": ["cable_pugv"]}, {"id": "wire_ac", "kk": "АС / МГ сымы", "ru": "Провод АС / МГ", "tps": ["wire_ac"]}, {"id": "cable_utp", "kk": "UTP / FTP / КПС әлсіз тоқ", "ru": "Слаботочный (UTP / КПС)", "tps": ["cable_utp"]}, {"id": "cable_other", "kk": "Бақылау және ыстыққа төзімді", "ru": "Контрольный и термостойкий", "tps": ["cable_wire_other"]}]}, {"id": "automation", "group": "electro", "thumb": "images/catalog/breaker_easy9.webp", "kk": "Автоматтар мен қорғаныс", "ru": "Автоматы и защита", "subs": [{"id": "breakers_mod", "kk": "Модульдік автоматтар (1P–4P)", "ru": "Модульные автоматы (1P–4P)", "tps": ["breaker_1p", "breaker_2p", "breaker_3p", "breaker_4p", "breaker_easy9"]}, {"id": "breaker_mccb", "kk": "Күштік автоматтар (ВА88, 125–1600А)", "ru": "Силовые автоматы (ВА88)", "tps": ["breaker_mccb"]}, {"id": "dif_uzo", "kk": "УЗО және Дифавтоматтар", "ru": "УЗО и Дифавтоматы", "tps": ["dif_uzo"]}, {"id": "contactor", "kk": "Контакторлар мен іске қосқыштар", "ru": "Контакты и пускатели", "tps": ["contactor"]}, {"id": "relays_all", "kk": "Реле, кернеу релесі, таймер", "ru": "Реле, реле напряжения, таймеры", "tps": ["voltage_relay", "relay", "photorelay", "thermostat"]}, {"id": "rubilnik", "kk": "Рубильниктер мен ВН", "ru": "Рубильники и выключатели нагрузки", "tps": ["rubilnik"]}, {"id": "fuse", "kk": "Сақтандырғыштар (ППН, ПКТ)", "ru": "Предохранители (ППН, ПКТ)", "tps": ["fuse"]}, {"id": "pushbutton", "kk": "Басқару батырмалары", "ru": "Кнопки управления", "tps": ["pushbutton"]}]}, {"id": "sockets", "group": "electro", "thumb": "images/catalog/socket_wall.webp", "kk": "Розеткалар мен ұзартқыштар", "ru": "Розетки, выключатели и удлинители", "subs": [{"id": "sockets_all", "kk": "Розеткалар", "ru": "Розетки", "tps": ["socket_wall", "socket_valena"]}, {"id": "switches_all", "kk": "Ажыратқыштар мен диммерлер", "ru": "Выключатели и диммеры", "tps": ["switch_wall", "dimmer"]}, {"id": "socket_frame", "kk": "Рамкалар", "ru": "Рамки", "tps": ["socket_frame"]}, {"id": "extension_block", "kk": "Ұзартқыш колодкалары", "ru": "Колодки для удлинителей", "tps": ["extension_block"]}, {"id": "extension_cords_all", "kk": "Ұзартқыштар мен фильтрлер", "ru": "Удлинители и сетевые фильтры", "tps": ["extension_cord", "power_strip", "cable_reel"]}, {"id": "plugs_all", "kk": "Вилка, тройник, күштік разъём", "ru": "Вилки, тройники, силовые разъёмы", "tps": ["plug", "tee_adapter", "power_plug_socket"]}, {"id": "sensor_doorbell", "kk": "Датчиктер мен қоңыраулар", "ru": "Датчики движения и звонки", "tps": ["sensor_bell", "doorbell"]}]}, {"id": "lighting", "group": "electro", "thumb": "images/catalog/floodlight.webp", "kk": "Жарықтандыру", "ru": "Освещение", "subs": [{"id": "lamp_bulb", "kk": "LED және разрядты лампалар", "ru": "Лампы LED и ДНаТ", "tps": ["lamp_bulb"]}, {"id": "lamp_tube", "kk": "T8 сызықтық лампалар", "ru": "Линейные лампы T8", "tps": ["lamp_tube"]}, {"id": "panel_lamp", "kk": "LED панельдер (600×600)", "ru": "LED панели (600×600)", "tps": ["panel_lamp"]}, {"id": "linear_lamp", "kk": "Сызықтық және IP65 шамдар", "ru": "Линейные и IP65 светильники", "tps": ["linear_lamp"]}, {"id": "downlight", "kk": "Downlight / спот / төбе шамдары", "ru": "Встраиваемые Downlight и споты", "tps": ["downlight"]}, {"id": "floodlight", "kk": "LED прожекторлар", "ru": "LED прожекторы", "tps": ["floodlight"]}, {"id": "street_park", "kk": "Көше және саябақ шамдары", "ru": "Уличные и парковые светильники", "tps": ["street_light", "sphere_lamp"]}, {"id": "led_acc", "kk": "LED таспа, драйвер, патрон, EXIT", "ru": "LED лента, драйверы, патроны, EXIT", "tps": ["led_strip", "power_supply", "lamp_holder", "exit_sign"]}]}, {"id": "panels", "group": "electro", "thumb": "images/catalog/panel_metal.webp", "kk": "Қалқандар мен қораптар", "ru": "Щиты, шкафы и коробки", "subs": [{"id": "panel_metal", "kk": "Металл шкафтар (ЩМП, ЩРН, ВРУ)", "ru": "Металлические щиты (ЩМП, ВРУ)", "tps": ["panel_metal"]}, {"id": "panel_plastic", "kk": "Пластик қалқандар мен бокстар", "ru": "Пластиковые щиты и боксы", "tps": ["panel_plastic"]}, {"id": "boxes_all", "kk": "Тарату қораптары мен подрозетник", "ru": "Распредкоробки и подрозетники", "tps": ["junction_box", "flush_box"]}, {"id": "busbar_din", "kk": "Шиналар, РБД, DIN-рейка", "ru": "Шины, РБД и DIN-рейки", "tps": ["busbar_din"]}]}, {"id": "wiring", "group": "electro", "thumb": "images/catalog/lug_copper.webp", "kk": "Кабель арматурасы және монтаж", "ru": "Кабельная арматура и монтаж", "subs": [{"id": "lugs_all", "kk": "Ұштықтар (ТМЛ, ТА, НШВИ)", "ru": "Наконечники (ТМЛ, ТА, НШВИ)", "tps": ["lug_copper", "lug_alum", "lug_insulated"]}, {"id": "sleeve", "kk": "Гильзалар (ГМ, ГА)", "ru": "Гильзы кабельные (ГМ, ГА)", "tps": ["sleeve"]}, {"id": "cable_joint", "kk": "Кабель муфталары", "ru": "Кабельные муфты", "tps": ["cable_joint"]}, {"id": "conduits_all", "kk": "Гофра, ПВХ құбыр, металлорукав", "ru": "Гофра, трубы ПВХ, металлорукав", "tps": ["corrugated_pipe", "pvc_pipe", "metal_hose"]}, {"id": "channels_trays", "kk": "Кабель-арна мен лотоктар", "ru": "Кабель-каналы и лотки", "tps": ["cable_channel", "cable_tray"]}, {"id": "terminals_glands", "kk": "Клемма, сальник PG, термоусадка", "ru": "Клеммы, сальники, термоусадка", "tps": ["terminal_block", "cable_gland", "heat_shrink"]}, {"id": "clips_tapes", "kk": "Клипса, скоба, хомут, изолента", "ru": "Клипсы, скобы, хомуты, изолента", "tps": ["pipe_clip", "cable_ties", "tape_ties", "cable_marker", "warning_tape"]}]}, {"id": "hv_power", "group": "electro", "thumb": "images/catalog/meter.webp", "kk": "ЛЭП, есептегіш және энергетика", "ru": "ЛЭП, учёт и энергетика", "subs": [{"id": "sip_clamp", "kk": "СИП және ЛЭП қысқыштары", "ru": "Арматура СИП и ВЛ", "tps": ["sip_clamp"]}, {"id": "insulator", "kk": "Изоляторлар (ШФ, ПС, ИОС)", "ru": "Изоляторы (ШФ, ПС, ИОС)", "tps": ["insulator"]}, {"id": "meters_inst", "kk": "Есептегіш, амперметр, мультиметр", "ru": "Счётчики, амперметры, мультиметры", "tps": ["meter", "ammeter", "multimeter"]}, {"id": "transformers_hv", "kk": "Трансформатор, ОПН, КВАР", "ru": "Трансформаторы, ОПН, конденсаторы", "tps": ["transformer_ct", "surge_arrester", "capacitor_kvar"]}, {"id": "stabilizer_ups", "kk": "Стабилизатор, ИБП, частотник", "ru": "Стабилизаторы, ИБП, частотники", "tps": ["stabilizer", "ups", "vfd_inverter", "fire_alarm"]}, {"id": "concrete_pole", "kk": "ЖБ тіректер (СВ, СГКФ, ФБС)", "ru": "Опоры ЛЭП (СВ, СГКФ, ФБС)", "tps": ["concrete_pole"]}]}, {"id": "tools_equip", "group": "electro", "thumb": "images/catalog/welder.webp", "kk": "Құрал-сайман және жабдық", "ru": "Инструмент и оборудование", "subs": [{"id": "power_tools", "kk": "Дәнекерлеу, УШМ, дрель, бұрғы", "ru": "Сварка, УШМ, дрели, буры", "tps": ["welder", "angle_grinder", "cordless_drill", "drill_makita", "drill_bit", "trimmer"]}, {"id": "heavy_equip", "kk": "Сорғы, компрессор, тельфер, саты", "ru": "Насосы, компрессоры, тельферы, стремянки", "tps": ["water_pump", "compressor", "electric_hoist", "ladder"]}, {"id": "hand_safety", "kk": "Пресс, қол құралы, диэлектрика, АКБ", "ru": "Прессы, ручной инструмент, СИЗ, АКБ", "tps": ["tools", "hand_tool", "dielectric_gear", "safety_sign", "battery_sla", "battery_other"]}]}, {"id": "climate", "group": "electro", "thumb": "images/catalog/convector.webp", "kk": "Жылыту және желдету", "ru": "Отопление и вентиляция", "subs": [{"id": "heaters_all", "kk": "Конвектор, радиатор, пушка, жылы еден", "ru": "Конвекторы, радиаторы, пушки, теплый пол", "tps": ["convector", "oil_radiator", "heater_fan", "warm_floor"]}, {"id": "ventilation_all", "kk": "Желдеткіштер мен торлар", "ru": "Вентиляторы и решётки", "tps": ["vent_fan", "vent_grille"]}]}, {"id": "building", "group": "build", "thumb": "images/catalog/putty_alinex.webp", "kk": "Құрылыс материалдары мен бекіткіш", "ru": "Стройматериалы и крепёж", "subs": [{"id": "mixes_sealants", "kk": "Қоспа, шпатлевка, ГКЛ, пена, силикон", "ru": "Смеси, шпатлёвка, ГКЛ, пена, силикон", "tps": ["cement_mix", "putty_alinex", "tile_glue", "drywall", "foam_sealant", "silicone_sealant"]}, {"id": "metal_fasteners", "kk": "Жолақ, профиль және бекіткіштер", "ru": "Полоса, профиль и крепёж", "tps": ["metal_profile", "fastener"]}]}];
+const ZB_FLAGSHIP_CAT = {
+  e1: ['cables','cable_vvg','electro'],
+  e2: ['automation','breakers_mod','electro'],
+  e3: ['automation','dif_uzo','electro'],
+  e4: ['sockets','sockets_all','electro'],
+  e5: ['lighting','floodlight','electro'],
+  e6: ['lighting','panel_lamp','electro'],
+  e7: ['tools_equip','power_tools','electro'],
+  e8: ['hv_power','stabilizer_ups','electro'],
+  e9: ['hv_power','meters_inst','electro'],
+  e10: ['panels','panel_plastic','electro'],
+  b1: ['building','mixes_sealants','build'],
+  b2: ['building','mixes_sealants','build'],
+  b3: ['building','mixes_sealants','build'],
+  b4: ['building','mixes_sealants','build'],
+  b5: ['building','mixes_sealants','build'],
+  b6: ['wiring','conduits_all','electro']
+};
+
 const SITE_GROUPS = [
   { id: 'all', kk: 'Барлығы', ru: 'Все' },
   { id: 'electro', kk: '⚡ Электротовар', ru: '⚡ Электротовары' },
-  { id: 'build', kk: '🧱 Құрылыс материалдары', ru: '🧱 Стройматериалы' },
-  { id: 'cable', kk: 'Кабель & Сым', ru: 'Кабель и провод' },
-  { id: 'auto', kk: 'Автомат & Щит', ru: 'Автоматика' },
-  { id: 'mix', kk: 'Цемент & Қоспа', ru: 'Цемент и смеси' },
-  { id: 'tool', kk: 'Құрал-сайман', ru: 'Инструменты' }
+  { id: 'build', kk: '🧱 Құрылыс', ru: '🧱 Стройматериалы' }
 ];
 
 const SITE_DEFAULT = {
   lang: 'kk',
   group: 'all',
+  subCat: 'all',
   search: '',
   sort: 'pop',
   mode: 'individual', // individual | company
@@ -1129,20 +1171,31 @@ function toggleLang() {
   renderAll();
 }
 
-function setSearch(v) { state.search = v || ''; window._siteCatalogLimit = 48; renderCatalog(); }
-function setGroup(g) { state.group = g; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
+function setSearch(v) { state.search = v || ''; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
+function setGroup(g) { state.group = g; state.subCat = 'all'; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
+function setSubCat(sc) { state.subCat = sc || 'all'; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
+function selectKaspiCat(catId, subId) {
+  if (!subId && state.group === catId) { state.group = 'all'; state.subCat = 'all'; }
+  else { state.group = catId; state.subCat = subId || 'all'; }
+  window._siteCatalogLimit = 48;
+  renderGroups();
+  renderCatalog();
+  const el = document.getElementById('kaspiSubBar') || document.getElementById('productGrid');
+  if (el && state.group !== 'all') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 
 function filteredProducts() {
   let list = PRODUCTS.slice();
   if (state.group === 'electro') list = list.filter(p => p.group === 'electro');
   else if (state.group === 'build') list = list.filter(p => p.group === 'build');
-  else if (state.group !== 'all') list = list.filter(p => p.cat === state.group);
+  else if (state.group && state.group !== 'all') list = list.filter(p => p.cat === state.group);
+  if (state.subCat && state.subCat !== 'all') list = list.filter(p => p.sc === state.subCat);
   const q = state.search.trim().toLowerCase();
   if (q) {
     const nq = q.replace(/[×хx]/g,'x').replace(/,/g,'.');
     list = list.filter(p => {
       const sp = ((p.specsKk || []).concat(p.specsRu || [])).map(r => Array.isArray(r) ? r.join(' ') : r).join(' ');
-      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${sp}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
+      const hay = `${p.id} ${p.sku || ''} ${p.titleKk} ${p.titleRu} ${p.brand} ${p.cat} ${p.sc || ''} ${sp}`.toLowerCase().replace(/[×хx]/g,'x').replace(/,/g,'.');
       return nq.split(/\s+/).every(tok => hay.includes(tok));
     });
   }
@@ -1154,8 +1207,71 @@ function filteredProducts() {
 }
 
 function renderGroups() {
+  const kk = state.lang !== 'ru';
+  const cats = (window._zbKaspiCats && window._zbKaspiCats.length) ? window._zbKaspiCats : KASPI_CATEGORIES;
+  const catCnt = {};
+  const subCnt = {};
+  for (const p of PRODUCTS) {
+    catCnt[p.cat] = (catCnt[p.cat] || 0) + 1;
+    if (p.sc) subCnt[p.sc] = (subCnt[p.sc] || 0) + 1;
+  }
+  const heading = document.getElementById('kaspiCatHeading');
+  if (heading) heading.textContent = kk ? 'Санаттар каталогы' : 'Каталог по категориям';
+  const resetBtn = document.getElementById('kaspiResetBtn');
+  if (resetBtn) {
+    resetBtn.textContent = kk ? 'Барлық санаттар ×' : 'Все категории ×';
+    resetBtn.classList.toggle('hidden', state.group === 'all' && (!state.subCat || state.subCat === 'all'));
+  }
+  const grid = document.getElementById('kaspiCatGrid');
+  if (grid) {
+    grid.innerHTML = cats.map(c => {
+      const active = state.group === c.id;
+      const cnt = catCnt[c.id] || 0;
+      return `
+        <button onclick="selectKaspiCat('${c.id}')" data-cat="${c.id}" class="kaspi-cat-card ${active ? 'active' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs font-extrabold leading-tight ${active ? 'text-[#E07000]' : 'text-slate-900'}">${kk ? c.kk : c.ru}</span>
+            <span class="kaspi-cat-badge">${cnt}</span>
+          </div>
+          <div class="kaspi-cat-thumb">
+            <img src="${c.thumb}" alt="" loading="lazy"/>
+          </div>
+        </button>`;
+    }).join('');
+  }
+  const subBar = document.getElementById('kaspiSubBar');
+  const activeCat = cats.find(c => c.id === state.group);
+  if (subBar) {
+    if (activeCat) {
+      const activeSub = (activeCat.subs || []).find(s => s.id === state.subCat);
+      subBar.classList.remove('hidden');
+      subBar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 font-bold text-slate-500">
+            <button onclick="setGroup('all')" class="hover:text-[#E07000]">${kk ? 'Барлығы' : 'Все'}</button>
+            <span>›</span>
+            <button onclick="setSubCat('all')" class="${!activeSub ? 'text-slate-900' : 'hover:text-[#E07000]'}">${kk ? activeCat.kk : activeCat.ru}</button>
+            ${activeSub ? `<span>›</span><span class="text-[#E07000]">${kk ? activeSub.kk : activeSub.ru}</span>` : ''}
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400">${(activeCat.subs || []).length} ${kk ? 'бөлімше' : 'подкатегорий'}</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setSubCat('all')" data-sub="all" class="kaspi-sub-pill ${(!state.subCat || state.subCat === 'all') ? 'active-dark' : ''}">
+            ${kk ? 'Барлығы' : 'Все'} (${catCnt[activeCat.id] || 0})
+          </button>
+          ${(activeCat.subs || []).map(s => {
+            const scCnt = subCnt[s.id] || 0;
+            const isAct = state.subCat === s.id;
+            return `<button onclick="setSubCat('${s.id}')" data-sub="${s.id}" class="kaspi-sub-pill ${isAct ? 'active' : ''}">${kk ? s.kk : s.ru} <span style="opacity:${isAct ? '0.9' : '0.6'}">(${scCnt})</span></button>`;
+          }).join('')}
+        </div>`;
+    } else {
+      subBar.classList.add('hidden');
+      subBar.innerHTML = '';
+    }
+  }
   document.getElementById('groupTabs').innerHTML = SITE_GROUPS.map(g => `
-    <button onclick="setGroup('${g.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.group === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}">${state.lang === 'kk' ? g.kk : g.ru}</button>
+    <button onclick="setGroup('${g.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.group === g.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}">${kk ? g.kk : g.ru}</button>
   `).join('');
 }
 
@@ -1905,17 +2021,19 @@ function clampKzCaret(el) {
       if (existing) {
         if (livePrice > 0) existing.price = livePrice;
         if (liveStock > 0 || existing.stock == null) existing.stock = liveStock;
-        if (liveImg) existing.imageUrl = liveImg;
-        if (pr.manufacturer) existing.brand = pr.manufacturer;
-        if (attrs.descKk) existing.descKk = attrs.descKk;
-        if (attrs.descRu) existing.descRu = attrs.descRu;
+        if (liveImg && (!existing.imageUrl || !liveImg.includes('/images/catalog/'))) existing.imageUrl = liveImg;
+        if (pr.manufacturer && !existing.brand) existing.brand = pr.manufacturer;
+        if (!existing.descKk && attrs.descKk) existing.descKk = attrs.descKk;
+        if (!existing.descRu && attrs.descRu) existing.descRu = attrs.descRu;
+        if (!existing.sc && attrs.sc) existing.sc = attrs.sc;
         changed = true;
       } else {
         const isBuild = pr.category === 'build';
         const obj = {
           id, sku: pr.sku || id,
           group: isBuild ? 'build' : 'electro',
-          cat: attrs.cat || (isBuild ? 'mix' : 'auto'),
+          cat: attrs.cat || (isBuild ? 'building' : 'wiring'),
+          sc: attrs.sc || '',
           sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
           titleKk, titleRu,
           descKk: attrs.descKk || '',
@@ -1970,6 +2088,8 @@ async function zbLoadSite1cCatalog() {
     const meta = (rMeta && rMeta.ok) ? await rMeta.json().catch(() => ({})) : {};
     window._zbTypeMeta = meta || {};
     for (const p of PRODUCTS) {
+      const fc = ZB_FLAGSHIP_CAT[p.id];
+      if (fc) { p.cat = fc[0]; p.sc = fc[1]; p.group = fc[2]; }
       const tp = ZB_FLAGSHIP_TYPE[p.id];
       if (!tp) continue;
       if (!p.imageUrl) p.imageUrl = `images/catalog/${tp}.webp`;
@@ -1979,12 +2099,11 @@ async function zbLoadSite1cCatalog() {
         if (!p.descRu) p.descRu = m.descRu || '';
       }
     }
-    if (!rCat.ok) { if (typeof renderCatalog === 'function') renderCatalog(); return; }
+    if (!rCat.ok) { if (typeof renderGroups === 'function') renderGroups(); if (typeof renderCatalog === 'function') renderCatalog(); return; }
     const j = await rCat.json();
     const items = Array.isArray(j && j.items) ? j.items : [];
     const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
     const byTitle = new Set(PRODUCTS.map(x => String(x.titleKk || x.titleRu || '').trim().toLowerCase()));
-    const mapCat = c => c === 'cable' ? 'cable' : ((c === 'breakers' || c === 'protection') ? 'auto' : ((c === 'cement' || c === 'drywall') ? 'mix' : (c === 'tools' ? 'tool' : (c || 'auto'))));
     for (const raw of items) {
       const id = String(raw.id || raw.sku || '');
       const title = String(raw.t || '').trim();
@@ -2022,7 +2141,8 @@ async function zbLoadSite1cCatalog() {
       const obj = {
         id, sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
-        cat: mapCat(raw.c),
+        cat: raw.c || 'wiring',
+        sc: raw.sc || '',
         brand,
         titleKk: title,
         titleRu: title,
@@ -2041,6 +2161,7 @@ async function zbLoadSite1cCatalog() {
       PRODUCTS.push(obj);
       byId.set(id, obj);
     }
+    if (typeof renderGroups === 'function') renderGroups();
     if (typeof renderCatalog === 'function') renderCatalog();
   } catch (e) { console.warn('site 1c catalog:', e); }
 }

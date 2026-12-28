@@ -151,7 +151,8 @@ async function main() {
       imageUrl: it.img ? `${SITE_BASE}/${it.img}` : '',
       attrs: {
         tp: it.tp || '',
-        cat: it.c || 'cable',
+        cat: it.c || 'building',
+        sc: it.sc || '',
         descKk: meta.descKk || '',
         descRu: meta.descRu || '',
         specsKk,
