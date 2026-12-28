@@ -203,6 +203,7 @@
 
     <div id="catalogCount" class="text-xs text-slate-500 font-semibold"></div>
     <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+    <div id="catalogLoadMore" class="mt-5 text-center"></div>
   </main>
 
   <!-- B2B CTA Strip -->
@@ -933,7 +934,13 @@ function productSvg(id, size = 108) {
       <text x="60" y="61" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800" font-family="sans-serif">Ø20 100м</text>
     </svg>`
   };
-  return map[id] || map.e2;
+  if (map[id]) return map[id];
+  const pr = (typeof getProduct === 'function') ? getProduct(id) : null;
+  const catMap = {
+    cable: map.e1, auto: map.e2, breakers: map.e2, sockets: map.e4, lighting: map.e6,
+    tool: map.e7, tools: map.e7, protection: map.e10, mix: map.b1, cement: map.b1, drywall: map.b4, fasteners: map.b6
+  };
+  return (pr && catMap[pr.cat]) || (pr && pr.group === 'build' ? map.b1 : map.e10) || map.e2;
 }
 
 
@@ -1122,8 +1129,8 @@ function toggleLang() {
   renderAll();
 }
 
-function setSearch(v) { state.search = v || ''; renderCatalog(); }
-function setGroup(g) { state.group = g; renderGroups(); renderCatalog(); }
+function setSearch(v) { state.search = v || ''; window._siteCatalogLimit = 48; renderCatalog(); }
+function setGroup(g) { state.group = g; window._siteCatalogLimit = 48; renderGroups(); renderCatalog(); }
 
 function filteredProducts() {
   let list = PRODUCTS.slice();
@@ -1139,9 +1146,10 @@ function filteredProducts() {
       return nq.split(/\s+/).every(tok => hay.includes(tok));
     });
   }
-  if (state.sort === 'cheap') list.sort((a, b) => a.price - b.price);
+  if (state.sort === 'cheap') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (a.price - b.price));
   else if (state.sort === 'exp') list.sort((a, b) => b.price - a.price);
-  else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+  else if (state.sort === 'rating') list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (b.rating - a.rating));
+  else list.sort((a, b) => (Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0));
   return list;
 }
 
@@ -1151,12 +1159,28 @@ function renderGroups() {
   `).join('');
 }
 
+function zbSiteWaPriceUrl(p) {
+  const msg = state.lang === 'kk'
+    ? `Сәлеметсіз бе! Мына тауардың бағасы мен қалдығын білейін деген едім:\n• ${pTitle(p)} (${p.sku || p.id})`
+    : `Здравствуйте! Подскажите цену и наличие товара:\n• ${pTitle(p)} (${p.sku || p.id})`;
+  return 'https://wa.me/77022100532?text=' + encodeURIComponent(msg);
+}
+
+function zbLoadMoreSiteCatalog() {
+  window._siteCatalogLimit = (window._siteCatalogLimit || 48) + 48;
+  renderCatalog();
+}
+
 function renderCatalog() {
   const list = filteredProducts();
+  const limit = window._siteCatalogLimit || 48;
+  const shownList = list.slice(0, limit);
+  const rem = list.length - shownList.length;
   const isComp = normBT((state.user && state.user.accountType) || state.mode) === 'too';
   document.getElementById('catalogCount').textContent = `${list.length} тауар табылды` + (isComp ? ' • ТОО «Electicity SHYM» (ҚҚС 16% есебімен)' : ' • ИП БАТЫРХАН');
-  document.getElementById('productGrid').innerHTML = list.map(p => {
-    const disc = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
+  document.getElementById('productGrid').innerHTML = shownList.map(p => {
+    const hasPrice = Number(p.price) > 0;
+    const disc = (hasPrice && p.oldPrice) ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
     const inCart = state.cart.find(c => c.productId === p.id);
     const vat = isComp ? Math.round(p.price * 0.16) : 0;
     const shownPrice = isComp ? (p.price + vat) : p.price;
@@ -1168,28 +1192,42 @@ function renderCatalog() {
           ${p.express ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">2 сағ</span>` : ''}
         </a>
         <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-          <span class="font-bold">${p.brand}</span>
-          <span class="text-amber-500 font-bold">★ ${p.rating}</span>
+          <span class="font-bold truncate">${p.brand}</span>
+          <span class="text-amber-500 font-bold shrink-0">★ ${p.rating}</span>
         </div>
         <a href="?product=${encodeURIComponent(p.id)}" onclick="event.preventDefault(); openProductModal('${p.id}')" class="text-left text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 min-h-[2.5rem] hover:text-[#E07000] no-underline">${pTitle(p)}</a>
         <div class="mt-2 pt-2 border-t border-slate-100 flex-1 flex flex-col justify-end gap-2">
-          <div>
-            <div class="flex items-baseline gap-2">
-              <span class="text-base sm:text-lg font-black tabular-nums">${fmt(p.price)}</span>
-              ${p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
+          ${hasPrice ? `
+            <div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-base sm:text-lg font-black tabular-nums">${fmt(p.price)}</span>
+                ${p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
+              </div>
+              ${isComp ? `<div class="text-[10.5px] text-blue-600 font-semibold">ҚҚС 16%-пен: ${fmt(shownPrice)} (+${fmt(vat)})</div>` : `<div class="text-[10.5px] text-slate-500">0·0·12: ${fmt(Math.ceil(p.price / 12))}/ай</div>`}
             </div>
-            ${isComp ? `<div class="text-[10.5px] text-blue-600 font-semibold">ҚҚС 16%-пен: ${fmt(shownPrice)} (+${fmt(vat)})</div>` : `<div class="text-[10.5px] text-slate-500">0·0·12: ${fmt(Math.ceil(p.price / 12))}/ай</div>`}
-          </div>
-          ${inCart
-            ? `<div class="flex items-center justify-between rounded-xl bg-slate-900 text-white px-2 py-1.5 text-xs font-extrabold">
-                 <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white/15">−</button>
-                 <span>${inCart.qty}</span>
-                 <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white/15">+</button>
-               </div>`
-            : `<button onclick="addToCart('${p.id}')" class="w-full py-2.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#0B2239] hover:bg-[#143757]'} text-white text-xs font-extrabold transition">+ Себетке</button>`}
+            ${inCart
+              ? `<div class="flex items-center justify-between rounded-xl bg-slate-900 text-white px-2 py-1.5 text-xs font-extrabold">
+                   <button onclick="changeQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white/15">−</button>
+                   <span>${inCart.qty}</span>
+                   <button onclick="changeQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white/15">+</button>
+                 </div>`
+              : `<button onclick="addToCart('${p.id}')" class="w-full py-2.5 rounded-xl ${isComp ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#0B2239] hover:bg-[#143757]'} text-white text-xs font-extrabold transition">+ Себетке</button>`}
+          ` : `
+            <div>
+              <div class="text-xs sm:text-sm font-black text-amber-600">${state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу'}</div>
+              <div class="text-[10.5px] text-slate-500">1С каталог • ${p.unit || 'дана'}</div>
+            </div>
+            <a href="${zbSiteWaPriceUrl(p)}" target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center no-underline transition block">💬 ${state.lang === 'kk' ? 'Бағасын сұрау' : 'Узнать цену'}</a>
+          `}
         </div>
       </div>`;
   }).join('');
+  const lm = document.getElementById('catalogLoadMore');
+  if (lm) {
+    lm.innerHTML = rem > 0
+      ? `<button onclick="zbLoadMoreSiteCatalog()" class="px-6 py-3 rounded-2xl bg-white border border-slate-300 hover:border-[#FF8C00] text-slate-900 text-xs sm:text-sm font-extrabold shadow-sm transition">${state.lang === 'kk' ? `Тағы көрсету (+${Math.min(48, rem)}) • Қалғаны: ${rem} тауар` : `Показать ещё (+${Math.min(48, rem)}) • Осталось: ${rem}`}</button>`
+      : '';
+  }
 }
 
 const SITE_HEAVY_RE = /цемент|гипсокартон|гкл|knauf|alinex|профиль|штукатур|шпаклев|шпатл|клей|желім|кирпич|арматур|пескобетон|қоспа/i;
@@ -1328,11 +1366,13 @@ function openProductModal(id) {
       </div>
       <div class="aspect-[16/10] max-w-sm mx-auto rounded-2xl bg-slate-50 overflow-hidden">${productArt(p)}</div>
       <h3 class="text-lg font-black">${pTitle(p)}</h3>
-      <div class="text-2xl font-black text-[#E07000]">${fmt(p.price)}</div>
+      <div class="text-2xl font-black ${Number(p.price) > 0 ? 'text-[#E07000]' : 'text-amber-600'}">${Number(p.price) > 0 ? fmt(p.price) : (state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу')}</div>
       <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 text-xs">
         ${(specs || []).map(([k, v]) => `<div class="px-3.5 py-2 flex justify-between"><span class="text-slate-500">${k}</span><span class="font-bold">${v}</span></div>`).join('')}
       </div>
-      <button onclick="addToCart('${p.id}'); closeModal();" class="w-full py-3.5 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">+ Себетке қосу</button>
+      ${Number(p.price) > 0
+        ? `<button onclick="addToCart('${p.id}'); closeModal();" class="w-full py-3.5 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">+ Себетке қосу</button>`
+        : `<a href="${zbSiteWaPriceUrl(p)}" target="_blank" rel="noopener" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm text-center no-underline block">💬 ${state.lang === 'kk' ? 'WhatsApp-та бағасын білу (+7 702 210-05-32)' : 'Уточнить цену в WhatsApp (+7 702 210-05-32)'}</a>`}
     </div>`);
 }
 
@@ -1882,5 +1922,56 @@ window.addEventListener('load', () => {
   } catch (e) {}
 });
 </script>
+
+<script id="zb-site-catalog1c-v1">
+window._siteCatalogLimit = 48;
+async function zbLoadSite1cCatalog() {
+  if (window._zbSite1cLoaded) return;
+  window._zbSite1cLoaded = true;
+  try {
+    const r = await fetch('./data/catalog-1c.json', { cache: 'default' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const items = Array.isArray(j && j.items) ? j.items : [];
+    if (!items.length) return;
+    const byId = new Set(PRODUCTS.map(x => String(x.id)));
+    const byTitle = new Set(PRODUCTS.map(x => String(x.titleKk || x.titleRu || '').trim().toLowerCase()));
+    const mapCat = c => c === 'cable' ? 'cable' : ((c === 'breakers' || c === 'protection') ? 'auto' : ((c === 'cement' || c === 'drywall') ? 'mix' : (c === 'tools' ? 'tool' : (c || 'auto'))));
+    let added = 0;
+    for (const raw of items) {
+      const id = String(raw.id || raw.sku || '');
+      const title = String(raw.t || '').trim();
+      if (!id || !title || byId.has(id) || byTitle.has(title.toLowerCase())) continue;
+      byId.add(id); byTitle.add(title.toLowerCase());
+      const unit = raw.u || 'дана';
+      const brand = raw.b || '1С Каталог';
+      PRODUCTS.push({
+        id, sku: raw.sku || id,
+        group: raw.g === 'build' ? 'build' : 'electro',
+        cat: mapCat(raw.c),
+        brand,
+        titleKk: title,
+        titleRu: title,
+        price: Number(raw.p) || 0,
+        oldPrice: 0,
+        rating: 4.8,
+        express: raw.g !== 'build',
+        unit,
+        heavy: Boolean(raw.h),
+        specsKk: [['Артикул (1С)', raw.sku || id], ['Бренд', brand], ['Өлшем бірлігі', unit], ['Қойма', 'Шымкент, Арғынбеков 5/7']],
+        specsRu: [['Артикул (1С)', raw.sku || id], ['Бренд', brand], ['Ед. изм.', unit], ['Склад', 'Шымкент, Аргынбекова 5/7']]
+      });
+      added++;
+    }
+    if (added > 0 && typeof renderCatalog === 'function') renderCatalog();
+  } catch (e) { console.warn('site 1c catalog:', e); }
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadSite1cCatalog, 60));
+} else {
+  setTimeout(zbLoadSite1cCatalog, 60);
+}
+</script>
+
 </body>
 </html>

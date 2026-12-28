@@ -1305,7 +1305,12 @@ function productSvg(id, size = 108) {
       <text x="60" y="61" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800" font-family="sans-serif">Ø20 100м</text>
     </svg>`
   };
-  return map[id] || map.e2;
+  if (map[id]) return map[id];
+  const catFallback = {
+    cable: map.e1, breakers: map.e2, sockets: map.e4, lighting: map.e6,
+    tools: map.e7, protection: map.e10, cement: map.b1, drywall: map.b4, fasteners: map.b6
+  };
+  return (_livePr && catFallback[_livePr.cat]) || (_livePr && _livePr.group === 'build' ? map.b1 : map.e10) || map.e2;
 }
 
 function catIcon(id) {
@@ -1432,9 +1437,18 @@ function renderHome() {
     return true;
   });
 
-  if (state.sort === 'cheap') list.sort((a, b) => a.price - b.price);
-  else if (state.sort === 'expensive') list.sort((a, b) => b.price - a.price);
-  else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+  if (state.sort === 'cheap') {
+    list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (a.price - b.price));
+  } else if (state.sort === 'expensive') {
+    list.sort((a, b) => b.price - a.price);
+  } else if (state.sort === 'rating') {
+    list.sort((a, b) => ((Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0)) || (b.rating - a.rating));
+  } else {
+    list.sort((a, b) => (Number(b.price) > 0 ? 1 : 0) - (Number(a.price) > 0 ? 1 : 0));
+  }
+  const _buyerLimit = window._buyerCatalogLimit || 48;
+  const _buyerSlice = list.slice(0, _buyerLimit);
+  const _buyerRem = list.length - _buyerSlice.length;
 
   const visibleCats = CATEGORIES.filter(c => c.id !== 'all' && (state.group === 'all' || c.group === state.group));
 
@@ -1543,8 +1557,13 @@ function renderHome() {
           </div>
         ` : `
           <div class="grid grid-cols-2 gap-2.5">
-            ${list.map(p => renderProductCard(p)).join('')}
+            ${_buyerSlice.map(p => renderProductCard(p)).join('')}
           </div>
+          ${_buyerRem > 0 ? `
+            <button onclick="zbLoadMoreBuyerCatalog()" class="w-full mt-3 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs font-extrabold brand-red-text active:scale-[0.99] transition">
+              ${state.lang === 'kk' ? `Тағы көрсету (+${Math.min(48, _buyerRem)}) • Қалғаны: ${_buyerRem}` : `Показать ещё (+${Math.min(48, _buyerRem)}) • Осталось: ${_buyerRem}`}
+            </button>
+          ` : ''}
         `}
       </div>
 
@@ -1581,19 +1600,30 @@ function renderProductCard(p) {
         </div>
 
         <div class="space-y-1 pt-0.5">
-          <div class="flex items-baseline gap-1.5 flex-wrap">
-            <span class="font-extrabold text-sm tabular-nums">${fmt(p.price)}</span>
-            ${p.oldPrice ? `<span class="text-xs text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="px-1.5 py-0.5 rounded kaspi-badge text-xs font-bold leading-none">0·0·12</span>
-            <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmt(monthly)}</span>
-          </div>
+          ${Number(p.price) > 0 ? `
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span class="font-extrabold text-sm tabular-nums">${fmt(p.price)}</span>
+              ${p.oldPrice ? `<span class="text-xs text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="px-1.5 py-0.5 rounded kaspi-badge text-xs font-bold leading-none">0·0·12</span>
+              <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmt(monthly)}</span>
+            </div>
+          ` : `
+            <div class="font-extrabold text-xs text-amber-600">${state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">1С • ${p.unit || 'дана'}</div>
+          `}
         </div>
 
-        <button onclick="addToCart('${p.id}')" class="w-full mt-1 py-2 rounded-xl brand-red text-xs font-bold active:scale-[0.97] transition">
-          ${t('addCart')}
-        </button>
+        ${Number(p.price) > 0 ? `
+          <button onclick="addToCart('${p.id}')" class="w-full mt-1 py-2 rounded-xl brand-red text-xs font-bold active:scale-[0.97] transition">
+            ${t('addCart')}
+          </button>
+        ` : `
+          <a href="${zbBuyerWaPriceUrl(p)}" target="_blank" rel="noopener" class="w-full mt-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold text-center no-underline active:scale-[0.97] transition block">
+            💬 ${state.lang === 'kk' ? 'Бағасын сұрау' : 'Узнать цену'}
+          </a>
+        `}
       </div>
     </div>
   `;
@@ -2153,11 +2183,16 @@ function renderProductSheet() {
             <span class="text-[var(--muted-foreground)]">•</span>
             <span class="brand-green-text font-semibold">${t('inStock')}</span>
           </div>
-          <div class="flex items-baseline gap-2 pt-1">
-            <span class="text-2xl font-extrabold tabular-nums">${fmt(p.price)}</span>
-            ${p.oldPrice ? `<span class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
-          </div>
-          <div class="text-xs font-semibold" style="color:#c2410c">${t('wholesaleHint')}: <b class="tabular-nums">+${fmt(optPrice)}</b> / ${state.lang === 'kk' ? (p.unit || 'дана') : (p.unit || 'шт')}</div>
+          ${Number(p.price) > 0 ? `
+            <div class="flex items-baseline gap-2 pt-1">
+              <span class="text-2xl font-extrabold tabular-nums">${fmt(p.price)}</span>
+              ${p.oldPrice ? `<span class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
+            </div>
+            <div class="text-xs font-semibold" style="color:#c2410c">${t('wholesaleHint')}: <b class="tabular-nums">+${fmt(optPrice)}</b> / ${state.lang === 'kk' ? (p.unit || 'дана') : (p.unit || 'шт')}</div>
+          ` : `
+            <div class="text-xl font-extrabold text-amber-600 pt-1">${state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу'}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? '1С базасындағы тауар — нақты бағасы мен қалдығын WhatsApp арқылы тез білуге болады' : 'Товар из базы 1С — уточните актуальную цену и наличие в WhatsApp'}</div>
+          `}
         </div>
 
         <!-- Seller Selector: Individuals ONLY ИП БАТЫРХАН; ИП/ТОО buyers choose ИП or ТОО -->
@@ -2183,7 +2218,7 @@ function renderProductSheet() {
         </div>
 
         <!-- Installment Calculator -->
-        <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+        ${Number(p.price) > 0 ? `<div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">` : `<div class="hidden">`}
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold">${t('installmentCalc')}</span>
             <span class="px-2 py-0.5 rounded kaspi-badge text-xs font-bold">0·0·${selectedTerm}</span>
@@ -2215,7 +2250,7 @@ function renderProductSheet() {
         <!-- Reviews -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">${t('customerReviews')}</div>
-          ${p.reviewList.map(r => `
+          ${(p.reviewList || []).map(r => `
             <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-1">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold">${r.user} <span class="font-normal text-[var(--muted-foreground)]">• ${r.area}</span></span>
@@ -2228,8 +2263,12 @@ function renderProductSheet() {
       </div>
 
       <div class="shrink-0 cta-bar bg-[var(--card)] border-t border-[var(--border)] flex gap-2">
-        <button onclick="addToCart('${p.id}', false, activeSellerId); closeModal();" class="flex-1 py-3 rounded-xl border border-[#FF8C00] brand-red-text text-xs font-extrabold">${t('addCart')}</button>
-        <button onclick="addToCart('${p.id}', true, activeSellerId)" class="flex-1 py-3 rounded-xl brand-red text-xs font-extrabold">${t('buyNow')}</button>
+        ${Number(p.price) > 0 ? `
+          <button onclick="addToCart('${p.id}', false, activeSellerId); closeModal();" class="flex-1 py-3 rounded-xl border border-[#FF8C00] brand-red-text text-xs font-extrabold">${t('addCart')}</button>
+          <button onclick="addToCart('${p.id}', true, activeSellerId)" class="flex-1 py-3 rounded-xl brand-red text-xs font-extrabold">${t('buyNow')}</button>
+        ` : `
+          <a href="${zbBuyerWaPriceUrl(p)}" target="_blank" rel="noopener" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold text-center no-underline">💬 ${state.lang === 'kk' ? 'WhatsApp-та бағасын білу (+7 702 210-05-32)' : 'Уточнить цену в WhatsApp (+7 702 210-05-32)'}</a>
+        `}
       </div>
     </div>
   `, true);
@@ -6801,5 +6840,87 @@ async function deleteMyBuyerAccount() {
   showToast(isKk ? '✓ Аккаунт толық өшірілді' : '✓ Аккаунт удалён');
 }
 </script>
+
+<script id="zb-buyer-catalog1c-v1">
+window._buyerCatalogLimit = 48;
+
+function zbBuyerWaPriceUrl(p) {
+  const title = (typeof pTitle === 'function') ? pTitle(p) : (p.titleKk || p.titleRu || p.id);
+  const msg = state.lang === 'kk'
+    ? `Сәлеметсіз бе! Мына тауардың бағасы мен қалдығын білейін деген едім:\n• ${title} (${p.sku || p.id})`
+    : `Здравствуйте! Подскажите, пожалуйста, цену и наличие товара:\n• ${title} (${p.sku || p.id})`;
+  return 'https://wa.me/77022100532?text=' + encodeURIComponent(msg);
+}
+
+function zbLoadMoreBuyerCatalog() {
+  window._buyerCatalogLimit = (window._buyerCatalogLimit || 48) + 48;
+  render();
+}
+
+async function zbLoadBuyer1cCatalog() {
+  if (window._zbBuyer1cLoaded) return;
+  window._zbBuyer1cLoaded = true;
+  try {
+    const r = await fetch('./data/catalog-1c.json', { cache: 'default' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const items = Array.isArray(j && j.items) ? j.items : [];
+    if (!items.length) return;
+    const byId = new Set(PRODUCTS.map(x => String(x.id)));
+    const byTitle = new Set(PRODUCTS.map(x => String(x.titleKk || x.titleRu || '').trim().toLowerCase()));
+    let added = 0;
+    for (const raw of items) {
+      const id = String(raw.id || raw.sku || '');
+      const title = String(raw.t || '').trim();
+      if (!id || !title || byId.has(id) || byTitle.has(title.toLowerCase())) continue;
+      byId.add(id); byTitle.add(title.toLowerCase());
+      const unit = raw.u || 'дана';
+      const brand = raw.b || '1С Каталог';
+      PRODUCTS.push({
+        id,
+        sku: raw.sku || id,
+        group: raw.g === 'build' ? 'build' : 'electro',
+        cat: raw.c || (raw.g === 'build' ? 'fasteners' : 'protection'),
+        brand,
+        manufacturer: brand,
+        titleKk: title,
+        titleRu: title,
+        price: Number(raw.p) || 0,
+        oldPrice: 0,
+        rating: 4.8,
+        reviews: 0,
+        hit: false,
+        express: raw.g !== 'build',
+        unit,
+        heavy: Boolean(raw.h),
+        stock: Number(raw.s) || 0,
+        source: '1c',
+        specsKk: [
+          ['Артикул (1С)', raw.sku || id],
+          ['Өндіруші / Бренд', brand],
+          ['Өлшем бірлігі', unit],
+          ['Қойма', 'Шымкент, Арғынбеков 5/7']
+        ],
+        specsRu: [
+          ['Артикул (1С)', raw.sku || id],
+          ['Производитель / Бренд', brand],
+          ['Единица измерения', unit],
+          ['Склад', 'Шымкент, Аргынбекова 5/7']
+        ],
+        reviewList: []
+      });
+      added++;
+    }
+    if (added > 0 && typeof render === 'function') render();
+  } catch (e) { console.warn('buyer 1c catalog:', e); }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadBuyer1cCatalog, 60));
+} else {
+  setTimeout(zbLoadBuyer1cCatalog, 60);
+}
+</script>
+
 </body>
 </html>

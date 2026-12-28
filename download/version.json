@@ -4,7 +4,7 @@
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "versionCode": 4,
       "buildType": "release-apk",
       "sha256": "53336f5532aecfff42061e5b6bf212183429891ab108c4fbf4feb98f32d5d4d1",
@@ -13,7 +13,7 @@
     },
     {
       "name": "zaurbek-seller.apk",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "versionCode": 5,
       "buildType": "release-apk",
       "sha256": "bf982e689c8a01b0d74d384affeac5c360cdf879641a5a3e48174cee0d60f949",
@@ -24,7 +24,7 @@
   "playBundles": [
     {
       "name": "zaurbek-buyer-release.aab",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "versionCode": 4,
       "buildType": "release-aab",
       "sha256": "df9767145f53a86b5f38369494e94eed06f06f1e68ab0f25262a8801a48549e8",
@@ -33,7 +33,7 @@
     },
     {
       "name": "zaurbek-seller-release.aab",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "versionCode": 5,
       "buildType": "release-aab",
       "sha256": "3364a6f46dcc03b2c6f513b843a85a3e1cb56f7444af6e3f561d1b0269abbe88",
