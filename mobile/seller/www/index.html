@@ -6456,6 +6456,7 @@ function zbRenderStockCard(it) {
         </label>
         <div class="min-w-0 flex-1">
           <div class="text-xs font-bold leading-snug">${zbEscHtml(it.name)}</div>
+          ${(it.descKk || it.descRu) ? `<div class="text-[11px] text-[var(--muted-foreground)] line-clamp-1 mt-0.5">${zbEscHtml(state.lang === 'kk' ? (it.descKk || it.descRu) : (it.descRu || it.descKk))}</div>` : ''}
           <div class="flex items-center gap-1.5 mt-1 flex-wrap">
             <span class="px-1.5 py-0.5 rounded text-xs font-bold ${cls}">${entBadge}</span>
             ${it.source === '1c' ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-900 text-xs font-extrabold leading-none">1C</span>` : ''}
@@ -6516,42 +6517,72 @@ function zbLoadMoreStock() {
   zbRefreshStockListInPlace();
 }
 
+const ZB_FLAGSHIP_TYPE = {
+  e1:'cable_vvg', e2:'breaker_easy9', e3:'dif_uzo', e4:'socket_valena', e5:'floodlight',
+  e6:'panel_lamp', e7:'drill_makita', e8:'stabilizer', e9:'meter', e10:'panel_plastic',
+  b1:'cement_mix', b2:'putty_alinex', b3:'tile_glue', b4:'drywall', b5:'foam_sealant', b6:'corrugated_pipe'
+};
+window._zbTypeMeta = {};
 async function zbLoadDefault1cCatalog() {
   if (window._zb1cCatalogLoaded) return;
   window._zb1cCatalogLoaded = true;
   try {
-    const r = await fetch('./data/catalog-1c.json', { cache: 'default' });
-    if (!r.ok) return;
-    const j = await r.json();
+    const [rCat, rMeta] = await Promise.all([
+      fetch('./data/catalog-1c.json', { cache: 'default' }),
+      fetch('./data/catalog-type-meta.json', { cache: 'default' }).catch(() => null)
+    ]);
+    const meta = (rMeta && rMeta.ok) ? await rMeta.json().catch(() => ({})) : {};
+    window._zbTypeMeta = meta || {};
+    for (const it of (state.stock || [])) {
+      const tp = ZB_FLAGSHIP_TYPE[it.id];
+      if (tp) {
+        if (!it.photo) it.photo = `images/catalog/${tp}.webp`;
+        if (!it.descKk && meta[tp]) { it.descKk = meta[tp].descKk || ''; it.descRu = meta[tp].descRu || ''; }
+      }
+    }
+    if (!rCat.ok) { if (state.tab === 'stock') zbRefreshStockListInPlace(); return; }
+    const j = await rCat.json();
     const items = Array.isArray(j && j.items) ? j.items : [];
     if (!items.length) return;
-    const byId = new Set((state.stock || []).map(x => String(x.id || '')));
-    const byName = new Set((state.stock || []).map(x => String(x.name || '').trim().toLowerCase()));
+    const byId = new Map((state.stock || []).map(x => [String(x.id || ''), x]));
+    const byName = new Map((state.stock || []).map(x => [String(x.name || '').trim().toLowerCase(), x]));
     let added = 0;
     for (const raw of items) {
       const id = String(raw.id || raw.sku || '');
       const name = String(raw.t || raw.name || '').trim();
       if (!name) continue;
       const key = name.toLowerCase();
-      if (byId.has(id) || byName.has(key)) continue;
-      byId.add(id); byName.add(key);
-      state.stock.push({
+      const tp = raw.tp || '';
+      const m = (tp && meta[tp]) || null;
+      const imgUrl = raw.img || (tp ? `images/catalog/${tp}.webp` : '');
+      const existing = byId.get(id) || byName.get(key);
+      if (existing) {
+        if (!existing.photo && imgUrl) existing.photo = imgUrl;
+        if (!existing.descKk && m) { existing.descKk = m.descKk || ''; existing.descRu = m.descRu || ''; }
+        continue;
+      }
+      const obj = {
         id, sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
         category: raw.c || '',
         brand: raw.b || '',
         entity: 'both',
         name,
+        photo: imgUrl,
+        descKk: (m && m.descKk) || '',
+        descRu: (m && m.descRu) || '',
         price: Number(raw.p) || 0,
         costPrice: 0,
         qty: Number(raw.s) || 0,
         unit: raw.u || 'дана',
         source: '1c',
         _seed1c: true
-      });
+      };
+      state.stock.push(obj);
+      byId.set(id, obj); byName.set(key, obj);
       added++;
     }
-    if (added > 0 && state.tab === 'stock') {
+    if (state.tab === 'stock') {
       zbRefreshStockListInPlace();
     }
   } catch (e) { console.warn('1c catalog load:', e); }

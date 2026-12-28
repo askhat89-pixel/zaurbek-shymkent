@@ -2243,6 +2243,14 @@ function renderProductSheet() {
           </div>
         </div>
 
+        <!-- Product Description -->
+        ${(p.descKk || p.descRu) ? `
+          <div class="space-y-1.5">
+            <div class="text-xs font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тауар сипаттамасы' : 'Описание товара'}</div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 text-xs leading-relaxed text-[var(--foreground)]">${state.lang === 'kk' ? (p.descKk || p.descRu) : (p.descRu || p.descKk)}</div>
+          </div>
+        ` : ''}
+
         <!-- Specs -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">${t('specs')}</div>
@@ -3535,44 +3543,69 @@ async function loadLiveProductsFromServer() {
   const base = getBuyerApiBase();
   if (!base) return;
   try {
-    const r = await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return;
     const j = await r.json();
     const rows = Array.isArray(j.products) ? j.products : [];
     if (!rows.length) return;
+    const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
+    const byTitle = new Map(PRODUCTS.map(x => [String(x.titleKk || x.titleRu || '').trim().toLowerCase(), x]));
     let changed = false;
     for (const pr of rows) {
       const id = String(pr.id || '');
-      if (!id) continue;
-      const isBuild = pr.category === 'build';
-      const mapped = {
-        id,
-        sku: pr.sku || id,
-        group: isBuild ? 'build' : 'electro',
-        cat: isBuild ? 'cement' : 'cable',
-        sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
-        titleKk: pr.title_kk || pr.title_ru || id,
-        titleRu: pr.title_ru || pr.title_kk || id,
-        price: Math.max(0, Number(pr.price) || 0),
-        stock: Math.max(0, Number(pr.stock) || 0),
-        unit: pr.unit || 'дана',
-        imageUrl: pr.image_url || '',
-        brand: pr.source === '1c' ? '1С' : 'Заурбек',
-        rating: 4.9,
-        reviewsCount: 1,
-        express: true,
-        hit: false,
-        specsKk: { 'Қойма': `${Number(pr.stock) || 0} ${pr.unit || 'дана'}`, 'Дереккөз': pr.source === '1c' ? '1С база' : 'Каталог' },
-        specsRu: { 'Склад': `${Number(pr.stock) || 0} ${pr.unit || 'шт'}`, 'Источник': pr.source === '1c' ? 'База 1С' : 'Каталог' },
-        reviews: [],
-      };
-      const idx = PRODUCTS.findIndex(x => x.id === id);
-      if (idx >= 0) {
-        Object.assign(PRODUCTS[idx], mapped);
+      const titleKk = String(pr.title_kk || pr.title_ru || id).trim();
+      const titleRu = String(pr.title_ru || pr.title_kk || id).trim();
+      if (!id || !titleKk) continue;
+      const tKey = titleKk.toLowerCase();
+      let attrs = {};
+      if (pr.attrs_json) { try { attrs = JSON.parse(pr.attrs_json) || {}; } catch {} }
+      const existing = byId.get(id) || byTitle.get(tKey);
+      const liveImg = String(pr.image_url || '').trim();
+      const livePrice = Math.max(0, Number(pr.price) || 0);
+      const liveStock = Math.max(0, Number(pr.stock) || 0);
+      if (existing) {
+        if (livePrice > 0) existing.price = livePrice;
+        if (liveStock > 0 || existing.stock == null) existing.stock = liveStock;
+        if (liveImg) existing.imageUrl = liveImg;
+        if (pr.manufacturer) existing.brand = pr.manufacturer;
+        if (pr.certificate) existing.certificate = pr.certificate;
+        if (attrs.descKk) existing.descKk = attrs.descKk;
+        if (attrs.descRu) existing.descRu = attrs.descRu;
+        if (Array.isArray(attrs.specsKk) && attrs.specsKk.length) existing.specsKk = attrs.specsKk;
+        if (Array.isArray(attrs.specsRu) && attrs.specsRu.length) existing.specsRu = attrs.specsRu;
+        changed = true;
       } else {
-        PRODUCTS.unshift(mapped);
+        const isBuild = pr.category === 'build';
+        const brand = pr.manufacturer || (pr.source === '1c' ? 'Заурбек 1С' : 'Заурбек');
+        const unit = pr.unit || 'дана';
+        const obj = {
+          id, sku: pr.sku || id,
+          group: isBuild ? 'build' : 'electro',
+          cat: attrs.cat || (isBuild ? 'cement' : 'protection'),
+          sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
+          titleKk, titleRu,
+          descKk: attrs.descKk || '',
+          descRu: attrs.descRu || '',
+          certificate: pr.certificate || '',
+          price: livePrice,
+          oldPrice: 0,
+          stock: liveStock,
+          unit,
+          imageUrl: liveImg,
+          brand,
+          rating: 4.8,
+          reviews: 0,
+          express: !isBuild,
+          hit: false,
+          specsKk: Array.isArray(attrs.specsKk) ? attrs.specsKk : [['Артикул', pr.sku || id], ['Қойма', `${liveStock} ${unit}`]],
+          specsRu: Array.isArray(attrs.specsRu) ? attrs.specsRu : [['Артикул', pr.sku || id], ['Склад', `${liveStock} ${unit}`]],
+          reviewList: [],
+        };
+        PRODUCTS.push(obj);
+        byId.set(id, obj);
+        byTitle.set(tKey, obj);
+        changed = true;
       }
-      changed = true;
     }
     if (changed) render();
   } catch (e) {}
@@ -6852,6 +6885,13 @@ async function deleteMyBuyerAccount() {
 
 <script id="zb-buyer-catalog1c-v1">
 window._buyerCatalogLimit = 48;
+window._zbTypeMeta = {};
+
+const ZB_FLAGSHIP_TYPE = {
+  e1:'cable_vvg', e2:'breaker_easy9', e3:'dif_uzo', e4:'socket_valena', e5:'floodlight',
+  e6:'panel_lamp', e7:'drill_makita', e8:'stabilizer', e9:'meter', e10:'panel_plastic',
+  b1:'cement_mix', b2:'putty_alinex', b3:'tile_glue', b4:'drywall', b5:'foam_sealant', b6:'corrugated_pipe'
+};
 
 function zbBuyerWaPriceUrl(p) {
   const title = (typeof pTitle === 'function') ? pTitle(p) : (p.titleKk || p.titleRu || p.id);
@@ -6866,34 +6906,87 @@ function zbLoadMoreBuyerCatalog() {
   render();
 }
 
+function zbEnrichFlagshipProducts(meta) {
+  for (const p of PRODUCTS) {
+    const tp = ZB_FLAGSHIP_TYPE[p.id];
+    if (!tp) continue;
+    if (!p.imageUrl) p.imageUrl = `images/catalog/${tp}.webp`;
+    const m = meta && meta[tp];
+    if (m) {
+      if (!p.descKk) p.descKk = m.descKk || '';
+      if (!p.descRu) p.descRu = m.descRu || '';
+      if (!p.certificate && m.std) p.certificate = m.std;
+    }
+  }
+}
+
 async function zbLoadBuyer1cCatalog() {
   if (window._zbBuyer1cLoaded) return;
   window._zbBuyer1cLoaded = true;
   try {
-    const r = await fetch('./data/catalog-1c.json', { cache: 'default' });
-    if (!r.ok) return;
-    const j = await r.json();
+    const [rCat, rMeta] = await Promise.all([
+      fetch('./data/catalog-1c.json', { cache: 'default' }),
+      fetch('./data/catalog-type-meta.json', { cache: 'default' }).catch(() => null)
+    ]);
+    const meta = (rMeta && rMeta.ok) ? await rMeta.json().catch(() => ({})) : {};
+    window._zbTypeMeta = meta || {};
+    zbEnrichFlagshipProducts(window._zbTypeMeta);
+
+    if (!rCat.ok) { if (typeof render === 'function') render(); return; }
+    const j = await rCat.json();
     const items = Array.isArray(j && j.items) ? j.items : [];
-    if (!items.length) return;
-    const byId = new Set(PRODUCTS.map(x => String(x.id)));
+    if (!items.length) { if (typeof render === 'function') render(); return; }
+
+    const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
     const byTitle = new Set(PRODUCTS.map(x => String(x.titleKk || x.titleRu || '').trim().toLowerCase()));
     let added = 0;
     for (const raw of items) {
       const id = String(raw.id || raw.sku || '');
       const title = String(raw.t || '').trim();
-      if (!id || !title || byId.has(id) || byTitle.has(title.toLowerCase())) continue;
-      byId.add(id); byTitle.add(title.toLowerCase());
+      if (!id || !title) continue;
+      const tp = raw.tp || '';
+      const m = (tp && window._zbTypeMeta[tp]) || null;
+      const imgUrl = raw.img || (tp ? `images/catalog/${tp}.webp` : '');
+      if (byId.has(id)) {
+        const ex = byId.get(id);
+        if (!ex.imageUrl && imgUrl) ex.imageUrl = imgUrl;
+        if (!ex.descKk && m) { ex.descKk = m.descKk || ''; ex.descRu = m.descRu || ''; }
+        continue;
+      }
+      if (byTitle.has(title.toLowerCase())) continue;
+      byTitle.add(title.toLowerCase());
       const unit = raw.u || 'дана';
-      const brand = raw.b || '1С Каталог';
-      PRODUCTS.push({
+      const brand = raw.b || 'Заурбек 1С';
+      const skuSpecs = Array.isArray(raw.sp) ? raw.sp : [];
+      const specsKk = [
+        ['Артикул (1С)', raw.sku || id],
+        ['Өндіруші / Бренд', brand],
+        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...skuSpecs.map(([k, v]) => [String(k).split(' / ')[0], v]),
+        ['Өлшем бірлігі', unit],
+        ['Қойма', 'Шымкент, Арғынбеков 5/7']
+      ];
+      const specsRu = [
+        ['Артикул (1С)', raw.sku || id],
+        ['Производитель / Бренд', brand],
+        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...skuSpecs.map(([k, v]) => [String(k).includes(' / ') ? String(k).split(' / ')[1] : k, v]),
+        ['Единица измерения', unit],
+        ['Склад', 'Шымкент, Аргынбекова 5/7']
+      ];
+      const obj = {
         id,
         sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
         cat: raw.c || (raw.g === 'build' ? 'fasteners' : 'protection'),
         brand,
         manufacturer: brand,
+        certificate: (m && m.std) || '',
         titleKk: title,
         titleRu: title,
+        descKk: (m && m.descKk) || '',
+        descRu: (m && m.descRu) || '',
+        imageUrl: imgUrl,
         price: Number(raw.p) || 0,
         oldPrice: 0,
         rating: 4.8,
@@ -6904,30 +6997,22 @@ async function zbLoadBuyer1cCatalog() {
         heavy: Boolean(raw.h),
         stock: Number(raw.s) || 0,
         source: '1c',
-        specsKk: [
-          ['Артикул (1С)', raw.sku || id],
-          ['Өндіруші / Бренд', brand],
-          ['Өлшем бірлігі', unit],
-          ['Қойма', 'Шымкент, Арғынбеков 5/7']
-        ],
-        specsRu: [
-          ['Артикул (1С)', raw.sku || id],
-          ['Производитель / Бренд', brand],
-          ['Единица измерения', unit],
-          ['Склад', 'Шымкент, Аргынбекова 5/7']
-        ],
+        specsKk,
+        specsRu,
         reviewList: []
-      });
+      };
+      PRODUCTS.push(obj);
+      byId.set(id, obj);
       added++;
     }
-    if (added > 0 && typeof render === 'function') render();
+    if (typeof render === 'function') render();
   } catch (e) { console.warn('buyer 1c catalog:', e); }
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadBuyer1cCatalog, 60));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadBuyer1cCatalog, 40));
 } else {
-  setTimeout(zbLoadBuyer1cCatalog, 60);
+  setTimeout(zbLoadBuyer1cCatalog, 40);
 }
 </script>
 

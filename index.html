@@ -1349,7 +1349,7 @@ function updateProductSeo(p) {
       '@type': 'Product',
       name: p.titleRu || p.titleKk,
       sku: p.id,
-      brand: { '@type': 'Brand', name: p.brand || 'Заурбек' },
+      description: p.descRu || p.descKk || '', image: p.imageUrl ? (location.origin + '/' + p.imageUrl.replace(/^\//, '')) : undefined, brand: { '@type': 'Brand', name: p.brand || 'Заурбек' },
       offers: { '@type': 'Offer', priceCurrency: 'KZT', price: String(p.price), availability: 'https://schema.org/InStock', url }
     });
   } catch (e) {}
@@ -1364,9 +1364,11 @@ function openProductModal(id) {
         <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">${p.brand} • ★ ${p.rating}</span>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">×</button>
       </div>
-      <div class="aspect-[16/10] max-w-sm mx-auto rounded-2xl bg-slate-50 overflow-hidden">${productArt(p)}</div>
+      <div class="h-52 max-w-sm mx-auto rounded-2xl bg-white border border-slate-100 flex items-center justify-center overflow-hidden">${productArt(p)}</div>
       <h3 class="text-lg font-black">${pTitle(p)}</h3>
       <div class="text-2xl font-black ${Number(p.price) > 0 ? 'text-[#E07000]' : 'text-amber-600'}">${Number(p.price) > 0 ? fmt(p.price) : (state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу')}</div>
+      <!-- Site Product Description -->
+      ${(p.descKk || p.descRu) ? `<div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed"><div class="font-extrabold text-slate-900 mb-1">${state.lang === 'kk' ? 'Тауар сипаттамасы' : 'Описание товара'}</div>${state.lang === 'kk' ? (p.descKk || p.descRu) : (p.descRu || p.descKk)}</div>` : ''}
       <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 text-xs">
         ${(specs || []).map(([k, v]) => `<div class="px-3.5 py-2 flex justify-between"><span class="text-slate-500">${k}</span><span class="font-bold">${v}</span></div>`).join('')}
       </div>
@@ -1880,37 +1882,61 @@ function clampKzCaret(el) {
   try {
     const base = (localStorage.getItem('zaurbek_api_base') || 'https://api.zaurbek.kz').trim().replace(/\/+$/, '');
     if (!base) return;
-    const r = await fetch(base + '/api/products', { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(base + '/api/products', { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return;
     const j = await r.json();
     const rows = Array.isArray(j.products) ? j.products : [];
     if (!rows.length || typeof PRODUCTS === 'undefined') return;
+    const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
+    const byTitle = new Map(PRODUCTS.map(x => [String(x.titleKk || x.titleRu || '').trim().toLowerCase(), x]));
     let changed = false;
     for (const pr of rows) {
       const id = String(pr.id || '');
-      if (!id) continue;
-      const isBuild = pr.category === 'build';
-      const mapped = {
-        id,
-        group: isBuild ? 'build' : 'electro',
-        cat: isBuild ? 'cement' : 'cable',
-        sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
-        titleKk: pr.title_kk || pr.title_ru || id,
-        titleRu: pr.title_ru || pr.title_kk || id,
-        price: Math.max(0, Number(pr.price) || 0),
-        stock: Math.max(0, Number(pr.stock) || 0),
-        unit: pr.unit || 'дана',
-        imageUrl: pr.image_url || '',
-        brand: pr.source === '1c' ? '1С' : 'Заурбек',
-        rating: 4.9,
-        reviewsCount: 1,
-        express: true,
-        hit: false,
-      };
-      const idx = PRODUCTS.findIndex(x => x.id === id);
-      if (idx >= 0) Object.assign(PRODUCTS[idx], mapped);
-      else PRODUCTS.unshift(mapped);
-      changed = true;
+      const titleKk = String(pr.title_kk || pr.title_ru || id).trim();
+      const titleRu = String(pr.title_ru || pr.title_kk || id).trim();
+      if (!id || !titleKk) continue;
+      const tKey = titleKk.toLowerCase();
+      let attrs = {};
+      if (pr.attrs_json) { try { attrs = JSON.parse(pr.attrs_json) || {}; } catch {} }
+      const existing = byId.get(id) || byTitle.get(tKey);
+      const liveImg = String(pr.image_url || '').trim();
+      const livePrice = Math.max(0, Number(pr.price) || 0);
+      const liveStock = Math.max(0, Number(pr.stock) || 0);
+      if (existing) {
+        if (livePrice > 0) existing.price = livePrice;
+        if (liveStock > 0 || existing.stock == null) existing.stock = liveStock;
+        if (liveImg) existing.imageUrl = liveImg;
+        if (pr.manufacturer) existing.brand = pr.manufacturer;
+        if (attrs.descKk) existing.descKk = attrs.descKk;
+        if (attrs.descRu) existing.descRu = attrs.descRu;
+        changed = true;
+      } else {
+        const isBuild = pr.category === 'build';
+        const obj = {
+          id, sku: pr.sku || id,
+          group: isBuild ? 'build' : 'electro',
+          cat: attrs.cat || (isBuild ? 'mix' : 'auto'),
+          sellerId: pr.seller_id === 'too' ? 'too' : 'ip',
+          titleKk, titleRu,
+          descKk: attrs.descKk || '',
+          descRu: attrs.descRu || '',
+          price: livePrice,
+          oldPrice: 0,
+          stock: liveStock,
+          unit: pr.unit || 'дана',
+          imageUrl: liveImg,
+          brand: pr.manufacturer || (pr.source === '1c' ? 'Заурбек 1С' : 'Заурбек'),
+          rating: 4.8,
+          express: !isBuild,
+          hit: false,
+          specsKk: Array.isArray(attrs.specsKk) ? attrs.specsKk : [['Артикул', pr.sku || id]],
+          specsRu: Array.isArray(attrs.specsRu) ? attrs.specsRu : [['Артикул', pr.sku || id]],
+        };
+        PRODUCTS.push(obj);
+        byId.set(id, obj);
+        byTitle.set(tKey, obj);
+        changed = true;
+      }
     }
     if (changed && typeof renderCatalog === 'function') renderCatalog();
   } catch (e) {}
@@ -1925,51 +1951,103 @@ window.addEventListener('load', () => {
 
 <script id="zb-site-catalog1c-v1">
 window._siteCatalogLimit = 48;
+window._zbTypeMeta = {};
+
+const ZB_FLAGSHIP_TYPE = {
+  e1:'cable_vvg', e2:'breaker_easy9', e3:'dif_uzo', e4:'socket_valena', e5:'floodlight',
+  e6:'panel_lamp', e7:'drill_makita', e8:'stabilizer', e9:'meter', e10:'panel_plastic',
+  b1:'cement_mix', b2:'putty_alinex', b3:'tile_glue', b4:'drywall', b5:'foam_sealant', b6:'corrugated_pipe'
+};
+
 async function zbLoadSite1cCatalog() {
   if (window._zbSite1cLoaded) return;
   window._zbSite1cLoaded = true;
   try {
-    const r = await fetch('./data/catalog-1c.json', { cache: 'default' });
-    if (!r.ok) return;
-    const j = await r.json();
+    const [rCat, rMeta] = await Promise.all([
+      fetch('./data/catalog-1c.json', { cache: 'default' }),
+      fetch('./data/catalog-type-meta.json', { cache: 'default' }).catch(() => null)
+    ]);
+    const meta = (rMeta && rMeta.ok) ? await rMeta.json().catch(() => ({})) : {};
+    window._zbTypeMeta = meta || {};
+    for (const p of PRODUCTS) {
+      const tp = ZB_FLAGSHIP_TYPE[p.id];
+      if (!tp) continue;
+      if (!p.imageUrl) p.imageUrl = `images/catalog/${tp}.webp`;
+      const m = window._zbTypeMeta[tp];
+      if (m) {
+        if (!p.descKk) p.descKk = m.descKk || '';
+        if (!p.descRu) p.descRu = m.descRu || '';
+      }
+    }
+    if (!rCat.ok) { if (typeof renderCatalog === 'function') renderCatalog(); return; }
+    const j = await rCat.json();
     const items = Array.isArray(j && j.items) ? j.items : [];
-    if (!items.length) return;
-    const byId = new Set(PRODUCTS.map(x => String(x.id)));
+    const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
     const byTitle = new Set(PRODUCTS.map(x => String(x.titleKk || x.titleRu || '').trim().toLowerCase()));
     const mapCat = c => c === 'cable' ? 'cable' : ((c === 'breakers' || c === 'protection') ? 'auto' : ((c === 'cement' || c === 'drywall') ? 'mix' : (c === 'tools' ? 'tool' : (c || 'auto'))));
-    let added = 0;
     for (const raw of items) {
       const id = String(raw.id || raw.sku || '');
       const title = String(raw.t || '').trim();
-      if (!id || !title || byId.has(id) || byTitle.has(title.toLowerCase())) continue;
-      byId.add(id); byTitle.add(title.toLowerCase());
+      if (!id || !title) continue;
+      const tp = raw.tp || '';
+      const m = (tp && window._zbTypeMeta[tp]) || null;
+      const imgUrl = raw.img || (tp ? `images/catalog/${tp}.webp` : '');
+      if (byId.has(id)) {
+        const ex = byId.get(id);
+        if (!ex.imageUrl && imgUrl) ex.imageUrl = imgUrl;
+        if (!ex.descKk && m) { ex.descKk = m.descKk || ''; ex.descRu = m.descRu || ''; }
+        continue;
+      }
+      if (byTitle.has(title.toLowerCase())) continue;
+      byTitle.add(title.toLowerCase());
       const unit = raw.u || 'дана';
-      const brand = raw.b || '1С Каталог';
-      PRODUCTS.push({
+      const brand = raw.b || 'Заурбек 1С';
+      const skuSpecs = Array.isArray(raw.sp) ? raw.sp : [];
+      const specsKk = [
+        ['Артикул (1С)', raw.sku || id],
+        ['Бренд', brand],
+        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...skuSpecs.map(([k, v]) => [String(k).split(' / ')[0], v]),
+        ['Өлшем бірлігі', unit],
+        ['Қойма', 'Шымкент, Арғынбеков 5/7']
+      ];
+      const specsRu = [
+        ['Артикул (1С)', raw.sku || id],
+        ['Бренд', brand],
+        ...(m && m.std ? [['Стандарт / ГОСТ', m.std]] : []),
+        ...skuSpecs.map(([k, v]) => [String(k).includes(' / ') ? String(k).split(' / ')[1] : k, v]),
+        ['Ед. изм.', unit],
+        ['Склад', 'Шымкент, Аргынбекова 5/7']
+      ];
+      const obj = {
         id, sku: raw.sku || id,
         group: raw.g === 'build' ? 'build' : 'electro',
         cat: mapCat(raw.c),
         brand,
         titleKk: title,
         titleRu: title,
+        descKk: (m && m.descKk) || '',
+        descRu: (m && m.descRu) || '',
+        imageUrl: imgUrl,
         price: Number(raw.p) || 0,
         oldPrice: 0,
         rating: 4.8,
         express: raw.g !== 'build',
         unit,
         heavy: Boolean(raw.h),
-        specsKk: [['Артикул (1С)', raw.sku || id], ['Бренд', brand], ['Өлшем бірлігі', unit], ['Қойма', 'Шымкент, Арғынбеков 5/7']],
-        specsRu: [['Артикул (1С)', raw.sku || id], ['Бренд', brand], ['Ед. изм.', unit], ['Склад', 'Шымкент, Аргынбекова 5/7']]
-      });
-      added++;
+        specsKk,
+        specsRu
+      };
+      PRODUCTS.push(obj);
+      byId.set(id, obj);
     }
-    if (added > 0 && typeof renderCatalog === 'function') renderCatalog();
+    if (typeof renderCatalog === 'function') renderCatalog();
   } catch (e) { console.warn('site 1c catalog:', e); }
 }
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadSite1cCatalog, 60));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(zbLoadSite1cCatalog, 40));
 } else {
-  setTimeout(zbLoadSite1cCatalog, 60);
+  setTimeout(zbLoadSite1cCatalog, 40);
 }
 </script>
 
