@@ -1718,7 +1718,7 @@ function buildSellerInvObj(o) {
     sellerBank: ent.bank,
     sellerBik: ent.bik,
     sellerIban: ent.iban,
-    sellerAddress: ent.id === 'too' ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ПЕРЕУЛОК 9-Й БОСТАНДЫК, дом 6',
+    sellerAddress: ent.id === 'too' ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент қ., Арғынбеков көш., 5/7, 1–2 қабат',
     sellerPhone: '+7 (702) 210-05-32',
     buyerName: o.companyName || o.buyer || 'Компания',
     buyerBin: o.companyBin || '',
@@ -2298,7 +2298,7 @@ function renderStore() {
           <div class="font-mono text-[var(--muted-foreground)]">БИН/ИИН: ${e.bin} • КБе: ${e.kbe}</div>
           <div class="font-mono text-[var(--muted-foreground)]">ИИК: ${e.iban}</div>
           <div class="text-[var(--muted-foreground)]">${e.bank} • БИК: ${e.bik}</div>
-          <div class="text-[var(--muted-foreground)]">${e.id === "too" ? "Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, д. 74 • Директор: Пулатов Мадиёр Оринбасарович" : "Шымкент г.а., Шымкент, ПЕРЕУЛОК 9-Й БОСТАНДЫК, дом 6"}</div>
+          <div class="text-[var(--muted-foreground)]">${e.id === "too" ? "Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, д. 74 • Директор: Пулатов Мадиёр Оринбасарович" : "Шымкент қ., Арғынбеков көш., 5/7, 1–2 қабат"}</div>
           <button onclick="copyText('${e.name} | БИН: ${e.bin} | ИИК: ${e.iban} | ${e.bank}')" class="mt-1 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-semibold">${state.lang === 'kk' ? 'Реквизитті көшіру' : 'Копировать реквизиты'}</button>
         </div>
       `).join('')}
