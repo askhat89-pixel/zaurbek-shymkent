@@ -1842,13 +1842,27 @@ function renderCartDrawer() {
     </button>`;
 }
 
-function openModal(html) {
-  document.getElementById('modalPanel').innerHTML = html;
-  document.getElementById('modalRoot').classList.remove('hidden');
+function openModal(html, opts = {}) {
+  const root = document.getElementById('modalRoot');
+  const panel = document.getElementById('modalPanel');
+  const modalId = opts.modalId || '';
+  const keepScroll = Boolean(modalId && !root.classList.contains('hidden') && panel.dataset.modalId === modalId);
+  const prevScroll = keepScroll ? panel.scrollTop : 0;
+  panel.dataset.modalId = modalId;
+  panel.innerHTML = html;
+  root.classList.remove('hidden');
+  if (keepScroll) {
+    panel.scrollTop = prevScroll;
+    requestAnimationFrame(() => { panel.scrollTop = prevScroll; });
+  } else {
+    panel.scrollTop = 0;
+  }
 }
 function closeModal() {
+  const panel = document.getElementById('modalPanel');
   document.getElementById('modalRoot').classList.add('hidden');
-  document.getElementById('modalPanel').innerHTML = '';
+  panel.dataset.modalId = '';
+  panel.innerHTML = '';
 }
 
 function updateProductSeo(p) {
@@ -2166,7 +2180,7 @@ function openCheckoutModal() {
       <button onclick="submitSiteOrder()" class="w-full py-3.5 rounded-xl ${isInv ? 'bg-blue-600' : 'bg-[#0B2239]'} text-white font-extrabold text-sm">
         ${isInv ? '📄 Счет на оплату шығару' : 'Төлеу және тапсырыс беру'} • ${fmt(t.total)}
       </button>
-    </div>`);
+    </div>`, { modalId: 'checkout' });
 }
 
 function clearSiteChkErr() {

@@ -2381,12 +2381,26 @@ function advanceOrder(orderId) {
 
 function showSheet(innerHtml, full = false, opts = {}) {
   const root = document.getElementById('modalRoot');
+  const existingCard = document.getElementById('sheetCard');
+  const existingScroll = document.getElementById('sheetScroll');
+  const sheetId = opts.sheetId || '';
+  if (sheetId && !root.classList.contains('hidden') && existingCard && existingScroll && existingCard.dataset.sheetId === sheetId) {
+    const prevScroll = existingScroll.scrollTop;
+    const hdrEl = document.getElementById('sheetHeaderSlot');
+    if (hdrEl && opts.headerHtml !== undefined) hdrEl.innerHTML = opts.headerHtml || '';
+    const ftrEl = document.getElementById('sheetFooterSlot');
+    if (ftrEl && opts.footerHtml !== undefined) ftrEl.innerHTML = opts.footerHtml || '';
+    existingScroll.innerHTML = innerHtml;
+    existingScroll.scrollTop = prevScroll;
+    requestAnimationFrame(() => { existingScroll.scrollTop = prevScroll; });
+    return;
+  }
   root.classList.remove('hidden');
-  const headerSlot = opts.headerHtml ? `<div class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] z-10">${opts.headerHtml}</div>` : '';
-  const footerSlot = opts.footerHtml ? `<div class="shrink-0 bg-[var(--card)] border-t border-[var(--border)] z-10">${opts.footerHtml}</div>` : '';
+  const headerSlot = opts.headerHtml ? `<div id="sheetHeaderSlot" class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] z-10">${opts.headerHtml}</div>` : '';
+  const footerSlot = opts.footerHtml ? `<div id="sheetFooterSlot" class="shrink-0 bg-[var(--card)] border-t border-[var(--border)] z-10">${opts.footerHtml}</div>` : '';
   root.innerHTML = `
     <div onclick="closeModal()" class="absolute inset-0 bg-black/50 backdrop-blur-[1px]"></div>
-    <div id="sheetCard" class="${full ? 'sheet-full' : 'sheet-half'} bg-[var(--card)] rounded-t-[26px] border-t border-[var(--border)] flex flex-col overflow-hidden anim-slide-up shadow-2xl">
+    <div id="sheetCard" data-sheet-id="${sheetId}" class="${full ? 'sheet-full' : 'sheet-half'} bg-[var(--card)] rounded-t-[26px] border-t border-[var(--border)] flex flex-col overflow-hidden anim-slide-up shadow-2xl">
       <div class="shrink-0 flex justify-center pt-2 pb-1">
         <div class="w-10 h-1 rounded-full bg-[var(--border)]"></div>
       </div>
@@ -2619,11 +2633,14 @@ function renderCheckoutSheet() {
   const _selObj = getSeller(checkoutDraft.sellerId || 'ip');
   const _isTooSel = _selObj.id === 'too';
 
+  const _isLivePayHead = (checkoutDraft.payMethod === 'kaspi' || checkoutDraft.payMethod === 'qr' || (checkoutDraft.payMethod === 'installment' && (checkoutDraft.installBank || 'kaspi') === 'kaspi')) && _livePayStatus.kaspiPayEnabled;
   const checkoutHeader = `
       <div class="px-4 pb-3 flex items-center justify-between">
         <div>
           <h3 class="font-extrabold text-base">${t('checkoutTitle')}</h3>
-          <div class="text-xs text-amber-600 font-semibold">${t('demoNotice')}</div>
+          ${_isLivePayHead
+            ? `<div class="text-xs text-emerald-600 font-bold">✓ Kaspi Pay / ${state.lang === 'kk' ? 'Бірыңғай QR • LIVE' : 'Единый QR • LIVE'}</div>`
+            : `<div class="text-xs text-amber-600 font-semibold">${t('demoNotice')}</div>`}
         </div>
         <div class="flex items-center gap-1.5">
           <button onclick="scrollSheetToTop()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold text-sm" title="Жоғары">↑</button>
@@ -2727,11 +2744,12 @@ function renderCheckoutSheet() {
             ${[
               { id: 'kaspi', title: 'Kaspi Pay / QR', sub: (state.lang === 'kk' ? 'Kaspi.kz және Бірыңғай QR • ИП ZAURBEK' : 'Kaspi.kz и Единый QR • ИП ZAURBEK'), badge: (_livePayStatus.kaspiPayEnabled ? 'LIVE' : 'KASPI') },
               { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR РК' },
-              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' },
               { id: 'halyk', title: 'Halyk ePay', sub: (state.lang === 'kk' ? 'Halyk Bank • Visa / MasterCard / QR' : 'Halyk Bank • Карта / QR'), badge: (_livePayStatus.halykPayEnabled ? (_livePayStatus.halykTestMode ? 'TEST' : 'LIVE') : 'HALYK') },
               { id: 'freedompay', title: 'Freedom Pay', sub: (state.lang === 'kk' ? 'Кез келген банк картасы (PayBox)' : 'Любая карта банка (PayBox)'), badge: (_livePayStatus.freedomPayEnabled ? (_livePayStatus.freedomTestMode ? 'TEST' : 'LIVE') : 'FREEDOM') },
               { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' }
-            ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП ZAURBEK • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
+            ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП ZAURBEK • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).concat([
+              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' }
+            ]).map(pm => {
               const act = checkoutDraft.payMethod === pm.id;
               return `
                 <button onclick="checkoutDraft.payMethod='${pm.id}'; renderCheckoutSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#FF8C00] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
@@ -2910,7 +2928,7 @@ function renderCheckoutSheet() {
         <button type="button" onclick="scrollSheetToTop()" class="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)]">↑ ${state.lang === 'kk' ? 'Жоғарыға көтерілу' : 'Наверх'}</button>
         <div class="h-10"></div>
       </div>
-  `, true, { headerHtml: checkoutHeader });
+  `, true, { headerHtml: checkoutHeader, sheetId: 'checkout' });
 
   if (checkoutDraft.payMethod === 'qr') startQrTimer();
 }
@@ -2956,7 +2974,9 @@ function generateQrSvg(seed) {
       if (((x * 37 + y * 91 + seed) * 17) % 11 < 5) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell - 0.5}" height="${cell - 0.5}" rx="1.5" fill="#0f172a"/>`;
     }
   }
-  return `<svg width="${n * cell}" height="${n * cell}" viewBox="0 0 ${n * cell} ${n * cell}">${corner(0, 0)}${corner(n - 3, 0)}${corner(0, n - 3)}${rects}<rect x="${5 * cell}" y="${5 * cell}" width="${3 * cell}" height="${3 * cell}" rx="4" fill="#E53935"/><text x="${6.5 * cell}" y="${7 * cell}" text-anchor="middle" fill="#fff" font-size="11" font-weight="900" font-family="sans-serif">⚡</text></svg>`;
+  const sz = n * cell;
+  const pad = Math.round(cell * 3.4);
+  return `<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}">${corner(0, 0)}${corner(n - 3, 0)}${corner(0, n - 3)}${rects}<rect x="${4.6 * cell}" y="${4.6 * cell}" width="${3.8 * cell}" height="${3.8 * cell}" rx="6" fill="#ffffff"/></svg><div style="position:absolute;width:${pad}px;height:${pad}px;border-radius:8px;background:#ffffff;border:1.5px solid #e2e8f0;padding:3px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(15,23,42,0.12)"><img src="icons/zaurbek-mark.png" alt="Zaurbek" style="width:100%;height:100%;object-fit:contain;display:block" /></div></div>`;
 }
 
 const DEFAULT_KASPI_PAY_LINK = 'https://pay.kaspi.kz/pay/lknrghn3';
