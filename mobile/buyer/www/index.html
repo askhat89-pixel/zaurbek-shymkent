@@ -2912,7 +2912,8 @@ function generateQrSvg(seed) {
   return `<svg width="${n * cell}" height="${n * cell}" viewBox="0 0 ${n * cell} ${n * cell}">${corner(0, 0)}${corner(n - 3, 0)}${corner(0, n - 3)}${rects}<rect x="${5 * cell}" y="${5 * cell}" width="${3 * cell}" height="${3 * cell}" rx="4" fill="#E53935"/><text x="${6.5 * cell}" y="${7 * cell}" text-anchor="middle" fill="#fff" font-size="11" font-weight="900" font-family="sans-serif">⚡</text></svg>`;
 }
 
-let _livePayStatus = { kaspiPayEnabled: false, kaspiMode: 'demo', kaspiPayLink: '', halykPayEnabled: false, halykTestMode: true, freedomPayEnabled: false, freedomTestMode: true };
+const DEFAULT_KASPI_PAY_LINK = 'https://pay.kaspi.kz/pay/lknrghn3';
+let _livePayStatus = { kaspiPayEnabled: true, kaspiMode: 'link', kaspiPayLink: DEFAULT_KASPI_PAY_LINK, halykPayEnabled: false, halykTestMode: true, freedomPayEnabled: false, freedomTestMode: true };
 async function refreshLivePayStatus() {
   const base = (typeof getBuyerApiBase === 'function') ? getBuyerApiBase() : '';
   if (!base) return;
@@ -2920,7 +2921,15 @@ async function refreshLivePayStatus() {
     const r = await fetch(base + '/api/health');
     if (r.ok) {
       const j = await r.json();
-      if (j && j.payments) _livePayStatus = { ..._livePayStatus, ...j.payments };
+      if (j && j.payments) {
+        const merged = { ..._livePayStatus, ...j.payments };
+        if (!merged.kaspiPayEnabled && DEFAULT_KASPI_PAY_LINK) {
+          merged.kaspiPayEnabled = true;
+          merged.kaspiMode = 'link';
+          merged.kaspiPayLink = DEFAULT_KASPI_PAY_LINK;
+        }
+        _livePayStatus = merged;
+      }
     }
   } catch (e) {}
 }
@@ -3064,7 +3073,15 @@ function processPayment() {
     }
     if (isLiveGateway) {
       try {
-        const initRes = await launchOnlineGatewayPayment(order, pmNow);
+        let initRes = null;
+        try {
+          initRes = await launchOnlineGatewayPayment(order, pmNow);
+        } catch (initErr) {
+          if (pmNow !== 'kaspi') throw initErr;
+        }
+        if (!initRes && pmNow === 'kaspi' && (_livePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK)) {
+          initRes = { ok: true, provider: 'kaspi', mode: 'link', redirectUrl: _livePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK, awaitManualConfirm: true };
+        }
         if (initRes && initRes.mode === 'payform' && initRes.scriptUrl && initRes.paymentObject) {
           await loadExternalScriptOnce(initRes.scriptUrl);
           if (window.halyk && typeof window.halyk.pay === 'function') {
@@ -3083,11 +3100,11 @@ function processPayment() {
             <div class="text-4xl">${pmNow === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
             <div class="space-y-1">
               <h3 class="text-lg font-extrabold">${order.payLabel}</h3>
-              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id : 'Заказ #' + order.id}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id + ' • ИП ZAURBEK' : 'Заказ #' + order.id + ' • ИП ZAURBEK'}</div>
               <button type="button" onclick="copyText('${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-base font-black tabular-nums">${fmt(order.total)} <span class="text-[11px] font-bold text-blue-600">📋 ${state.lang === 'kk' ? 'көшіру' : 'копировать'}</span></button>
             </div>
-            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? 'қосымшасын ашу' : 'открыть приложение'}</a>` : ''}
-            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi-де төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите в Kaspi. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
+            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? 'қосымшасында төлеу' : 'оплатить в приложении'}</a>` : ''}
+            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi Pay арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите через Kaspi Pay. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
             <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
           </div>
         `);

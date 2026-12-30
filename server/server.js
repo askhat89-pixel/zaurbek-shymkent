@@ -309,7 +309,7 @@ const payments = createPaymentGateway({
   halykClientSecret: process.env.HALYK_EPAY_CLIENT_SECRET || '',
   halykTerminalId: process.env.HALYK_EPAY_TERMINAL_ID || '',
   halykTestMode: process.env.HALYK_EPAY_TEST_MODE ?? '1',
-  kaspiPayLink: process.env.KASPI_PAY_LINK || '',
+  kaspiPayLink: process.env.KASPI_PAY_LINK || 'https://pay.kaspi.kz/pay/lknrghn3',
   kaspiApiUrl: process.env.KASPI_PAY_API_URL || '',
   kaspiApiToken: process.env.KASPI_PAY_TOKEN || '',
   kaspiWebhookSecret: process.env.KASPI_WEBHOOK_SECRET || '',
