@@ -2114,12 +2114,21 @@ function openCheckoutModal() {
         <button onclick="checkout.deliveryType='delivery'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='delivery'?'border-[#FF8C00] bg-red-50':'border-slate-200'}">🚚 Курьермен жеткізу</button>
         <button onclick="checkout.deliveryType='pickup'; openCheckoutModal();" class="py-2.5 rounded-xl border-2 font-bold ${checkout.deliveryType==='pickup'?'border-[#FF8C00] bg-red-50':'border-slate-200'}">🏪 Өзі алып кету</button>
       </div>
+      <div id="siteChkErr" style="display:none" class="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-700 font-bold text-xs"></div>
       <div class="space-y-2">
-        <div class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
-        <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkout.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkout.phone)}</span></div>
-        <input data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="checkout.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(checkout.phone)}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
-      </div>
-        ${checkout.deliveryType==='delivery' ? `<input oninput="checkout.address=this.value" value="${checkout.address}" placeholder="Шымкент, көше, үй, пәтер" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />` : `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">Шымкент, Арғынбеков көш., 5/7</div>`}
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Телефон нөмірі <span class="text-red-600">*</span></label>
+          <div id="siteChkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
+            <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkout.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkout.phone)}</span></div>
+            <input id="siteChkPhoneInput" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="checkout.phone=this.value; syncKzPhoneGhost(this); clearSiteChkErr();" value="${formatKzPhone(checkout.phone)}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+          </div>
+        </div>
+        ${checkout.deliveryType==='delivery'
+          ? `<div>
+               <label class="block text-[11px] font-bold text-slate-600 mb-1">Жеткізу мекенжайы <span class="text-red-600">*</span></label>
+               <input id="siteChkAddrInput" oninput="checkout.address=this.value; clearSiteChkErr();" value="${escHtmlAuth(checkout.address || '')}" placeholder="Шымкент, көше, үй, пәтер (міндетті)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+             </div>`
+          : `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">🏪 Өзі алып кету: Шымкент, Арғынбеков көш., 5/7, 1–2 қабат</div>`}
       </div>
       ${canChoose ? `
         <div class="space-y-1.5">
@@ -2130,7 +2139,10 @@ function openCheckoutModal() {
           </div>
         </div>` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">Сатушы: ИП ZAURBEK (жеке тұлғаларға тек ИП-дан • ҚҚС-сыз)</div>`}
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#FF8C00] bg-red-50 text-[#b91c1c]':'border-slate-200'}">🟥 Kaspi Pay / QR <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></button>
+        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#FF8C00] bg-red-50 text-[#b91c1c]':'border-slate-200'}">
+          <div>🟥 Бірыңғай QR / Kaspi Pay <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></div>
+          <div class="text-[10.5px] font-normal text-slate-600 mt-0.5">Kaspi.kz • Halyk • Freedom • БЦК • Forte • Bereke • Home.kz • RBK • Altyn • Alatau City • Еуразиялық • Нұрбанк</div>
+        </button>
         <button onclick="checkout.payMethod='halyk'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='halyk'?'border-emerald-600 bg-emerald-50 text-emerald-700':'border-slate-200'}">🟩 Halyk ePay <span class="text-[10px] font-extrabold ${sitePayStatus.halykPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.halykPayEnabled?(sitePayStatus.halykTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         <button onclick="checkout.payMethod='freedompay'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='freedompay'?'border-blue-600 bg-blue-50 text-blue-700':'border-slate-200'}">🟦 Freedom Pay <span class="text-[10px] font-extrabold ${sitePayStatus.freedomPayEnabled?'text-blue-600':'text-slate-400'}">${sitePayStatus.freedomPayEnabled?(sitePayStatus.freedomTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ТОО • ҚҚС 16%)':'(ИП • ҚҚС-сыз)'}</button>` : ''}
@@ -2157,11 +2169,38 @@ function openCheckoutModal() {
     </div>`);
 }
 
+function clearSiteChkErr() {
+  const err = document.getElementById('siteChkErr');
+  if (err) err.style.display = 'none';
+  const pw = document.getElementById('siteChkPhoneWrap');
+  if (pw) pw.style.borderColor = '';
+  const ad = document.getElementById('siteChkAddrInput');
+  if (ad) ad.style.borderColor = '';
+}
+function showSiteChkErr(msg, focusId, borderId) {
+  const err = document.getElementById('siteChkErr');
+  if (err) { err.textContent = '⚠ ' + msg; err.style.display = 'block'; err.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  const bEl = borderId && document.getElementById(borderId);
+  if (bEl) bEl.style.borderColor = '#dc2626';
+  const fEl = focusId && document.getElementById(focusId);
+  if (fEl) { try { fEl.focus(); } catch (e) {} }
+  toast(msg);
+}
+
 async function submitSiteOrder() {
+  clearSiteChkErr();
+  if (extractKzTailDigits(checkout.phone).length !== 9) {
+    showSiteChkErr('Телефон нөмірін толық енгізіңіз (+7 7XX XXX-XX-XX)', 'siteChkPhoneInput', 'siteChkPhoneWrap');
+    return;
+  }
+  if (checkout.deliveryType === 'delivery' && String(checkout.address || '').trim().length < 5) {
+    showSiteChkErr('Курьермен жеткізу үшін мекенжайды толық жазыңыз (көше, үй)', 'siteChkAddrInput', 'siteChkAddrInput');
+    return;
+  }
   const pmNow = checkout.payMethod;
   const isInv = pmNow === 'invoice';
   const isLiveGw = (pmNow === 'kaspi' && sitePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && sitePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && sitePayStatus.freedomPayEnabled);
-  if (isInv && checkout.companyBin.replace(/\D/g,'').length !== 12) { toast('БСН 12 сан болуы тиіс'); return; }
+  if (isInv && checkout.companyBin.replace(/\D/g,'').length !== 12) { showSiteChkErr('БСН / ИИН 12 сан болуы тиіс'); return; }
   const t = cartTotals();
   const id = 'ZB-' + Math.floor(48500 + Math.random() * 50000);
   const now = new Date();
@@ -2176,9 +2215,9 @@ async function submitSiteOrder() {
     statusIndex: -1,
     paymentStatus: 'awaiting_payment',
     payMethod: pmNow,
-    payLabel: isInv ? `Шот / ЭСФ (${checkout.companyBin})` : (pmNow === 'kaspi' ? 'Kaspi Pay / QR' : pmNow === 'halyk' ? 'Halyk ePay' : pmNow === 'freedompay' ? 'Freedom Pay' : pmNow.toUpperCase()),
-    deliveryType: checkout.deliveryType, address: checkout.deliveryType === 'pickup' ? 'Шымкент, Арғынбеков көш., 5/7' : checkout.address,
-    phone: checkout.phone, companyName: isInv ? checkout.companyName : '', companyBin: isInv ? checkout.companyBin : '',
+    payLabel: isInv ? `Шот / ЭСФ (${checkout.companyBin})` : (pmNow === 'kaspi' ? 'Бірыңғай QR / Kaspi Pay' : pmNow === 'halyk' ? 'Halyk ePay' : pmNow === 'freedompay' ? 'Freedom Pay' : pmNow.toUpperCase()),
+    deliveryType: checkout.deliveryType, address: checkout.deliveryType === 'pickup' ? 'Шымкент, Арғынбеков көш., 5/7' : checkout.address.trim(),
+    phone: formatKzPhone(checkout.phone), companyName: isInv ? checkout.companyName : '', companyBin: isInv ? checkout.companyBin : '',
     companyIban: isInv ? checkout.companyIban : '', companyContact: isInv ? checkout.companyContact : '',
     items, subtotal: t.subtotal, wholesaleDiscount: t.wholesaleDiscount, deliveryFee: t.deliveryFee, baseTotal: t.baseTotal, total: t.total, vat16: t.vat16
   };
@@ -2224,7 +2263,7 @@ async function submitSiteOrder() {
         const btnStyle = pmNow === 'kaspi' ? 'style="background:#F14635"' : '';
         const bApp = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
         if (payUrl && /Android|iPhone|iPad/i.test(navigator.userAgent)) { setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250); }
-        openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">${pmNow==='kaspi'?'🟥':pmNow==='halyk'?'🟩':'🟦'}</div><h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасында төлеу</a>` : ''}<div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Соманы көшіріп Kaspi Pay арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
+        openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">${pmNow==='kaspi'?'🟥':pmNow==='halyk'?'🟩':'🟦'}</div><h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасында төлеу</a>` : ''}<div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>Бірыңғай QR (Қазақстан банктері):</b><br>Kaspi.kz • Halyk • Freedom • БЦК • Forte • Bereke • Home.kz • RBK • Altyn • Alatau City • Еуразиялық • Нұрбанк</div><div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Соманы көшіріп Kaspi Pay / Бірыңғай QR арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
         return;
       } catch (e) {}
     }

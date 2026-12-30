@@ -891,6 +891,14 @@ const server = http.createServer(async (req, res) => {
       if (isInvoice && String(body.companyBin || '').replace(/\D/g, '').length < 12) {
         return sendJson(res, 400, { error: 'Заңды тұлға үшін 12 таңбалы БСН / ИИН қажет' });
       }
+      if (body.deliveryType === 'courier' || body.deliveryType === 'delivery') {
+        if (!normalizePhone(body.phone || (sessionUser && sessionUser.phone) || '')) {
+          return sendJson(res, 400, { error: 'Телефон нөмірін толық енгізіңіз (+7 7XX XXX-XX-XX)' });
+        }
+        if (String(body.address || '').trim().length < 5) {
+          return sendJson(res, 400, { error: 'Курьермен жеткізу үшін мекенжайды толық жазыңыз' });
+        }
+      }
 
       // IDEMPOTENCY: return existing order if network retry sends same idempotencyKey
       const idempotencyKey = String(body.idempotencyKey || req.headers['x-idempotency-key'] || '').trim().slice(0, 120);

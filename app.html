@@ -613,10 +613,10 @@ const I18N = {
     paymentMethod: 'Төлем тәсілі',
     payCard: 'Банк картасы',
     payCardSub: 'Visa, Mastercard, Kaspi Gold',
-    payQr: 'QR арқылы төлеу',
-    payQrSub: 'Kaspi QR / Halyk QR',
+    payQr: 'Бірыңғай QR (Қазақстан банктері)',
+    payQrSub: 'Kaspi • Halyk • Freedom • БЦК • Forte • Bereke • Home • RBK • Altyn • Alatau • Eurasian • Nurbank',
     payInstall: 'Бөліп төлеу 0·0·12',
-    payInstallSub: 'Үстемесіз, ЖСН арқылы',
+    payInstallSub: 'Kaspi • Halyk • Freedom • БЦК / Forte',
     payCash: 'Жеткізгенде төлеу',
     payCashSub: 'Қолма-қол немесе POS-терминал',
     payInvoice: 'Шот бойынша (ТОО / ЭСФ)',
@@ -631,8 +631,8 @@ const I18N = {
     overpay: 'Үстеме төлем',
     payBtn: 'Төлеу',
     confirmOrderBtn: 'Тапсырысты растау',
-    qrHint: 'Камерамен немесе банк қосымшасымен сканерлеңіз (демо)',
-    qrConfirm: 'Төлемді растау (Демо)',
+    qrHint: 'Қазақстандағы кез келген банк қосымшасымен төлеңіз (Бірыңғай QR • Ұлттық Банк)',
+    qrConfirm: 'Бірыңғай QR арқылы төлеу',
     demoNotice: 'Демо-режим: нақты ақша шешілмейді',
     processingPay: 'Төлем өңделуде...',
     processingSub: 'Банк шлюзімен қауіпсіз байланыс',
@@ -1038,6 +1038,7 @@ let checkoutDraft = {
   cardCvv: '',
   cardName: '',
   installTerm: 12,
+  installBank: 'kaspi',
   iin: '',
   companyBin: '',
   companyName: '',
@@ -1045,6 +1046,16 @@ let checkoutDraft = {
   companyContact: '',
   sellerId: 'ip'
 };
+const KZ_UNIFIED_QR_BANKS = [
+  'Kaspi.kz', 'Halyk Bank', 'Freedom Bank', 'БЦК (BCC)', 'ForteBank', 'Bereke Bank',
+  'Home.kz', 'Bank RBK', 'Altyn-i', 'Alatau City', 'Еуразиялық банк', 'Нұрбанк'
+];
+const KZ_INSTALL_BANKS = [
+  { id: 'kaspi', name: 'Kaspi Bank', subKk: 'Kaspi Red / 0·0·12 / 0·0·24 • LIVE', subRu: 'Kaspi Red / 0·0·12 / 0·0·24 • LIVE', badge: 'LIVE', live: true, color: '#F14635' },
+  { id: 'halyk', name: 'Halyk Bank', subKk: 'Halyk Бөліп төлеу 0·0·12 / 24 • Менеджер сілтемесі', subRu: 'Halyk Рассрочка 0·0·12 / 24 • Ссылка от менеджера', badge: 'ӨТІНІМ', live: false, color: '#00805F' },
+  { id: 'freedom', name: 'Freedom Bank', subKk: 'Freedom 0·0·12 • Менеджер сілтемесі', subRu: 'Freedom 0·0·12 • Ссылка от менеджера', badge: 'ӨТІНІМ', live: false, color: '#16A34A' },
+  { id: 'bcc_home', name: 'БЦК / Forte / Home', subKk: 'Серіктес банктер арқылы өтінім', subRu: 'Заявка через банки-партнёры', badge: 'ӨТІНІМ', live: false, color: '#2563EB' }
+];
 let qrTimerInterval = null;
 let qrSeconds = 899;
 
@@ -2637,6 +2648,8 @@ function renderCheckoutSheet() {
           </div>
         </div>
 
+        <div id="chkFormErr" style="display:none;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700"></div>
+
         ${checkoutDraft.deliveryType === 'courier' ? `
           <div class="space-y-2.5 bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3">
             <div>
@@ -2646,14 +2659,14 @@ function renderCheckoutSheet() {
               </select>
             </div>
             <div>
-              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('addressLabel')}</label>
-              <input oninput="checkoutDraft.address=this.value" value="${checkoutDraft.address}" type="text" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('addressLabel')} <span style="color:#dc2626">*</span></label>
+              <input id="chkAddrInput" oninput="checkoutDraft.address=this.value; clearAppChkErr();" value="${escHtmlAuth(checkoutDraft.address || '')}" placeholder="${state.lang === 'kk' ? 'Көше, үй, пәтер (міндетті)' : 'Улица, дом, кв. (обязательно)'}" type="text" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
             <div>
-              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')}</label>
-              <div class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')} <span style="color:#dc2626">*</span></label>
+              <div id="chkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
                 <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkoutDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkoutDraft.phone)}</span></div>
-                <input data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+                <input id="chkPhoneInput" data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this); clearAppChkErr();" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -2668,11 +2681,20 @@ function renderCheckoutSheet() {
             </div>
           </div>
         ` : `
-          <div class="p-3.5 rounded-2xl border border-[#FF8C00] brand-red-soft space-y-1">
-            <div class="font-extrabold text-sm text-[var(--foreground)]">${STORE.name} — ${state.lang === 'kk' ? 'Бас дүкен' : 'Главный магазин'}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? STORE.addrKk : STORE.addrRu}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${STORE.hours} • ${STORE.phone}</div>
-            <div class="text-xs brand-green-text font-bold pt-0.5">${t('pickupAddress')}</div>
+          <div class="space-y-2.5">
+            <div class="p-3.5 rounded-2xl border border-[#FF8C00] brand-red-soft space-y-1">
+              <div class="font-extrabold text-sm text-[var(--foreground)]">${STORE.name} — ${state.lang === 'kk' ? 'Бас дүкен' : 'Главный магазин'}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? STORE.addrKk : STORE.addrRu}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${STORE.hours} • ${STORE.phone}</div>
+              <div class="text-xs brand-green-text font-bold pt-0.5">${t('pickupAddress')}</div>
+            </div>
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3">
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')} <span style="color:#dc2626">*</span></label>
+              <div id="chkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkoutDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkoutDraft.phone)}</span></div>
+                <input id="chkPhoneInput" data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this); clearAppChkErr();" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+              </div>
+            </div>
           </div>
         `}
 
@@ -2703,12 +2725,12 @@ function renderCheckoutSheet() {
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${t('paymentMethod')}</div>
           <div class="space-y-2">
             ${[
-              { id: 'kaspi', title: 'Kaspi Pay / QR', sub: (state.lang === 'kk' ? 'Kaspi қосымшасы арқылы төлеу' : 'Оплата через Kaspi'), badge: (_livePayStatus.kaspiPayEnabled ? (_livePayStatus.kaspiMode === 'api' ? 'LIVE' : 'QR') : 'KASPI') },
+              { id: 'kaspi', title: 'Kaspi Pay / QR', sub: (state.lang === 'kk' ? 'Kaspi.kz және Бірыңғай QR • ИП ZAURBEK' : 'Kaspi.kz и Единый QR • ИП ZAURBEK'), badge: (_livePayStatus.kaspiPayEnabled ? 'LIVE' : 'KASPI') },
+              { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR РК' },
+              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' },
               { id: 'halyk', title: 'Halyk ePay', sub: (state.lang === 'kk' ? 'Halyk Bank • Visa / MasterCard / QR' : 'Halyk Bank • Карта / QR'), badge: (_livePayStatus.halykPayEnabled ? (_livePayStatus.halykTestMode ? 'TEST' : 'LIVE') : 'HALYK') },
               { id: 'freedompay', title: 'Freedom Pay', sub: (state.lang === 'kk' ? 'Кез келген банк картасы (PayBox)' : 'Любая карта банка (PayBox)'), badge: (_livePayStatus.freedomPayEnabled ? (_livePayStatus.freedomTestMode ? 'TEST' : 'LIVE') : 'FREEDOM') },
-              { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' },
-              { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR' },
-              { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' }
+              { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' }
             ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП ZAURBEK • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
               const act = checkoutDraft.payMethod === pm.id;
               return `
@@ -2722,7 +2744,7 @@ function renderCheckoutSheet() {
                       <div class="text-xs text-[var(--muted-foreground)] truncate">${pm.sub}</div>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'installment' || pm.id === 'kaspi' ? 'kaspi-badge' : pm.id === 'halyk' ? 'bg-emerald-600 text-white' : pm.id === 'freedompay' ? 'bg-blue-600 text-white' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
+                  <span class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'installment' || pm.id === 'kaspi' ? 'kaspi-badge' : pm.id === 'halyk' || pm.id === 'qr' ? 'bg-emerald-600 text-white' : pm.id === 'freedompay' ? 'bg-blue-600 text-white' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
                 </button>
               `;
             }).join('')}
@@ -2734,9 +2756,9 @@ function renderCheckoutSheet() {
             ${(() => {
               const pm = checkoutDraft.payMethod;
               const live = pm === 'kaspi' ? _livePayStatus.kaspiPayEnabled : pm === 'halyk' ? _livePayStatus.halykPayEnabled : _livePayStatus.freedomPayEnabled;
-              const label = pm === 'kaspi' ? 'Kaspi Pay / QR' : pm === 'halyk' ? 'Halyk ePay (Homebank)' : 'Freedom Pay (PayBox.kz)';
+              const label = pm === 'kaspi' ? 'Kaspi Pay / Бірыңғай QR' : pm === 'halyk' ? 'Halyk ePay (Homebank)' : 'Freedom Pay (PayBox.kz)';
               return live
-                ? `<div class="font-extrabold text-emerald-700">✓ ${label} — ${state.lang === 'kk' ? 'қосулы!' : 'подключён!'}</div><div class="text-[var(--muted-foreground)]">${pm === 'kaspi' && _livePayStatus.kaspiMode === 'link' ? (state.lang === 'kk' ? 'Тапсырыс жасалған соң Kaspi төлем сілтемесі ашылады. Ақша түскенін сатушы растағанда тапсырыс жіберіледі.' : 'После оформления откроется ссылка Kaspi Pay. После подтверждения оплаты заказ отправится.') : (state.lang === 'kk' ? 'Тапсырыс жасалған соң банктің қауіпсіз төлем парақшасы ашылады.' : 'После оформления откроется защищённая страница оплаты банка.')}</div>`
+                ? `<div class="font-extrabold text-emerald-700">✓ ${label} — ${state.lang === 'kk' ? 'қосулы (LIVE)!' : 'подключён (LIVE)!'}</div><div class="text-[var(--muted-foreground)]">${pm === 'kaspi' && _livePayStatus.kaspiMode === 'link' ? (state.lang === 'kk' ? 'Тапсырыс жасалған соң Kaspi Pay төлем сілтемесі ашылады. Ақша түскенін сатушы растағанда тапсырыс жіберіледі.' : 'После оформления откроется ссылка Kaspi Pay. После подтверждения оплаты заказ отправится.') : (state.lang === 'kk' ? 'Тапсырыс жасалған соң банктің қауіпсіз төлем парақшасы ашылады.' : 'После оформления откроется защищённая страница оплаты банка.')}</div>`
                 : `<div class="font-extrabold text-amber-600">⚠ ${label} — ${state.lang === 'kk' ? 'демо-режим (кілттері әлі қосылмаған)' : 'демо-режим (ключи банка ещё не добавлены)'}</div><div class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Банктен кілт / Kaspi сілтемесі сервердің .env файлына қосылған соң нақты төлем бірден іске қосылады.' : 'После добавления ключей банка / ссылки Kaspi в .env сервера откроется реальная оплата.'}</div>`;
             })()}
           </div>
@@ -2777,11 +2799,15 @@ function renderCheckoutSheet() {
         ` : ''}
 
         ${checkoutDraft.payMethod === 'qr' ? `
-          <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-4 text-center space-y-2.5">
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-4 text-center space-y-3">
+            <div class="text-xs font-extrabold text-emerald-700">🇰🇿 ${state.lang === 'kk' ? 'Бірыңғай банкаралық QR (ҚР Ұлттық Банкі • МСМП)' : 'Единый межбанковский QR (Нацбанк РК • МСМП)'}</div>
             <div class="inline-flex bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
               ${generateQrSvg(total)}
             </div>
-            <div class="text-sm font-extrabold tabular-nums">${fmt(total)}</div>
+            <div class="text-sm font-extrabold tabular-nums">${fmt(total)} • ИП ZAURBEK</div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              ${KZ_UNIFIED_QR_BANKS.map(bn => `<span style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--foreground)">${bn}</span>`).join('')}
+            </div>
             <div class="text-xs text-[var(--muted-foreground)]">${t('qrHint')}</div>
             <div id="qrTimer" class="text-xs font-mono font-bold brand-red-text">14:59</div>
           </div>
@@ -2789,6 +2815,22 @@ function renderCheckoutSheet() {
 
         ${checkoutDraft.payMethod === 'installment' ? `
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-3">
+            <div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">${state.lang === 'kk' ? 'Бөліп төлеу банкін таңдаңыз' : 'Выберите банк для рассрочки'} <span style="color:#dc2626">*</span></div>
+              <div class="space-y-1.5">
+                ${KZ_INSTALL_BANKS.map(bk => {
+                  const sel = (checkoutDraft.installBank || 'kaspi') === bk.id;
+                  return `
+                    <button type="button" onclick="checkoutDraft.installBank='${bk.id}'; renderCheckoutSheet();" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition" style="border-color:${sel ? bk.color : 'var(--border)'};background:${sel ? 'var(--card)' : 'transparent'}">
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold">${bk.name}</div>
+                        <div class="text-[11px] text-[var(--muted-foreground)] truncate">${state.lang === 'kk' ? bk.subKk : bk.subRu}</div>
+                      </div>
+                      <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;background:${bk.live ? '#F14635' : '#e2e8f0'};color:${bk.live ? '#fff' : '#334155'}">${bk.badge}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+            </div>
             <div>
               <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">${t('installTerm')}</div>
               <div class="grid grid-cols-4 gap-1.5">
@@ -2798,8 +2840,8 @@ function renderCheckoutSheet() {
               </div>
             </div>
             <div>
-              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('iinLabel')}</label>
-              <input oninput="checkoutDraft.iin=this.value.replace(/\\D/g,'').slice(0,12)" value="${checkoutDraft.iin}" maxlength="12" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('iinLabel')} <span style="color:#dc2626">*</span></label>
+              <input id="chkIinInput" oninput="checkoutDraft.iin=this.value.replace(/\\D/g,'').slice(0,12); clearAppChkErr();" value="${checkoutDraft.iin}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 flex items-center justify-between text-xs">
               <div>
@@ -2810,6 +2852,11 @@ function renderCheckoutSheet() {
                 <div class="text-[var(--muted-foreground)]">${t('overpay')}</div>
                 <div class="font-bold brand-green-text">0 ₸</div>
               </div>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] rounded-xl p-2.5" style="background:var(--card);border:1px solid var(--border)">
+              ${(checkoutDraft.installBank || 'kaspi') === 'kaspi'
+                ? (state.lang === 'kk' ? '🟥 <b>Kaspi Bank:</b> «Төлеу» басқанда Kaspi.kz ашылады — ішінен <b>«Бөліп төлеу / Рассрочка»</b> немесе <b>«Kaspi Red»</b> таңдап, Kaspi мақұлдауынан өтесіз.' : '🟥 <b>Kaspi Bank:</b> После нажатия «Оплатить» откроется Kaspi.kz — выберите внутри <b>«Рассрочка»</b> или <b>«Kaspi Red»</b> и подтвердите одобрение банка.')
+                : (state.lang === 'kk' ? '🏦 <b>Банк скорингі:</b> Өтінім менеджерге (ИП ZAURBEK) түседі — сатушы таңдалған банк арқылы ресми қашықтан бөліп төлеу сілтемесін жібереді. Мақұлданған соң тауар жіберіледі.' : '🏦 <b>Банковский скоринг:</b> Заявка поступит менеджеру (ИП ZAURBEK) — продавец отправит официальную ссылку на рассрочку выбранного банка. Отгрузка после одобрения.')}
             </div>
           </div>
         ` : ''}
@@ -2959,21 +3006,93 @@ async function launchOnlineGatewayPayment(order, provider) {
   return j;
 }
 
+function validateKzIin(raw) {
+  const s = String(raw || '').replace(/\D/g, '');
+  if (s.length !== 12) return { ok: false, reasonKk: '12 таңбалы ЖСН енгізіңіз', reasonRu: 'Введите 12-значный ИИН' };
+  const mm = Number(s.slice(2, 4));
+  const dd = Number(s.slice(4, 6));
+  const c = Number(s[6]);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || c < 1 || c > 6) {
+    return { ok: false, reasonKk: 'ЖСН туған күн / ғасыр коды дұрыс емес', reasonRu: 'Некорректная дата рождения или код века в ИИН' };
+  }
+  const d = s.split('').map(Number);
+  const w1 = [1,2,3,4,5,6,7,8,9,10,11];
+  const w2 = [3,4,5,6,7,8,9,10,11,1,2];
+  let sum = 0;
+  for (let i = 0; i < 11; i++) sum += d[i] * w1[i];
+  let chk = sum % 11;
+  if (chk === 10) {
+    sum = 0;
+    for (let i = 0; i < 11; i++) sum += d[i] * w2[i];
+    chk = sum % 11;
+  }
+  if (chk === 10 || chk !== d[11]) {
+    return { ok: false, reasonKk: 'ЖСН бақылау саны дұрыс емес — тексеріп қайта жазыңыз', reasonRu: 'Неверная контрольная цифра ИИН — проверьте номер' };
+  }
+  return { ok: true, iin: s };
+}
+
+function clearAppChkErr() {
+  const err = document.getElementById('chkFormErr');
+  if (err) err.style.display = 'none';
+  for (const id of ['chkAddrInput', 'chkPhoneWrap', 'chkIinInput']) {
+    const el = document.getElementById(id);
+    if (el) el.style.borderColor = '';
+  }
+}
+
+function showAppChkErr(msg, focusId, borderId) {
+  const err = document.getElementById('chkFormErr');
+  if (err) {
+    err.textContent = '⚠ ' + msg;
+    err.style.display = 'block';
+    try { err.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+  const bEl = borderId && document.getElementById(borderId);
+  if (bEl) bEl.style.borderColor = '#dc2626';
+  const fEl = focusId && document.getElementById(focusId);
+  if (fEl) { try { fEl.focus(); } catch (e) {} }
+  showToast(msg, '!');
+}
+
 function submitCheckout() {
+  clearAppChkErr();
+  if (checkoutDraft.deliveryType === 'courier' && String(checkoutDraft.address || '').trim().length < 5) {
+    showAppChkErr(
+      state.lang === 'kk' ? 'Курьермен жеткізу үшін мекенжайды толық жазыңыз (көше, үй)' : 'Укажите адрес доставки (улица, дом)',
+      'chkAddrInput', 'chkAddrInput'
+    );
+    return;
+  }
+  if (extractKzTailDigits(checkoutDraft.phone).length !== 9) {
+    showAppChkErr(
+      state.lang === 'kk' ? 'Телефон нөмірін толық енгізіңіз (+7 7XX XXX-XX-XX)' : 'Введите полный номер телефона (+7 7XX XXX-XX-XX)',
+      'chkPhoneInput', 'chkPhoneWrap'
+    );
+    return;
+  }
   if (checkoutDraft.payMethod === 'card') {
     if (checkoutDraft.cardNum.replace(/\D/g, '').length < 16 || checkoutDraft.cardExp.length < 5 || checkoutDraft.cardCvv.length < 3) {
-      showToast(state.lang === 'kk' ? 'Карта деректерін толық енгізіңіз' : 'Заполните данные карты полностью', '!');
+      showAppChkErr(state.lang === 'kk' ? 'Карта деректерін толық енгізіңіз' : 'Заполните данные карты полностью');
       return;
     }
     open3dsModal();
     return;
   }
-  if (checkoutDraft.payMethod === 'installment' && checkoutDraft.iin.replace(/\D/g, '').length !== 12) {
-    showToast(state.lang === 'kk' ? '12 таңбалы ЖСН енгізіңіз' : 'Введите корректный ИИН (12 цифр)', '!');
-    return;
+  if (checkoutDraft.payMethod === 'installment') {
+    const { total } = cartTotals();
+    if (total < 5000) {
+      showAppChkErr(state.lang === 'kk' ? 'Бөліп төлеу 5 000 ₸ сомасынан бастап рәсімделеді' : 'Рассрочка доступна при сумме заказа от 5 000 ₸');
+      return;
+    }
+    const iinRes = validateKzIin(checkoutDraft.iin);
+    if (!iinRes.ok) {
+      showAppChkErr(state.lang === 'kk' ? iinRes.reasonKk : iinRes.reasonRu, 'chkIinInput', 'chkIinInput');
+      return;
+    }
   }
   if (checkoutDraft.payMethod === 'invoice' && checkoutDraft.companyBin.replace(/\D/g, '').length !== 12) {
-    showToast(state.lang === 'kk' ? '12 таңбалы БСН енгізіңіз' : 'Введите корректный БИН (12 цифр)', '!');
+    showAppChkErr(state.lang === 'kk' ? '12 таңбалы БСН енгізіңіз' : 'Введите корректный БИН (12 цифр)');
     return;
   }
   processPayment();
@@ -3021,12 +3140,14 @@ function processPayment() {
     const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
-    const payLabel = checkoutDraft.payMethod === 'kaspi' ? 'Kaspi Pay / QR'
+    const instBankObj = KZ_INSTALL_BANKS.find(b => b.id === (checkoutDraft.installBank || 'kaspi')) || KZ_INSTALL_BANKS[0];
+    const monthlyPay = Math.ceil(total / (checkoutDraft.installTerm || 12));
+    const payLabel = checkoutDraft.payMethod === 'kaspi' ? 'Kaspi Pay / Бірыңғай QR'
       : checkoutDraft.payMethod === 'halyk' ? 'Halyk ePay'
       : checkoutDraft.payMethod === 'freedompay' ? 'Freedom Pay (PayBox)'
       : checkoutDraft.payMethod === 'card' ? `Visa / Gold •••• ${last4}`
-      : checkoutDraft.payMethod === 'qr' ? 'Kaspi QR (Демо)'
-      : checkoutDraft.payMethod === 'installment' ? `0·0·${checkoutDraft.installTerm} (${fmt(Math.ceil(total / checkoutDraft.installTerm))})`
+      : checkoutDraft.payMethod === 'qr' ? (state.lang === 'kk' ? 'Бірыңғай QR (ҚР банктері)' : 'Единый QR (банки РК)')
+      : checkoutDraft.payMethod === 'installment' ? `${instBankObj.name} 0·0·${checkoutDraft.installTerm} (${fmt(monthlyPay)}/ай • ИИН ${checkoutDraft.iin})`
       : checkoutDraft.payMethod === 'invoice' ? `Шот / ЭСФ (${checkoutDraft.companyBin})`
       : (state.lang === 'kk' ? 'Жеткізгенде (POS / Қолма-қол)' : 'При получении (POS / Нал)');
 
@@ -3035,7 +3156,9 @@ function processPayment() {
 
     const isInvoice = checkoutDraft.payMethod === 'invoice';
     const pmNow = checkoutDraft.payMethod;
-    const isLiveGateway = (pmNow === 'kaspi' && _livePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && _livePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && _livePayStatus.freedomPayEnabled);
+    const isInstallKaspi = pmNow === 'installment' && instBankObj.id === 'kaspi';
+    const isUnifiedQrLive = pmNow === 'qr' && _livePayStatus.kaspiPayEnabled;
+    const isLiveGateway = (pmNow === 'kaspi' && _livePayStatus.kaspiPayEnabled) || isUnifiedQrLive || isInstallKaspi || (pmNow === 'halyk' && _livePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && _livePayStatus.freedomPayEnabled);
     const primarySeller = isBusinessUser() ? (checkoutDraft.sellerId === 'too' ? 'too' : 'ip') : 'ip';
     const order = {
       id, idempotencyKey, sellerId: primarySeller, date: dateStr,
@@ -3044,9 +3167,12 @@ function processPayment() {
       paymentStatus: 'awaiting_payment',
       deliveryType: checkoutDraft.deliveryType,
       districtId: checkoutDraft.districtId,
-      address: checkoutDraft.deliveryType === 'pickup' ? STORE.addrKk : checkoutDraft.address,
-      phone: checkoutDraft.phone,
+      address: checkoutDraft.deliveryType === 'pickup' ? STORE.addrKk : String(checkoutDraft.address || '').trim(),
+      phone: formatKzPhone(checkoutDraft.phone),
       payMethod: checkoutDraft.payMethod,
+      installBank: pmNow === 'installment' ? instBankObj.id : '',
+      installTerm: pmNow === 'installment' ? checkoutDraft.installTerm : 0,
+      iin: pmNow === 'installment' ? checkoutDraft.iin : '',
       payLabel, subtotal, wholesaleDiscount, discount, deliveryFee, baseTotal, vat16: vatAmount, total, bonusEarned,
       companyBin: isInvoice ? checkoutDraft.companyBin : '',
       companyName: isInvoice ? checkoutDraft.companyName : '',
@@ -3057,7 +3183,7 @@ function processPayment() {
     };
 
     state.orders.unshift(order);
-    if (isLiveGateway) {
+    if (isLiveGateway || pmNow === 'installment') {
       await pushOrderToServer(order);
     } else {
       pushOrderToServer(order);
@@ -3071,15 +3197,49 @@ function processPayment() {
       openInvoice(order.id);
       return;
     }
+    if (pmNow === 'installment' && !isInstallKaspi) {
+      // Honest bank-partner installment application screen (Halyk / Freedom / BCC / Forte / Home)
+      const waMsg = encodeURIComponent(
+        `Сәлеметсіз бе! Заурбек #${order.id} тапсырысына бөліп төлеу (рассрочка) сұраймын:\n`
+        + `🏦 Банк: ${instBankObj.name}\n`
+        + `📅 Мерзімі: ${order.installTerm} ай (${fmt(monthlyPay)}/ай)\n`
+        + `💰 Сомасы: ${fmt(order.total)}\n`
+        + `🆔 ЖСН: ${order.iin}\n`
+        + `📞 Телефон: ${order.phone}\n`
+        + `📍 Мекенжай: ${order.address}`
+      );
+      const waUrl = `https://wa.me/77022100532?text=${waMsg}`;
+      showSheet(`
+        <div class="p-6 text-center space-y-4">
+          <div class="text-4xl">🏦</div>
+          <div class="space-y-1">
+            <h3 class="text-lg font-extrabold">${state.lang === 'kk' ? 'Бөліп төлеу өтінімі жіберілді' : 'Заявка на рассрочку отправлена'}</h3>
+            <div class="text-xs text-[var(--muted-foreground)]">#${order.id} • ${instBankObj.name} • 0·0·${order.installTerm}</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 text-xs space-y-1.5 text-left">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Банк:' : 'Банк:'}</span><span class="font-extrabold">${instBankObj.name}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ЖСН / ИИН:' : 'ИИН:'}</span><span class="font-mono font-bold">${order.iin}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('monthlyPay')}:</span><span class="font-extrabold tabular-nums">${fmt(monthlyPay)} × ${order.installTerm} ${t('monthShort')}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('total')}:</span><span class="font-extrabold tabular-nums">${fmt(order.total)}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Статус:' : 'Статус:'}</span><span class="font-bold text-amber-600">⏳ ${state.lang === 'kk' ? 'Банк мақұлдауын күтуде' : 'Ожидает одобрения банка'}</span></div>
+          </div>
+          <a href="${waUrl}" target="_blank" rel="noopener" class="block w-full py-3.5 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold">💬 ${state.lang === 'kk' ? 'WhatsApp-тан банк сілтемесін алу' : 'Получить ссылку банка в WhatsApp'}</a>
+          <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Менеджер таңдалған банк арқылы қашықтан рәсімдеу сілтемесін жібереді. Банк мақұлдаған соң тапсырыс жиналады.' : 'Менеджер отправит ссылку для оформления в выбранном банке. После одобрения заказ пойдёт в сборку.'}</div>
+          <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
+        </div>
+      `);
+      return;
+    }
     if (isLiveGateway) {
       try {
+        const apiProvider = (pmNow === 'qr' || isInstallKaspi) ? 'kaspi' : pmNow;
         let initRes = null;
         try {
-          initRes = await launchOnlineGatewayPayment(order, pmNow);
+          initRes = await launchOnlineGatewayPayment(order, apiProvider);
         } catch (initErr) {
-          if (pmNow !== 'kaspi') throw initErr;
+          if (apiProvider !== 'kaspi') throw initErr;
         }
-        if (!initRes && pmNow === 'kaspi' && (_livePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK)) {
+        if (!initRes && apiProvider === 'kaspi' && (_livePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK)) {
           initRes = { ok: true, provider: 'kaspi', mode: 'link', redirectUrl: _livePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK, awaitManualConfirm: true };
         }
         if (initRes && initRes.mode === 'payform' && initRes.scriptUrl && initRes.paymentObject) {
@@ -3090,21 +3250,27 @@ function processPayment() {
         }
         const payUrl = initRes && initRes.redirectUrl ? initRes.redirectUrl : '';
         const btnBg = pmNow === 'halyk' ? 'bg-emerald-600 text-white' : (pmNow === 'freedompay' ? 'bg-blue-600 text-white' : 'brand-red');
-        const bankAppName = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
+        const bankAppName = apiProvider === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
         if (payUrl) {
-          // Immediately hand off to the customer's bank app (Android MainActivity intercepts bank URLs via ACTION_VIEW)
           setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250);
         }
+        const qrBankHtml = (apiProvider === 'kaspi' && !isInstallKaspi)
+          ? `<div class="text-[11px] text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5"><b>${state.lang === 'kk' ? 'Бірыңғай QR (Қазақстан банктері):' : 'Единый QR (все банки РК):'}</b><br>${KZ_UNIFIED_QR_BANKS.join(' • ')}</div>`
+          : '';
+        const instHint = isInstallKaspi
+          ? (state.lang === 'kk' ? `Kaspi.kz ашылған соң <b>${fmt(order.total)}</b> сомасын енгізіп, <b>«Бөліп төлеу 0·0·${order.installTerm}»</b> немесе <b>«Kaspi Red»</b> таңдаңыз.` : `После открытия Kaspi.kz введите сумму <b>${fmt(order.total)}</b> и выберите <b>«Рассрочка 0·0·${order.installTerm}»</b> или <b>«Kaspi Red»</b>.`)
+          : (initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi Pay / Бірыңғай QR арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите через Kaspi Pay / Единый QR. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.'));
         showSheet(`
           <div class="p-6 text-center space-y-4">
-            <div class="text-4xl">${pmNow === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
+            <div class="text-4xl">${apiProvider === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
             <div class="space-y-1">
               <h3 class="text-lg font-extrabold">${order.payLabel}</h3>
               <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id + ' • ИП ZAURBEK' : 'Заказ #' + order.id + ' • ИП ZAURBEK'}</div>
               <button type="button" onclick="copyText('${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-base font-black tabular-nums">${fmt(order.total)} <span class="text-[11px] font-bold text-blue-600">📋 ${state.lang === 'kk' ? 'көшіру' : 'копировать'}</span></button>
             </div>
-            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? 'қосымшасында төлеу' : 'оплатить в приложении'}</a>` : ''}
-            <div class="text-xs text-amber-600 font-semibold">${initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi Pay арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите через Kaspi Pay. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.')}</div>
+            ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? (isInstallKaspi ? 'қосымшасында бөліп төлеу' : 'қосымшасында төлеу') : (isInstallKaspi ? 'оформить рассрочку' : 'оплатить в приложении')}</a>` : ''}
+            ${qrBankHtml}
+            <div class="text-xs text-amber-600 font-semibold">${instHint}</div>
             <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
           </div>
         `);
