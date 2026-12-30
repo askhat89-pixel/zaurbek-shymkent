@@ -370,11 +370,11 @@
           <div class="text-[var(--muted-foreground)]">09:00 – 19:00 • +7 (702) 210-05-32</div>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed" data-i18n="sideDesc">
-          Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).
+          Сатып алушы қосымшасы. 2 сатушы: ИП ZAURBEK (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).
         </p>
         <div class="grid grid-cols-2 gap-1.5 text-xs">
           <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2">
-            <div class="font-extrabold">ИП БАТЫРХАН</div>
+            <div class="font-extrabold">ИП ZAURBEK</div>
             <div class="text-[var(--muted-foreground)]">Бөлшек • ҚҚС-сыз</div>
           </div>
           <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2">
@@ -526,9 +526,9 @@ const SELLERS = [
   {
     id: 'ip',
     type: 'ИП',
-    name: 'ИП БАТЫРХАН',
-    shortName: 'ИП БАТЫРХАН',
-    bin: '990524400862',
+    name: 'ИП ZAURBEK',
+    shortName: 'ИП ZAURBEK',
+    bin: '991227301723',
     taxLabelKk: 'ҚҚС-сыз (УСН)',
     taxLabelRu: 'Без НДС (УСН)',
     roleKk: 'Бөлшек сауда • Жылдам төлем',
@@ -557,7 +557,7 @@ const I18N = {
   kk: {
     sideSubtitle: 'Электротовар және құрылыс',
     storeAddrShort: 'Арғынбеков көш., 5/7, 1–2 қабат',
-    sideDesc: 'Сатып алушы қосымшасы. 2 сатушы: ИП БАТЫРХАН (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).',
+    sideDesc: 'Сатып алушы қосымшасы. 2 сатушы: ИП ZAURBEK (бөлшек, ҚҚС-сыз) және ТОО «Electicity SHYM» (көтерме, ҚҚС 16% / ЭСФ).',
     sideTestTitle: 'Тест деректері',
     sideQuickTitle: 'Шымкент жеткізу аймақтары',
     sideSandboxTitle: 'Төлем режимі: Демо',
@@ -656,7 +656,7 @@ const I18N = {
     integrationGuide: 'Нақты төлемді қосу (API)',
     open2gis: '2ГИС-тен ашу',
     callStore: 'Қоңырау шалу',
-    sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
+    sellerOnly: 'ИП ZAURBEK / ТОО «Electicity SHYM»',
     wholesaleHint: '🎁 Кэшбек 2% (тауар сомасына)',
     specs: 'Сипаттамасы',
     installmentCalc: 'Бөліп төлеу калькуляторы',
@@ -672,7 +672,7 @@ const I18N = {
   ru: {
     sideSubtitle: 'Электротовары и стройматериалы',
     storeAddrShort: 'ул. Аргынбекова, 5/7, 1–2 этаж',
-    sideDesc: 'Приложение покупателя. 2 продавца: ИП БАТЫРХАН (розница, без НДС) и ТОО «Electicity SHYM» (опт, НДС 16% / ЭСФ).',
+    sideDesc: 'Приложение покупателя. 2 продавца: ИП ZAURBEK (розница, без НДС) и ТОО «Electicity SHYM» (опт, НДС 16% / ЭСФ).',
     sideTestTitle: 'Тестовые данные',
     sideQuickTitle: 'Зоны доставки Шымкент',
     sideSandboxTitle: 'Режим оплаты: Демо',
@@ -771,7 +771,7 @@ const I18N = {
     integrationGuide: 'Подключение оплаты (API)',
     open2gis: 'Открыть в 2ГИС',
     callStore: 'Позвонить',
-    sellerOnly: 'ИП БАТЫРХАН / ТОО «Electicity SHYM»',
+    sellerOnly: 'ИП ZAURBEK / ТОО «Electicity SHYM»',
     wholesaleHint: '🎁 Кэшбек 2% (от суммы товаров)',
     specs: 'Характеристики',
     installmentCalc: 'Калькулятор рассрочки',
@@ -2167,8 +2167,8 @@ function renderProfile() {
           </div>
           <div class="text-[11px] px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
             ${isBusinessUser()
-              ? (state.lang === 'kk' ? '✓ Сатып алуда сатушыны өзіңіз таңдайсыз: <b>ИП БАТЫРХАН (ҚҚС-сыз)</b> немесе <b>ТОО «Electicity SHYM» (ҚҚС 16%)</b>' : '✓ При оформлении можно выбрать продавца: <b>ИП БАТЫРХАН (без НДС)</b> или <b>ТОО «Electicity SHYM» (НДС 16%)</b>')
-              : (state.lang === 'kk' ? 'Жеке тұлғаларға сату тек <b>ИП БАТЫРХАН</b> (ҚҚС-сыз / Kaspi Bank) арқылы.' : 'Физ. лицам продажа только через <b>ИП БАТЫРХАН</b> (без НДС).')}
+              ? (state.lang === 'kk' ? '✓ Сатып алуда сатушыны өзіңіз таңдайсыз: <b>ИП ZAURBEK (ҚҚС-сыз)</b> немесе <b>ТОО «Electicity SHYM» (ҚҚС 16%)</b>' : '✓ При оформлении можно выбрать продавца: <b>ИП ZAURBEK (без НДС)</b> или <b>ТОО «Electicity SHYM» (НДС 16%)</b>')
+              : (state.lang === 'kk' ? 'Жеке тұлғаларға сату тек <b>ИП ZAURBEK</b> (ҚҚС-сыз / Kaspi Bank) арқылы.' : 'Физ. лицам продажа только через <b>ИП ZAURBEK</b> (без НДС).')}
           </div>
           <button onclick="openAuthModal()" class="w-full py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-bold">${state.lang === 'kk' ? 'Реквизиттерді / нөмірді өзгерту' : 'Изменить данные / номер'}</button>
         ` : `
@@ -2503,7 +2503,7 @@ function renderProductSheet() {
           `}
         </div>
 
-        <!-- Seller Selector: Individuals ONLY ИП БАТЫРХАН; ИП/ТОО buyers choose ИП or ТОО -->
+        <!-- Seller Selector: Individuals ONLY ИП ZAURBEK; ИП/ТОО buyers choose ИП or ТОО -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">${isBusinessUser() ? (state.lang === 'kk' ? 'Сатушыны таңдау (ИП / ТОО • ҚҚС)' : 'Выберите продавца (ИП или ТОО)') : (state.lang === 'kk' ? 'Сатушы (жеке тұлғаларға)' : 'Продавец (для физ. лиц)')}</div>
           ${(isBusinessUser() ? SELLERS : [SELLERS[0]]).map(sel => {
@@ -2624,8 +2624,8 @@ function renderCheckoutSheet() {
         <!-- Explicit Payment Recipient Entity -->
         <div class="rounded-2xl p-3 text-xs space-y-1" style="background:${_isTooSel ? '#eff6ff' : '#fff7ed'};border:1.5px solid ${_isTooSel ? '#93c5fd' : '#fdba74'}">
           <div class="font-extrabold" style="color:${_isTooSel ? '#1d4ed8' : '#9a3412'}">🏦 ${state.lang === 'kk' ? 'Төлем түсетін сатушы шоты:' : 'Счёт получателя платежа:'}</div>
-          <div class="font-extrabold text-sm">${_isTooSel ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ИП БАТЫРХАН (УСН • ҚҚС-сыз)'}</div>
-          <div class="font-mono text-[11px]">${_isTooSel ? 'БИН 231240012624 • БЦК • KZ74 8562 2031 3488 6649' : 'ИИН 990524400862 • Kaspi Bank • KZ69 722S 0000 3719 6548'}</div>
+          <div class="font-extrabold text-sm">${_isTooSel ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ИП ZAURBEK (УСН • ҚҚС-сыз)'}</div>
+          <div class="font-mono text-[11px]">${_isTooSel ? 'БИН 231240012624 • БЦК • KZ74 8562 2031 3488 6649' : 'ИИН 991227301723 • Kaspi Bank • KZ87 722S 0000 5866 6592'}</div>
         </div>
 
         <!-- Delivery Type -->
@@ -2676,13 +2676,13 @@ function renderCheckoutSheet() {
           </div>
         `}
 
-        <!-- Seller Choice (ИП БАТЫРХАН vs ТОО «Electicity SHYM») -->
+        <!-- Seller Choice (ИП ZAURBEK vs ТОО «Electicity SHYM») -->
         <div class="space-y-2">
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${_canChooseSeller ? (state.lang === 'kk' ? 'Сатушыны таңдаңыз (ИП / ТОО)' : 'Выберите продавца (ИП / ТОО)') : (state.lang === 'kk' ? 'Сатушы' : 'Продавец')}</div>
           ${_canChooseSeller ? `
             <div class="grid grid-cols-2 gap-2">
               <button onclick="checkoutDraft.sellerId='ip'; renderCheckoutSheet();" class="p-2.5 rounded-xl border-2 text-left transition ${!_isTooSel ? 'border-amber-500 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--content)]'}">
-                <div class="text-xs font-extrabold">ИП БАТЫРХАН</div>
+                <div class="text-xs font-extrabold">ИП ZAURBEK</div>
                 <div class="text-[10.5px] text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ҚҚС-сыз • Kaspi Bank' : 'Без НДС • Kaspi Bank'}</div>
               </button>
               <button onclick="checkoutDraft.sellerId='too'; renderCheckoutSheet();" class="p-2.5 rounded-xl border-2 text-left transition ${_isTooSel ? 'border-blue-600 bg-blue-600/10' : 'border-[var(--border)] bg-[var(--content)]'}">
@@ -2692,7 +2692,7 @@ function renderCheckoutSheet() {
             </div>
           ` : `
             <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-between text-xs">
-              <div><div class="font-extrabold">ИП БАТЫРХАН</div><div class="text-[10.5px] text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Жеке тұлғаларға тек ИП-дан • ҚҚС-сыз' : 'Для физ. лиц только от ИП • без НДС'}</div></div>
+              <div><div class="font-extrabold">ИП ZAURBEK</div><div class="text-[10.5px] text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Жеке тұлғаларға тек ИП-дан • ҚҚС-сыз' : 'Для физ. лиц только от ИП • без НДС'}</div></div>
               <span class="px-2 py-0.5 rounded brand-amber-soft font-bold text-[10px]">УСН</span>
             </div>
           `}
@@ -2709,7 +2709,7 @@ function renderCheckoutSheet() {
               { id: 'card', title: t('payCard'), sub: t('payCardSub'), badge: 'VISA / GOLD' },
               { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR' },
               { id: 'installment', title: t('payInstall'), sub: t('payInstallSub'), badge: '0·0·12' }
-            ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП БАТЫРХАН • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
+            ].concat(_canChooseSeller ? [{ id: 'invoice', title: (_isTooSel ? (state.lang === 'kk' ? 'Шот бойынша (ТОО • ҚҚС 16%)' : 'По счёту (ТОО • НДС 16%)') : (state.lang === 'kk' ? 'Шот бойынша (ИП • ҚҚС-сыз)' : 'По счёту (ИП • без НДС)')), sub: (_isTooSel ? 'ТОО «Electicity SHYM» • ЭСФ' : 'ИП ZAURBEK • Kaspi Bank'), badge: _isTooSel ? '16%' : 'ИП' }] : []).map(pm => {
               const act = checkoutDraft.payMethod === pm.id;
               return `
                 <button onclick="checkoutDraft.payMethod='${pm.id}'; renderCheckoutSheet();" class="w-full p-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${act ? 'border-[#FF8C00] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'}">
@@ -2820,7 +2820,7 @@ function renderCheckoutSheet() {
               <div class="font-extrabold ${_isTooSel ? 'text-blue-600' : 'text-amber-600'}">${_selObj.name} • ${_isTooSel ? 'ҚҚС 16%' : 'ҚҚС-сыз'}</div>
               <span class="px-1.5 py-0.5 rounded ${_isTooSel ? 'brand-blue-soft' : 'brand-amber-soft'} font-bold">${_isTooSel ? 'Счет / ЭСФ' : 'Счет ИП'}</span>
             </div>
-            <div class="text-[var(--muted-foreground)]">${_isTooSel ? 'БИН 231240012624 • АО «БанкЦентрКредит» • КБе 17 • КНП 710' : 'ИИН/БИН 990524400862 • АО "Kaspi Bank" • КБе 19 • КНП 710'}</div>
+            <div class="text-[var(--muted-foreground)]">${_isTooSel ? 'БИН 231240012624 • АО «БанкЦентрКредит» • КБе 17 • КНП 710' : 'ИИН/БИН 991227301723 • АО "Kaspi Bank" • КБе 19 • КНП 710'}</div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания БСН / ИИН (12 сан)' : 'БИН / ИИН компании (12 цифр)'}</label>
               <input oninput="checkoutDraft.companyBin=this.value.replace(/\D/g,'').slice(0,12)" value="${checkoutDraft.companyBin}" maxlength="12" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
@@ -3165,7 +3165,7 @@ function buyerTypeIcon(t) {
   return bt === 'too' ? '🏢' : (bt === 'ip' ? '🧑‍💼' : '👤');
 }
 function getAllowedSellerId(requested) {
-  if (!isBusinessUser()) return 'ip'; // Жеке тұлғаларға тек ИП БАТЫРХАН!
+  if (!isBusinessUser()) return 'ip'; // Жеке тұлғаларға тек ИП ZAURBEK!
   return requested === 'too' ? 'too' : 'ip';
 }
 function escHtmlAuth(s) {
@@ -3631,7 +3631,7 @@ async function switchAccountType(type) {
   applyUserToCheckout(state.user);
   saveState();
   render();
-  showToast(buyerTypeIcon(type) + ' ' + buyerTypeLabel(type) + (type === 'individual' ? ' — тек ИП БАТЫРХАН' : ' — ИП немесе ТОО таңдауға болады'));
+  showToast(buyerTypeIcon(type) + ' ' + buyerTypeLabel(type) + (type === 'individual' ? ' — тек ИП ZAURBEK' : ' — ИП немесе ТОО таңдауға болады'));
 }
 
 async function logoutUser() {
@@ -3930,14 +3930,14 @@ function buildBuyerInvObj(o) {
     id: o.id,
     date: o.date,
     sellerId: isToo ? 'too' : 'ip',
-    sellerName: isToo ? 'ТОО «Electicity SHYM»' : 'ИП БАТЫРХАН',
-    sellerBin: isToo ? '231240012624' : '990524400862',
+    sellerName: isToo ? 'ТОО «Electicity SHYM»' : 'ИП ZAURBEK',
+    sellerBin: isToo ? '231240012624' : '991227301723',
     sellerKbe: isToo ? '17' : '19',
     knp: '710',
     sellerBank: isToo ? 'АО «БанкЦентрКредит»' : 'АО "Kaspi Bank"',
     sellerBik: isToo ? 'KCJBKZKX' : 'CASPKZKA',
-    sellerIban: isToo ? 'KZ74 8562 2031 3488 6649' : 'KZ69 722S 0000 3719 6548',
-    sellerAddress: isToo ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
+    sellerIban: isToo ? 'KZ74 8562 2031 3488 6649' : 'KZ87 722S 0000 5866 6592',
+    sellerAddress: isToo ? 'Казахстан, Туркестанская область, Сарыагашский район, Акжарский с.о., с. Акжар, ул. О.Турганбек, д. 74' : 'Шымкент г.а., Шымкент, ПЕРЕУЛОК 9-Й БОСТАНДЫК, дом 6',
     sellerPhone: '+7 (702) 210-05-32',
     buyerName: o.companyName || 'Компания',
     buyerBin: o.companyBin || '',
@@ -6646,7 +6646,7 @@ function zbBuildKzInvoiceHtml(inv) {
     + '<div style="margin-top:8px;font-size:11px">Всего наименований ' + (inv.items || []).length + ', на сумму <b>' + zbFmtMoney2(inv.total) + ' KZT</b></div>'
     + '<div style="font-size:12px;font-weight:800;border-bottom:2px solid #111;padding-bottom:8px;margin-top:3px">' + zbEsc(zbAmountToWordsRu(inv.total)) + '</div>'
     + '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;gap:20px">'
-    + '<div><b>' + (isToo ? 'Директор' : 'ИП') + '</b> ____________________ / ' + (isToo ? 'Пулатов Мадиёр Оринбасарович' : 'ИП БАТЫРХАН') + ' /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
+    + '<div><b>' + (isToo ? 'Директор' : 'ИП') + '</b> ____________________ / ' + (isToo ? 'Пулатов Мадиёр Оринбасарович' : 'ИП ZAURBEK') + ' /<div style="font-size:9px;color:#64748b;margin-top:6px">М.П. (Проверка QR: ' + sig + ')</div></div>'
     + '<div style="font-size:9px;color:#64748b;text-align:right;max-width:250px">Отсканируйте QR-код камерой телефона для проверки подлинности счёта и статуса оплаты.<br><span style="font-family:monospace">verify.html?id=' + zbEsc(inv.id) + '</span></div>'
     + '</div>'
     + '<div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">🖨 PDF / Басып шығару</button></div>'

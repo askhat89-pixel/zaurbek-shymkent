@@ -1,5 +1,5 @@
 -- Zaurbek (Shymkent) — Production PostgreSQL / Supabase Schema
--- Compatible with ИП БАТЫРХАН (УСН) & ТОО «Electicity SHYM» (ҚҚС 16%, ЭСФ)
+-- Compatible with ИП ZAURBEK (УСН) & ТОО «Electicity SHYM» (ҚҚС 16%, ЭСФ)
 
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,

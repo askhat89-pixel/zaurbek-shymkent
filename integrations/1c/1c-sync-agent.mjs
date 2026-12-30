@@ -4,7 +4,7 @@
  * Zero dependencies (Node.js 20/22+ built-in fetch).
  *
  * Қолдау көрсетілетін 3 база:
- *   1) ip     — ИП БАТЫРХАН           (ONEC_BASE1_URL / ONEC_ODATA_URL)
+ *   1) ip     — ИП ZAURBEK           (ONEC_BASE1_URL / ONEC_ODATA_URL)
  *   2) too    — ТОО «Electicity SHYM» (ONEC_BASE2_URL)
  *   3) store2 — Екінші қойма / дүкен  (ONEC_BASE3_URL)
  *
@@ -53,7 +53,7 @@ function buildBasesConfig() {
 
   const bases = [];
   const defs = [
-    { n: 1, key: 'ip', label: 'ИП БАТЫРХАН', fallbackUrl: process.env.ONEC_ODATA_URL || '' },
+    { n: 1, key: 'ip', label: 'ИП ZAURBEK', fallbackUrl: process.env.ONEC_ODATA_URL || '' },
     { n: 2, key: 'too', label: 'ТОО «Electicity SHYM»', fallbackUrl: '' },
     { n: 3, key: 'store2', label: 'Екінші қойма/дүкен', fallbackUrl: '' },
   ];
@@ -78,7 +78,7 @@ function buildBasesConfig() {
   if (!bases.length) {
     bases.push({
       key: 'ip',
-      label: 'ИП БАТЫРХАН',
+      label: 'ИП ZAURBEK',
       odataUrl: 'http://localhost/ut/odata/standard.odata',
       odataUser: defaultUser,
       odataPass: defaultPass,

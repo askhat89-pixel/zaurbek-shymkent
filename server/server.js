@@ -66,15 +66,15 @@ function clearSellerLoginFail(key) { sellerLoginAttempts.delete(key); }
 const ENTITIES = {
   ip: {
     id: 'ip',
-    name: 'ИП БАТЫРХАН',
+    name: 'ИП ZAURBEK',
     taxMode: 'УСН (ҚҚС-сыз)',
-    bin: '990524400862',
+    bin: '991227301723',
     kbe: '19',
     knp: '710',
     bank: 'АО "Kaspi Bank"',
     bik: 'CASPKZKA',
-    iban: 'KZ69 722S 0000 3719 6548',
-    address: 'Шымкент г.а., Шымкент, ул. Еримбетова, д. 38А',
+    iban: 'KZ87 722S 0000 5866 6592',
+    address: 'Шымкент г.а., Шымкент, ПЕРЕУЛОК 9-Й БОСТАНДЫК, дом 6',
     phone: '+7 (702) 210-05-32',
     vatRate: 0,
   },
@@ -884,7 +884,7 @@ const server = http.createServer(async (req, res) => {
       const sessionUser = await store.getSessionUser(getBearer());
       const rawBuyerType = body.buyerType || (sessionUser ? sessionUser.accountType : (isInvoice ? 'too' : 'individual'));
       const buyerType = ['ip', 'too', 'company'].includes(rawBuyerType) ? (rawBuyerType === 'company' ? 'too' : rawBuyerType) : 'individual';
-      // Business rule: Individuals buy ONLY from ИП БАТЫРХАН; ИП & ТОО buyers can choose ИП or ТОО!
+      // Business rule: Individuals buy ONLY from ИП ZAURBEK; ИП & ТОО buyers can choose ИП or ТОО!
       const sellerId = buyerType === 'individual' ? 'ip' : (body.sellerId === 'ip' ? 'ip' : (body.sellerId === 'too' ? 'too' : (isInvoice ? 'too' : 'ip')));
       const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
       if (!items.length) return sendJson(res, 400, { error: 'Себет бос' });

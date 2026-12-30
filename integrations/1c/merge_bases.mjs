@@ -1,7 +1,7 @@
 /**
  * Zaurbek.kz — 3-base 1C 8.3 Product Deduplication & Stock Sum Engine
  * Bases:
- *   1. ip     — ИП БАТЫРХАН
+ *   1. ip     — ИП ZAURBEK
  *   2. too    — ТОО «Electicity SHYM»
  *   3. store2 — Екінші қойма / дүкен
  *
@@ -131,7 +131,7 @@ export function mergeProductsAcrossBases(items) {
 
       const prevB = basesMap[e.baseKey];
       basesMap[e.baseKey] = {
-        label: e.baseLabel || (e.baseKey === 'too' ? 'ТОО «Electicity SHYM»' : e.baseKey === 'store2' ? 'Екінші қойма' : 'ИП БАТЫРХАН'),
+        label: e.baseLabel || (e.baseKey === 'too' ? 'ТОО «Electicity SHYM»' : e.baseKey === 'store2' ? 'Екінші қойма' : 'ИП ZAURBEK'),
         stock: (prevB ? prevB.stock : 0) + st,
         price: pr || (prevB ? prevB.price : 0),
         costPrice: cp || (prevB ? prevB.costPrice : 0),

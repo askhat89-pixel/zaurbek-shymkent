@@ -4,7 +4,7 @@ Zaurbek.kz — 1С 8.3 (3 база) Excel (.xlsx) / CSV импорттау жә�
 Сыртқы кітапханасыз жұмыс істейді (тек Python 3 stdlib).
 
 Базалар:
-  --ip     1-база: ИП БАТЫРХАН (.xlsx немесе .csv)
+  --ip     1-база: ИП ZAURBEK (.xlsx немесе .csv)
   --too    2-база: ТОО «Electicity SHYM» (.xlsx немесе .csv)
   --store2 3-база: Екінші қойма/дүкен (.xlsx немесе .csv)
 
@@ -29,7 +29,7 @@ from pathlib import Path
 
 BASE_PRIORITY = {'ip': 1, 'store2': 2, 'too': 3}
 BASE_LABELS = {
-    'ip': 'ИП БАТЫРХАН',
+    'ip': 'ИП ZAURBEK',
     'too': 'ТОО «Electicity SHYM»',
     'store2': 'Екінші қойма/дүкен',
 }
@@ -370,7 +370,7 @@ def push_to_api(products: list[dict], api_base: str, api_key: str, batch_size: i
 
 def main():
     ap = argparse.ArgumentParser(description='Merge 1–3 1C 8.3 Excel/CSV exports into unified Zaurbek cards with summed stock')
-    ap.add_argument('--ip', help='1-база: ИП БАТЫРХАН (.xlsx / .csv)')
+    ap.add_argument('--ip', help='1-база: ИП ZAURBEK (.xlsx / .csv)')
     ap.add_argument('--too', help='2-база: ТОО «Electicity SHYM» (.xlsx / .csv)')
     ap.add_argument('--store2', help='3-база: Екінші қойма/дүкен (.xlsx / .csv)')
     ap.add_argument('--out', help='Save merged JSON preview to file')

@@ -200,7 +200,7 @@ r = await req('GET', '/api/seller/me', { headers: { Authorization: `Bearer ${adm
 assert.equal(r.status, 401);
 console.log('   OK: Seller auth, RBAC, allowlist revocation & logout verified');
 
-console.log('13) Buyer×Seller routing rule (individual forced to ИП БАТЫРХАН)...');
+console.log('13) Buyer×Seller routing rule (individual forced to ИП ZAURBEK)...');
 r = await req('POST', '/api/orders', {
   body: {
     buyerType: 'individual',
@@ -214,7 +214,7 @@ r = await req('POST', '/api/orders', {
 assert.equal(r.status, 201);
 assert.equal(r.json.order.sellerId, 'ip');
 assert.equal(r.json.order.vat16, 0);
-console.log('   OK: Individual routed strictly to ИП БАТЫРХАН (ҚҚС-сыз)');
+console.log('   OK: Individual routed strictly to ИП ZAURBEK (ҚҚС-сыз)');
 
 console.log('14) Freedom Pay callback signature verification & order auto-unlock...');
 const { computeFreedomSig } = await import('./payments.js');
