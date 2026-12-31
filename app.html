@@ -2819,10 +2819,17 @@ function renderCheckoutSheet() {
         ${checkoutDraft.payMethod === 'qr' ? `
           <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-4 text-center space-y-3">
             <div class="text-xs font-extrabold text-emerald-700">🇰🇿 ${state.lang === 'kk' ? 'Бірыңғай банкаралық QR (ҚР Ұлттық Банкі • МСМП)' : 'Единый межбанковский QR (Нацбанк РК • МСМП)'}</div>
-            <div class="inline-flex bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="inline-flex bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm">
               ${generateQrSvg(total)}
             </div>
             <div class="text-sm font-extrabold tabular-nums">${fmt(total)} • ИП ZAURBEK</div>
+            <div class="text-[11px] font-semibold text-emerald-800 rounded-xl p-2" style="background:#ecfdf5;border:1px solid #a7f3d0">
+              📱 ${state.lang === 'kk' ? 'Екінші телефон керек емес! Төменнен «QR сақтау» басып, өз банкіңізде «QR → Галерея» арқылы төлеңіз немесе «Kaspi.kz-те ашу» басыңыз.' : 'Второй телефон не нужен! Нажмите «Сохранить QR» и откройте в банке «QR → Галерея», либо нажмите «Открыть в Kaspi.kz».'}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="zbSaveQrImage(${Math.round(total)}, '')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border border-[var(--border)] bg-[var(--card)]">📥 ${state.lang === 'kk' ? 'QR сақтау (галерея)' : 'Сохранить QR'}</button>
+              <button type="button" onclick="zbShareQrImage(${Math.round(total)}, '', DEFAULT_KASPI_PAY_LINK)" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border border-[var(--border)] bg-[var(--card)]">📤 ${state.lang === 'kk' ? 'Бөлісу / Жіберу' : 'Поделиться QR'}</button>
+            </div>
             <div class="flex flex-wrap justify-center gap-1.5">
               ${KZ_UNIFIED_QR_BANKS.map(bn => `<span style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--foreground)">${bn}</span>`).join('')}
             </div>
@@ -2961,22 +2968,92 @@ function startQrTimer() {
   }, 1000);
 }
 
-function generateQrSvg(seed) {
-  const n = 13, cell = 10;
-  let rects = '';
-  const corner = (x, y) => `
-    <rect x="${x * cell}" y="${y * cell}" width="${3 * cell}" height="${3 * cell}" fill="none" stroke="#0f172a" stroke-width="${cell * 0.65}"/>
-    <rect x="${(x + 1) * cell}" y="${(y + 1) * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>
-  `;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      if ((x < 4 && y < 4) || (x > n - 5 && y < 4) || (x < 4 && y > n - 5)) continue;
-      if (((x * 37 + y * 91 + seed) * 17) % 11 < 5) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell - 0.5}" height="${cell - 0.5}" rx="1.5" fill="#0f172a"/>`;
-    }
+function generateQrSvg(seed, sizePx = 184) {
+  return `<img src="images/zaurbek-kaspi-qr.png" alt="ИП ZAURBEK Kaspi Pay / Бірыңғай QR" width="${sizePx}" height="${sizePx}" style="width:${sizePx}px;height:${sizePx}px;display:block;border-radius:12px;object-fit:contain" />`;
+}
+
+async function zbBuildQrCardBlob(amount, orderId) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = 760, h = 920;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 34px Roboto, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ИП ZAURBEK • Бірыңғай QR / Kaspi Pay', w / 2, 62);
+        ctx.drawImage(img, 60, 88, 640, 640);
+        const amtText = amount ? (Number(amount).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸') : '';
+        const sub = [amtText, orderId ? ('#' + orderId) : ''].filter(Boolean).join('  •  ');
+        if (sub) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 42px Roboto, Arial, sans-serif';
+          ctx.fillText(sub, w / 2, 790);
+        }
+        ctx.fillStyle = '#475569';
+        ctx.font = '22px Roboto, Arial, sans-serif';
+        ctx.fillText('Kaspi • Halyk • Freedom • БЦК • Forte • Bereke • Home • RBK', w / 2, 845);
+        ctx.fillStyle = '#047857';
+        ctx.font = 'bold 22px Roboto, Arial, sans-serif';
+        ctx.fillText('Банк қосымшасы → QR сканер → Галереядан таңдау', w / 2, 885);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png');
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('QR load failed'));
+    img.src = 'images/zaurbek-kaspi-qr.png';
+  });
+}
+
+async function zbSaveQrImage(amount, orderId) {
+  if (amount) { try { navigator.clipboard?.writeText(String(Math.round(amount))); } catch (e) {} }
+  try {
+    const blob = await zbBuildQrCardBlob(amount, orderId);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zaurbek-qr${orderId ? '-' + orderId : ''}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(state.lang === 'kk'
+      ? '✓ QR сақталды! Енді банкіңізде: QR сканер → Галерея таңдаңыз'
+      : '✓ QR сохранён! Откройте ваш банк: QR сканер → Галерея');
+  } catch (e) {
+    const a = document.createElement('a');
+    a.href = 'images/zaurbek-kaspi-qr.png';
+    a.download = 'zaurbek-kaspi-qr.png';
+    a.click();
+    showToast(state.lang === 'kk' ? '✓ QR суреті жүктелді' : '✓ QR изображение загружено');
   }
-  const sz = n * cell;
-  const pad = Math.round(cell * 3.4);
-  return `<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}">${corner(0, 0)}${corner(n - 3, 0)}${corner(0, n - 3)}${rects}<rect x="${4.6 * cell}" y="${4.6 * cell}" width="${3.8 * cell}" height="${3.8 * cell}" rx="6" fill="#ffffff"/></svg><div style="position:absolute;width:${pad}px;height:${pad}px;border-radius:8px;background:#ffffff;border:1.5px solid #e2e8f0;padding:3px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(15,23,42,0.12)"><img src="icons/zaurbek-mark.png" alt="Zaurbek" style="width:100%;height:100%;object-fit:contain;display:block" /></div></div>`;
+}
+
+async function zbShareQrImage(amount, orderId, payUrl) {
+  const link = payUrl || DEFAULT_KASPI_PAY_LINK;
+  const amtText = amount ? (Number(amount).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸') : '';
+  const text = `ИП ZAURBEK${orderId ? ' • Тапсырыс #' + orderId : ''}${amtText ? ' • ' + amtText : ''}\nKaspi Pay / Бірыңғай QR: ${link}`;
+  try {
+    const blob = await zbBuildQrCardBlob(amount, orderId);
+    const file = new File([blob], `zaurbek-qr${orderId ? '-' + orderId : ''}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: 'ИП ZAURBEK — QR төлем', text, files: [file] });
+      return;
+    }
+    if (navigator.share) {
+      await navigator.share({ title: 'ИП ZAURBEK — QR төлем', text, url: link });
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  try { navigator.clipboard?.writeText(link); } catch (e) {}
+  await zbSaveQrImage(amount, orderId);
 }
 
 const DEFAULT_KASPI_PAY_LINK = 'https://pay.kaspi.kz/pay/lknrghn3';
@@ -3271,24 +3348,35 @@ function processPayment() {
         const payUrl = initRes && initRes.redirectUrl ? initRes.redirectUrl : '';
         const btnBg = pmNow === 'halyk' ? 'bg-emerald-600 text-white' : (pmNow === 'freedompay' ? 'bg-blue-600 text-white' : 'brand-red');
         const bankAppName = apiProvider === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
-        if (payUrl) {
+        if (payUrl && pmNow !== 'qr') {
           setTimeout(() => { try { window.location.href = payUrl; } catch (e) {} }, 250);
         }
-        const qrBankHtml = (apiProvider === 'kaspi' && !isInstallKaspi)
-          ? `<div class="text-[11px] text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5"><b>${state.lang === 'kk' ? 'Бірыңғай QR (Қазақстан банктері):' : 'Единый QR (все банки РК):'}</b><br>${KZ_UNIFIED_QR_BANKS.join(' • ')}</div>`
+        const showRealQrBlock = (apiProvider === 'kaspi' && !isInstallKaspi);
+        const qrImgHtml = showRealQrBlock
+          ? `<div class="inline-flex bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">${generateQrSvg(order.total, 168)}</div>`
+          : `<div class="text-4xl">${apiProvider === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>`;
+        const qrActionsHtml = showRealQrBlock
+          ? `<div class="grid grid-cols-2 gap-2">
+               <button type="button" onclick="zbSaveQrImage(${Math.round(order.total)}, '${order.id}')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border border-[var(--border)] bg-[var(--content)]">📥 ${state.lang === 'kk' ? 'QR сақтау (галерея)' : 'Сохранить QR'}</button>
+               <button type="button" onclick="zbShareQrImage(${Math.round(order.total)}, '${order.id}', '${escHtmlAuth(payUrl)}')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border border-[var(--border)] bg-[var(--content)]">📤 ${state.lang === 'kk' ? 'Бөлісу / Жіберу' : 'Поделиться QR'}</button>
+             </div>`
+          : '';
+        const qrBankHtml = showRealQrBlock
+          ? `<div class="text-[11px] text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5"><b>${state.lang === 'kk' ? 'Бірыңғай QR (1 телефонмен төлеу):' : 'Единый QR (оплата с 1 телефона):'}</b><br>${state.lang === 'kk' ? 'Kaspi.kz үшін жоғарыдағы батырманы басыңыз. Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK, Altyn банктері үшін «QR сақтау» басып → банкіңізде «QR → Галерея» таңдаңыз.' : 'Для Kaspi.kz нажмите кнопку выше. Для Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK, Altyn нажмите «Сохранить QR» → в банке выберите «QR → Галерея».'}</div>`
           : '';
         const instHint = isInstallKaspi
           ? (state.lang === 'kk' ? `Kaspi.kz ашылған соң <b>${fmt(order.total)}</b> сомасын енгізіп, <b>«Бөліп төлеу 0·0·${order.installTerm}»</b> немесе <b>«Kaspi Red»</b> таңдаңыз.` : `После открытия Kaspi.kz введите сумму <b>${fmt(order.total)}</b> и выберите <b>«Рассрочка 0·0·${order.installTerm}»</b> или <b>«Kaspi Red»</b>.`)
-          : (initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп Kaspi Pay / Бірыңғай QR арқылы төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите через Kaspi Pay / Единый QR. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.'));
+          : (initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.'));
         showSheet(`
-          <div class="p-6 text-center space-y-4">
-            <div class="text-4xl">${apiProvider === 'kaspi' ? '🟥' : pmNow === 'halyk' ? '🟩' : '🟦'}</div>
+          <div class="p-5 text-center space-y-3.5">
+            ${qrImgHtml}
             <div class="space-y-1">
               <h3 class="text-lg font-extrabold">${order.payLabel}</h3>
               <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Тапсырыс #' + order.id + ' • ИП ZAURBEK' : 'Заказ #' + order.id + ' • ИП ZAURBEK'}</div>
               <button type="button" onclick="copyText('${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-base font-black tabular-nums">${fmt(order.total)} <span class="text-[11px] font-bold text-blue-600">📋 ${state.lang === 'kk' ? 'көшіру' : 'копировать'}</span></button>
             </div>
             ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? (isInstallKaspi ? 'қосымшасында бөліп төлеу' : 'қосымшасында төлеу') : (isInstallKaspi ? 'оформить рассрочку' : 'оплатить в приложении')}</a>` : ''}
+            ${qrActionsHtml}
             ${qrBankHtml}
             <div class="text-xs text-amber-600 font-semibold">${instHint}</div>
             <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>

@@ -1,45 +1,45 @@
 {
-  "updatedAt": "2026-12-30T16:57:09Z",
-  "version": "1.3.2",
-  "commit": "v1.3.2-smooth-checkout-qr-logo-installment-bottom",
+  "updatedAt": "2026-12-31T07:53:01Z",
+  "version": "1.3.3",
+  "commit": "v1.3.3-real-qr-1phone-save-share-deeplink",
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "version": "1.3.2",
-      "versionCode": 16,
+      "version": "1.3.3",
+      "versionCode": 17,
       "buildType": "release-apk",
-      "sha256": "8eb6f512bc4ef5dbac7b18a5548a40cfa6f40ae607c61049ddbc3bfb2a33f2c5",
-      "size": 5785591,
-      "caption": "Заурбек v1.3.2 Release • Төлем ауыстырғанда бет секірмейді, QR ортасында жаңа Заурбек логосы, Бөліп төлеу төменде"
+      "sha256": "6df591736535ad1393eaab6216e0cd6e37e560d0fb9a6e65b73155e9f639e727",
+      "size": 5802584,
+      "caption": "Заурбек v1.3.3 Release • Нақты оқылатын Kaspi/Бірыңғай QR, 1 телефонмен төлеу (Kaspi ашу, Галереяға сақтау, Бөлісу)"
     },
     {
       "name": "zaurbek-seller.apk",
-      "version": "1.3.2",
-      "versionCode": 17,
+      "version": "1.3.3",
+      "versionCode": 18,
       "buildType": "release-apk",
-      "sha256": "21dc42fbcac4962ffc2a0d547978cf7efc7104fce6467db1c58fb6e513e74d03",
-      "size": 5828002,
-      "caption": "Заурбек Сатушы PRO v1.3.2 Release"
+      "sha256": "1788e005d832d7bfeaedd9e8e3be8c7e4165908e6567e3df081917bb030003bb",
+      "size": 5843639,
+      "caption": "Заурбек Сатушы PRO v1.3.3 Release"
     }
   ],
   "playBundles": [
     {
       "name": "zaurbek-buyer-release.aab",
-      "version": "1.3.2",
-      "versionCode": 16,
+      "version": "1.3.3",
+      "versionCode": 17,
       "buildType": "release-aab",
-      "sha256": "4212a506f04392d94beca4f55eb9b1b82fc7c0ac107f30852a43e3221cf53ee6",
-      "size": 5581848,
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.2)"
+      "sha256": "4f02cdeee7a7a719f38c9567dabcff83fa5ba7e955b6734beccedbd1cb5c1f0e",
+      "size": 5597075,
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.3)"
     },
     {
       "name": "zaurbek-seller-release.aab",
-      "version": "1.3.2",
-      "versionCode": 17,
+      "version": "1.3.3",
+      "versionCode": 18,
       "buildType": "release-aab",
-      "sha256": "9cb2d1800cd9ad9fb8aa3715ab29b06e44ef6bf6d03e06a35c95e5e6681bec5f",
-      "size": 5627274,
-      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.2)"
+      "sha256": "59da7a8d292902cf2bef25d1bc1478d6b87de8ec674bc10f914cdac355ca133a",
+      "size": 5641148,
+      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.3)"
     }
   ]
 }
