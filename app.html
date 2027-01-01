@@ -4295,6 +4295,10 @@ function buildBuyerInvObj(o) {
       price: pr ? Number(pr.price) : 0
     };
   });
+  const delivFee = o.deliveryType !== 'pickup' ? Number(o.deliveryFee || 0) : 0;
+  if (delivFee > 0 && !items.some(x => x && x.code === 'DELIV')) {
+    items.push({ code: 'DELIV', title: 'Услуга доставки (г. Шымкент) / Жеткізу қызметі', unit: 'усл.', qty: 1, price: delivFee });
+  }
   return {
     id: o.id,
     date: o.date,
