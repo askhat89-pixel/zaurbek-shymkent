@@ -610,13 +610,6 @@
         <div id="authErrorBox" class="zb-auth-err" style="display:none"></div>
         <div id="authModeBadge" style="font-size:11px;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span id="authModeText">● Қорғалған кіру</span>
-          <button type="button" onclick="toggleAuthServerBox()" style="border:none;background:transparent;color:#E07000;font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline" id="authSrvToggle">☁️ Сервер</button>
-        </div>
-
-        <div id="authServerBox" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px;gap:6px;flex-direction:column">
-          <label for="authServerUrl" style="font-size:10.5px;font-weight:700;color:#475569">Backend Server URL (міндетті емес):</label>
-          <input id="authServerUrl" type="url" placeholder="https://api.zaurbek.kz" class="zb-auth-input" style="font-size:12px;padding:8px 10px;font-family:monospace" />
-          <div style="font-size:10px;color:#64748b;line-height:1.35">Сервер URL қосылса, авторизация 100% сервер жағынан тексеріледі.</div>
         </div>
 
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:600;color:#334155">
@@ -707,9 +700,7 @@
             <button onclick="syncFromBuyer(true)" class="w-8 h-8 rounded-lg bg-[var(--content)] border border-[var(--border)] flex items-center justify-center" title="Sync">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             </button>
-            <button onclick="sellerLogout()" class="w-8 h-8 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center" title="Шығу / Выйти" aria-label="Шығу">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </button>
+            <button id="sellerHeaderLogoutBtn" onclick="sellerLogout()" class="px-2.5 h-8 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-bold flex items-center justify-center whitespace-nowrap" title="Шығу / Выйти" aria-label="Шығу">Шығу</button>
           </div>
         </div>
 
@@ -1305,6 +1296,7 @@ function updateAuthGateLang() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('authLangBtn', kk ? 'ҚАЗ' : 'РУС');
   set('authGateSub', kk ? 'Тек рұқсаты бар қызметкерлерге' : 'Только для сотрудников с доступом');
+  set('sellerHeaderLogoutBtn', kk ? 'Шығу' : 'Выйти');
   set('authGateNotice', kk
     ? '🔒 Бұл панельге тек әкімші рұқсат берген телефон нөмірі мен PIN/құпиясөз арқылы кіруге болады.'
     : '🔒 Доступ только по номеру телефона и PIN/паролю, одобренному администратором.');
@@ -1352,6 +1344,7 @@ function lockSellerApp(errorMsg = '') {
   setAuthError(errorMsg);
   const p = document.getElementById('authPassInput');
   if (p) p.value = '';
+  if (typeof syncSellerGateRemembered === 'function') syncSellerGateRemembered();
 }
 
 function unlockSellerApp() {
@@ -1362,6 +1355,7 @@ function unlockSellerApp() {
   if (shell) shell.style.display = 'flex';
   if (aside && window.innerWidth >= 1024) aside.style.display = '';
   setAuthError('');
+  try { sessionStorage.setItem('zb_seller_unlocked', '1'); } catch (e) {}
   syncFromBuyer(false);
   render();
   if (getSellerApiBase() && getSellerSession()?.role === 'admin') {
@@ -1410,7 +1404,12 @@ async function submitSellerLogin(e) {
         const st = getLockoutState();
         const nf = (st.fails || 0) + 1;
         setLockoutState(nf >= 5 ? { fails: 0, until: Date.now() + 60000 } : { fails: nf, until: 0 });
-        setAuthError(j.error || (kk ? 'Кіру рұқсаты жоқ немесе қате құпиясөз' : 'Нет доступа или неверный пароль'));
+        const rawErr = String(j.error || '');
+        const hasKk = /[әғқңөұүһі]/i.test(rawErr) || /қате|рұқсат|күтіңіз|бұғат|табылмады/i.test(rawErr);
+        const ruErr = /көп|күтіңіз|бұғат/i.test(rawErr)
+          ? 'Слишком много неверных попыток. Подождите немного.'
+          : (/рұқсат|өшір/i.test(rawErr) ? 'Нет доступа или аккаунт отключён' : 'Неверный номер телефона или пароль');
+        setAuthError(kk ? (rawErr || 'Кіру рұқсаты жоқ немесе қате құпиясөз') : (rawErr && !hasKk ? rawErr : ruErr));
         return;
       }
       setLockoutState({ fails: 0, until: 0 });
@@ -1418,7 +1417,7 @@ async function submitSellerLogin(e) {
       saveSellerSession({ ...j.sellerUser, mode: 'online' });
       if (window.ZB_SEC) {
         const rem = document.getElementById('authRememberChk')?.checked !== false;
-        if (rem) window.ZB_SEC.rememberAccount(phone, j.sellerUser.name || phone);
+        if (rem) window.ZB_SEC.rememberAccount(phone, j.sellerUser.name || phone, pass);
         else window.ZB_SEC.clearRemember();
       }
       unlockSellerApp();
@@ -1450,6 +1449,11 @@ async function submitSellerLogin(e) {
     }
     setLockoutState({ fails: 0, until: 0 });
     saveSellerSession({ phone: user.phone, name: user.name || user.phone, role: user.role === 'admin' ? 'admin' : 'manager', mode: 'local' });
+    if (window.ZB_SEC) {
+      const rem = document.getElementById('authRememberChk')?.checked !== false;
+      if (rem) window.ZB_SEC.rememberAccount(phone, user.name || phone, pass);
+      else window.ZB_SEC.clearRemember();
+    }
     unlockSellerApp();
     showToast(kk ? `Қош келдіңіз, ${user.name || user.phone}!` : `Добро пожаловать, ${user.name || user.phone}!`);
   } catch (err) {
@@ -1800,9 +1804,39 @@ function showToast(msg) {
   clearTimeout(window._t);
   window._t = setTimeout(() => el.classList.add('hidden'), 2000);
 }
-function copyText(txt) {
-  try { navigator.clipboard.writeText(txt); } catch (e) {}
-  showToast(`${t('copied')}: ${txt}`);
+function copyText(txt, toastLabel) {
+  const s = String(txt || '');
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, s.length);
+      document.execCommand('copy');
+      ta.remove();
+      return true;
+    } catch (e) { return false; }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(s).catch(() => fallback());
+  } else {
+    fallback();
+  }
+  const short = toastLabel || (s.length > 60 ? s.slice(0, 57) + '…' : s);
+  showToast(`${t('copied')}: ${short}`);
+}
+function copyEntityRequisites(entityId) {
+  const e = ENTITIES && ENTITIES[entityId];
+  if (!e) return;
+  const addr = e.id === 'too'
+    ? 'Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, д. 74 • Директор: Пулатов Мадиёр Оринбасарович'
+    : 'Шымкент қ., Арғынбеков көш., 5/7, 1–2 қабат';
+  const full = `${e.name}\nБИН/ИИН: ${e.bin} | КБе: ${e.kbe}\nИИК: ${e.iban}\nБанк: ${e.bank} | БИК: ${e.bik}\nАдрес: ${addr}`;
+  copyText(full, e.name);
 }
 
 function filteredOrders() {
@@ -2235,7 +2269,7 @@ function renderStore() {
             <div class="font-bold truncate">${escAttr(sess?.name || '')}</div>
             <div class="font-mono text-[11px] text-[var(--muted-foreground)]">${escAttr(fmtSellerPhone(sess?.phone || ''))} • ${isOnline ? 'Online API' : 'Local PIN'}</div>
           </div>
-          <button onclick="sellerLogout()" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-600 font-bold">🔒 ${isKk ? 'Шығу' : 'Выйти'}</button>
+          <button onclick="sellerLogout()" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-600 font-bold">${isKk ? 'Шығу' : 'Выйти'}</button>
         </div>
 
         ${isAdmin ? `
@@ -2307,7 +2341,7 @@ function renderStore() {
           <div class="font-mono text-[var(--muted-foreground)]">ИИК: ${e.iban}</div>
           <div class="text-[var(--muted-foreground)]">${e.bank} • БИК: ${e.bik}</div>
           <div class="text-[var(--muted-foreground)]">${e.id === "too" ? "Туркестанская обл., Сарыагашский р-н, с. Акжар, ул. О.Турганбек, д. 74 • Директор: Пулатов Мадиёр Оринбасарович" : "Шымкент қ., Арғынбеков көш., 5/7, 1–2 қабат"}</div>
-          <button onclick="copyText('${e.name} | БИН: ${e.bin} | ИИК: ${e.iban} | ${e.bank}')" class="mt-1 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-semibold">${state.lang === 'kk' ? 'Реквизитті көшіру' : 'Копировать реквизиты'}</button>
+          <button type="button" onclick="copyEntityRequisites('${e.id}')" class="mt-1 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] font-semibold">${state.lang === 'kk' ? 'Реквизитті көшіру' : 'Копировать реквизиты'}</button>
         </div>
       `).join('')}
 
@@ -6057,36 +6091,56 @@ function scrollAppToTop() {
 </script>
 <script>
 function sellerQuickUnlock() {
+  const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
+  const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
+  if (!sc.pinEnabled) {
+    if (typeof showToast === 'function') showToast(state.lang === 'ru' ? 'Сначала установите 4-значный PIN в настройках' : 'Алдымен баптаулардан 4 сандық PIN орнатыңыз');
+    return;
+  }
+  if (!getSellerSession() && !(sc.remember && sc.savedLogin && savedPass)) {
+    if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Сначала войдите 1 раз по номеру и паролю' : 'Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз');
+    return;
+  }
   if (window.ZB_SEC) window.ZB_SEC.lockNow();
 }
 function sellerQuickFaceId() {
   const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
-  if (!getSellerSession()) {
-    if (typeof setAuthError === 'function') setAuthError('Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз');
+  const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
+  const hasSess = Boolean(getSellerSession());
+  const hasSavedCreds = Boolean(sc.remember && sc.savedLogin && savedPass);
+  if (!hasSess && !hasSavedCreds) {
+    if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Сначала войдите 1 раз по номеру и паролю' : 'Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз');
     return;
   }
-  if (!sc.bioEnabled) {
-    if (typeof showToast === 'function') showToast('Face ID баптаулардан қосылмаған');
-    return;
-  }
+  const completeUnlock = () => {
+    if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
+    if (hasSess) {
+      if (typeof unlockSellerApp === 'function') unlockSellerApp();
+      if (typeof showToast === 'function') showToast(state.lang === 'ru' ? '✓ Face ID / Отпечаток подтверждён!' : '✓ Face ID / Саусақ ізі расталды!');
+      return;
+    }
+    const ph = document.getElementById('authPhoneInput');
+    const pw = document.getElementById('authPassInput');
+    if (ph) {
+      ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
+      if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
+    }
+    if (pw) pw.value = savedPass;
+    if (typeof submitSellerLogin === 'function') submitSellerLogin();
+  };
   if (window.ZB_SEC && window.ZB_SEC.isNativeBio()) {
     window.__zbBiometricResult = function (ok, err) {
       if (ok) {
-        if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
-        const gate = document.getElementById('sellerAuthGate');
-        if (gate) gate.style.display = 'none';
-        const wrap = document.getElementById('sellerPageWrap');
-        if (wrap) wrap.style.display = '';
-        if (typeof render === 'function') render();
-        if (typeof showToast === 'function') showToast('✓ Face ID расталды!');
+        completeUnlock();
       } else if (err && err !== 'canceled') {
-        if (typeof setAuthError === 'function') setAuthError('Face ID расталмады — PIN кодты немесе құпиясөзді қолданыңыз');
+        if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Биометрия не подтверждена — введите пароль' : 'Face ID / саусақ ізі расталмады — құпиясөзбен кіріңіз');
       }
     };
-    window.ZaurbekBiometric.authenticate('Заурбек PRO — Face ID', 'Кіруді Face ID арқылы растаңыз');
+    window.ZaurbekBiometric.authenticate('Заурбек PRO', state.lang === 'ru' ? 'Подтвердите вход через Face ID или отпечаток пальца' : 'Face ID немесе саусақ ізімен кіруді растаңыз');
     return;
   }
-  if (window.ZB_SEC) window.ZB_SEC.showLock(true);
+  if (hasSess && window.ZB_SEC) { window.ZB_SEC.showLock(true); return; }
+  if (hasSavedCreds) { completeUnlock(); return; }
 }
 function openSellerSecurityModal() {
   const isKk = state.lang !== 'ru';
@@ -6096,14 +6150,14 @@ function openSellerSecurityModal() {
     <div class="p-4 space-y-3.5 text-xs pb-6">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="font-extrabold text-base">🔐 ${isKk ? 'PIN / Face ID (30 мин авто-бұғат)' : 'PIN / Face ID (авто 30 мин)'}</h3>
-          <div class="text-[var(--muted-foreground)]">${isKk ? 'Сатушы PRO жабылған соң 30 минуттан кейін сұрайды' : 'Запрашивается через 30 мин'}</div>
+          <h3 class="font-extrabold text-base">🔐 ${isKk ? 'Қауіпсіздік: PIN, Face ID, Құпиясөз' : 'Безопасность: PIN, Face ID, Пароль'}</h3>
+          <div class="text-[var(--muted-foreground)]">${isKk ? 'Сатушы PRO — жылдам кіру және құпиясөзді ауыстыру' : 'Продавец PRO — быстрый вход и смена пароля'}</div>
         </div>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold">×</button>
       </div>
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
-        <div class="font-bold text-sm">1. 4 сандық PIN код</div>
-        <input id="sellerNewPin" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-center text-lg tracking-[0.4em]" />
+        <div class="font-bold text-sm">1. ${isKk ? '4 сандық PIN-кодпен кіру' : 'Вход по 4-значному PIN-коду'}</div>
+        <input id="sellerNewPin" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-center text-lg tracking-[0.4em]" />
         <div class="grid grid-cols-2 gap-2">
           <button onclick="saveSellerPin()" class="py-2.5 rounded-xl seller-brand font-bold">${isKk ? 'PIN сақтау' : 'Сохранить PIN'}</button>
           ${sc.pinEnabled ? `<button onclick="window.ZB_SEC.disablePin(); render(); openSellerSecurityModal();" class="py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">${isKk ? 'Өшіру' : 'Выкл'}</button>` : `<button onclick="closeModal()" class="py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">${isKk ? 'Жабу' : 'Закрыть'}</button>`}
@@ -6111,14 +6165,50 @@ function openSellerSecurityModal() {
       </div>
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3">
         <div>
-          <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізі (PIN-кодтан бөлек)' : 'Отпечаток (отдельно от PIN)'}</div>
-          <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? 'Қолжетімді ✓' : 'Android APK ішінде толық істейді'}</div>
+          <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізімен кіру' : 'Вход по отпечатку'}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? (isKk ? 'Қолжетімді ✓' : 'Доступно ✓') : (isKk ? 'Қосымшада (APK / iOS) толық істейді' : 'Работает в приложении (APK / iOS)')}</div>
         </div>
-        <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? '✓ Face ID қосылды' : 'Өшірілді');" style="width:20px;height:20px;accent-color:#FF8C00" />
+        <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? '✓ Face ID / Саусақ ізі қосылды' : 'Өшірілді');" style="width:20px;height:20px;accent-color:#FF8C00" />
+      </div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
+        <div class="font-bold text-sm">3. 🔑 ${isKk ? 'Құпиясөзді ауыстыру' : 'Сменить пароль'}</div>
+        <input id="sellerCurPass" type="password" placeholder="${isKk ? 'Қазіргі құпиясөз' : 'Текущий пароль'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+        <input id="sellerNewPass1" type="password" placeholder="${isKk ? 'Жаңа құпиясөз (кемі 4 таңба)' : 'Новый пароль (мин. 4 символа)'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+        <input id="sellerNewPass2" type="password" placeholder="${isKk ? 'Жаңа құпиясөзді қайталаңыз' : 'Повторите новый пароль'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+        <button onclick="saveSellerNewPassword()" class="w-full py-2.5 rounded-xl bg-[#0B2239] text-white font-bold">${isKk ? 'Құпиясөзді жаңарту' : 'Обновить пароль'}</button>
       </div>
       ${(sc.pinEnabled || sc.bioEnabled) ? `<button onclick="closeModal(); window.ZB_SEC.lockNow();" class="w-full py-3 rounded-xl border border-[#FF8C00] font-extrabold text-xs" style="color:#0B2239">🔒 ${isKk ? 'Қазір тексеру (Бұғаттау)' : 'Проверить блокировку'}</button>` : ''}
     </div>
   `);
+}
+async function saveSellerNewPassword() {
+  const isKk = state.lang !== 'ru';
+  const cur = String(document.getElementById('sellerCurPass')?.value || '').trim();
+  const np1 = String(document.getElementById('sellerNewPass1')?.value || '').trim();
+  const np2 = String(document.getElementById('sellerNewPass2')?.value || '').trim();
+  if (!cur) { showToast(isKk ? 'Қазіргі құпиясөзді енгізіңіз' : 'Введите текущий пароль', '!'); return; }
+  if (np1.length < 4) { showToast(isKk ? 'Жаңа құпиясөз кемі 4 таңба болуы тиіс' : 'Новый пароль — мин. 4 символа', '!'); return; }
+  if (np1 !== np2) { showToast(isKk ? 'Жаңа құпиясөздер сәйкес емес' : 'Новые пароли не совпадают', '!'); return; }
+  const base = getSellerApiBase();
+  const tok = (() => { try { return localStorage.getItem(SELLER_TOKEN_KEY) || ''; } catch (e) { return ''; } })();
+  if (!base || !tok) { showToast(isKk ? 'Алдымен онлайн серверге кіріңіз' : 'Сначала войдите на сервер', '!'); return; }
+  try {
+    const r = await fetch(base + '/api/seller/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+      body: JSON.stringify({ currentPassword: cur, newPassword: np1 })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { showToast(j.error || (isKk ? 'Қазіргі құпиясөз қате' : 'Неверный текущий пароль'), '!'); return; }
+    const sess = getSellerSession();
+    if (window.ZB_SEC && sess && sess.phone) {
+      window.ZB_SEC.rememberAccount(sess.phone, sess.name || sess.phone, np1);
+    }
+    showToast(isKk ? '✓ Құпиясөз сәтті ауыстырылды!' : '✓ Пароль успешно изменён!');
+    ['sellerCurPass', 'sellerNewPass1', 'sellerNewPass2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  } catch (e) {
+    showToast(isKk ? 'Сервермен байланыс қатесі' : 'Ошибка соединения с сервером', '!');
+  }
 }
 async function saveSellerPin() {
   const pin = String(document.getElementById('sellerNewPin')?.value || '').replace(/\D/g, '');
@@ -6128,26 +6218,32 @@ async function saveSellerPin() {
   render();
   openSellerSecurityModal();
 }
-// Pre-fill remembered phone on Seller auth gate
-setTimeout(() => {
+function syncSellerGateRemembered() {
   try {
     const sc = window.ZB_SEC && window.ZB_SEC.load();
+    const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
     const ph = document.getElementById('authPhoneInput');
-    if (sc && sc.remember && sc.savedLogin && ph && ph.value === '+7 (7') {
+    const pw = document.getElementById('authPassInput');
+    if (sc && sc.remember && sc.savedLogin && ph && (!ph.value || ph.value === '+7 (7')) {
       ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
       if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
+    }
+    if (sc && sc.remember && savedPass && pw && !pw.value) {
+      pw.value = savedPass;
     }
     const qRow = document.getElementById('authQuickRow');
     const qPin = document.getElementById('authQuickPinBtn');
     const qFace = document.getElementById('authQuickFaceIdBtn');
     const hasSess = Boolean(getSellerSession());
-    if (hasSess && sc && (sc.pinEnabled || sc.bioEnabled)) {
-      if (qRow) qRow.style.display = 'flex';
-      if (qPin) qPin.style.display = sc.pinEnabled ? 'flex' : 'none';
-      if (qFace) qFace.style.display = sc.bioEnabled ? 'flex' : 'none';
-    }
+    const hasSavedCreds = Boolean(sc && sc.remember && sc.savedLogin && savedPass);
+    const showFace = Boolean(sc && sc.bioEnabled && (hasSess || hasSavedCreds));
+    const showPin = Boolean(sc && sc.pinEnabled && (hasSess || hasSavedCreds));
+    if (qRow) qRow.style.display = (showFace || showPin) ? 'flex' : 'none';
+    if (qPin) qPin.style.display = showPin ? 'flex' : 'none';
+    if (qFace) qFace.style.display = showFace ? 'flex' : 'none';
   } catch (e) {}
-}, 250);
+}
+setTimeout(syncSellerGateRemembered, 250);
 </script>
 
 <script>
@@ -6220,22 +6316,37 @@ setTimeout(() => {
     m.style.color = isErr ? '#fca5a5' : 'rgba(255,255,255,0.72)';
   }
 
-  function closeLock() {
+  function closeLock(fromUnlock) {
     const el = document.getElementById('zbLockScreen');
     if (el) el.style.display = 'none';
     lockInput = '';
+    try { sessionStorage.setItem('zb_seller_unlocked', '1'); } catch (e) {}
     const sec = loadSec();
     sec.lastActiveAt = Date.now();
     sec.failCount = 0;
     sec.lockUntil = 0;
     saveSec(sec);
+    if (fromUnlock && !(typeof getSellerSession === 'function' && Boolean(getSellerSession()))) {
+      const sp = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
+      if (sec.remember && sec.savedLogin && sp) {
+        const ph = document.getElementById('authPhoneInput');
+        const pw = document.getElementById('authPassInput');
+        if (ph) {
+          ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sec.savedLogin) : sec.savedLogin;
+          if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
+        }
+        if (pw) pw.value = sp;
+        if (typeof submitSellerLogin === 'function') submitSellerLogin();
+      }
+    }
   }
 
   function showLockScreen(autoTriggerBio) {
     const sec = loadSec();
     if (!sec.pinEnabled && !sec.bioEnabled) return;
     const u = (typeof getSellerSession === 'function' && Boolean(getSellerSession()));
-    if (!u) return;
+    const hasSaved = Boolean(sec.remember && sec.savedLogin && sec.savedPassEnc);
+    if (!u && !hasSaved) return;
     lockInput = '';
     const el = ensureLockEl();
     const label = ((typeof getSellerSession === 'function' && getSellerSession()?.name) || '') || sec.savedName || sec.savedLogin || 'Заурбек PRO';
@@ -6295,7 +6406,7 @@ setTimeout(() => {
     if (lockInput.length === 4) {
       const h = await sha256Hex(sec.pinSalt + ':' + lockInput);
       if (h === sec.pinHash) {
-        closeLock();
+        closeLock(true);
         if (typeof showToast === 'function') showToast('✓ Қош келдіңіз!');
       } else {
         sec.failCount = (sec.failCount || 0) + 1;
@@ -6322,7 +6433,7 @@ setTimeout(() => {
     if (isNativeBio()) {
       window.__zbBiometricResult = function (ok, err) {
         if (ok) {
-          closeLock();
+          closeLock(true);
           if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
         } else if (err && err !== 'canceled') {
           setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
@@ -6354,6 +6465,11 @@ setTimeout(() => {
     const sec = loadSec();
     if (!sec.pinEnabled && !sec.bioEnabled) return false;
     if (!(typeof getSellerSession === 'function' && Boolean(getSellerSession()))) return false;
+    const isColdOpen = (() => { try { return sessionStorage.getItem('zb_seller_unlocked') !== '1'; } catch (e) { return false; } })();
+    if (isColdOpen && ((sec.bioEnabled && isNativeBio()) || sec.pinEnabled)) {
+      showLockScreen(true);
+      return true;
+    }
     const last = Number(sec.lastActiveAt || 0);
     if (last > 0 && Date.now() - last >= IDLE_MS) {
       showLockScreen(true);
@@ -6402,22 +6518,34 @@ setTimeout(() => {
     setBio(enabled) {
       const sec = loadSec();
       sec.bioEnabled = Boolean(enabled);
+      sec.bioOptOut = !enabled;
       sec.lastActiveAt = Date.now();
       saveSec(sec);
     },
-    rememberAccount(login, name) {
+    rememberAccount(login, name, password) {
       const sec = loadSec();
       sec.remember = true;
       sec.savedLogin = String(login || '');
       sec.savedName = String(name || '');
+      if (password !== undefined && String(password).length > 0) {
+        try { sec.savedPassEnc = btoa(unescape(encodeURIComponent(String(password)))); } catch (e) {}
+      }
+      if (sec.bioOptOut !== true) sec.bioEnabled = true;
       sec.lastActiveAt = Date.now();
       saveSec(sec);
+      try { sessionStorage.setItem('zb_seller_unlocked', '1'); } catch (e) {}
+    },
+    getSavedPass() {
+      const sec = loadSec();
+      if (!sec.savedPassEnc) return '';
+      try { return decodeURIComponent(escape(atob(sec.savedPassEnc))); } catch (e) { return ''; }
     },
     clearRemember() {
       const sec = loadSec();
       sec.remember = false;
       sec.savedLogin = '';
       sec.savedName = '';
+      sec.savedPassEnc = '';
       sec.pinEnabled = false;
       sec.pinSalt = '';
       sec.pinHash = '';
@@ -6426,7 +6554,10 @@ setTimeout(() => {
     },
     lockNow() { showLockScreen(false); },
     showLockScreen,
-    closeLock,
+    closeLock() {
+      try { sessionStorage.setItem('zb_seller_unlocked', '1'); } catch (e) {}
+      closeLock();
+    },
     tapDigit,
     tapBack,
     showLock: showLockScreen,

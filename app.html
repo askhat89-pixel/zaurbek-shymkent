@@ -1188,9 +1188,30 @@ function showToast(msg, icon = '✓') {
   window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
 }
 
-function copyText(txt) {
-  try { navigator.clipboard.writeText(txt); } catch (e) {}
-  showToast(`${t('copied')}: ${txt}`);
+function copyText(txt, toastLabel) {
+  const s = String(txt || '');
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, s.length);
+      document.execCommand('copy');
+      ta.remove();
+      return true;
+    } catch (e) { return false; }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(s).catch(() => fallback());
+  } else {
+    fallback();
+  }
+  const short = toastLabel || (s.length > 60 ? s.slice(0, 57) + '…' : s);
+  showToast(`${t('copied')}: ${short}`);
 }
 
 // ===================== STUDIO PRODUCT SVGs =====================
@@ -3816,7 +3837,7 @@ function renderAuthModal() {
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Құпиясөз *' : 'Пароль *'}</label>
-              <input id="authPassInput" type="password" oninput="authDraft.password=this.value" value="${escHtmlAuth(authDraft.password || '')}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <input id="authPassInput" type="password" oninput="authDraft.password=this.value" value="${escHtmlAuth(authDraft.password || (window.ZB_SEC && window.ZB_SEC.load().remember && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : ''))}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
           ` : authDraft.channel==='email' ? `
             <div>
@@ -3857,7 +3878,7 @@ function renderAuthModal() {
           `}
           <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
             <input type="checkbox" id="authRememberChk" ${authDraft.remember !== false ? 'checked' : ''} onchange="authDraft.remember=this.checked" style="width:16px;height:16px;accent-color:#0B2239" />
-            <span class="text-xs font-semibold text-[var(--foreground)]">${isKk ? 'Деректерді сақтау (келесі жолы оңай кіру)' : 'Запомнить данные для входа'}</span>
+            <span class="text-xs font-semibold text-[var(--foreground)]">${isKk ? 'Құпиясөзді сақтау және Face ID / Саусақ ізін қосу' : 'Сохранить пароль и включить Face ID / Отпечаток'}</span>
           </label>
         </div>
 
@@ -3870,11 +3891,15 @@ function renderAuthModal() {
             ${authDraft.channel==='email' ? (isKk ? '📧 Email-ге код алу →' : '📧 Получить код на Email →') : (isKk ? '💬 WhatsApp код алу →' : '💬 Получить код в WhatsApp →')}
           </button>
         `}
-        ${(window.ZB_SEC && isUserLoggedIn(state.user) && (window.ZB_SEC.load().pinEnabled || window.ZB_SEC.load().bioEnabled)) ? `
-          <button onclick="closeModal(); window.ZB_SEC.lockNow();" class="w-full py-3 rounded-xl border border-[#FF8C00] bg-[var(--card)] text-xs font-extrabold" style="color:#0B2239">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>${isKk ? 'PIN / Face ID-мен кіру' : 'Войти по PIN / Face ID'}
-          </button>
-        ` : ''}
+        ${(() => {
+          const sc = window.ZB_SEC && window.ZB_SEC.load();
+          const hasSaved = Boolean(sc && sc.remember && sc.savedLogin && window.ZB_SEC.getSavedPass && window.ZB_SEC.getSavedPass());
+          const canBio = Boolean(sc && (sc.pinEnabled || sc.bioEnabled) && (isUserLoggedIn(state.user) || hasSaved));
+          return canBio ? `
+          <button onclick="buyerQuickFaceIdLogin()" class="w-full py-3 rounded-xl border border-[#FF8C00] bg-[var(--card)] text-xs font-extrabold" style="color:#0B2239">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg>${isKk ? 'Face ID / Саусақ ізімен кіру' : 'Войти по Face ID / Отпечатку'}
+          </button>` : '';
+        })()}
         <div class="text-[11px] text-center text-[var(--muted-foreground)]">${isKk ? 'Тегін тіркелу: WhatsApp немесе Email арқылы' : 'Бесплатно через WhatsApp или Email'}</div>
         <div class="h-6"></div>
       </div>
@@ -7177,7 +7202,12 @@ async function loginWithBuyerPassword() {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.sessionToken) {
-      showToast(j.error || (isKk ? 'Логин немесе құпиясөз қате' : 'Неверный логин или пароль'), '!');
+      const rawErr = String(j.error || '');
+      const hasKk = /[әғқңөұүһі]/i.test(rawErr) || /қате|рұқсат|күтіңіз|бұғат|табылмады/i.test(rawErr);
+      const ruErr = /көп|күтіңіз|бұғат/i.test(rawErr)
+        ? 'Слишком много неверных попыток. Подождите немного.'
+        : 'Неверный логин или пароль';
+      showToast(isKk ? (rawErr || 'Логин немесе құпиясөз қате') : (rawErr && !hasKk ? rawErr : ruErr), '!');
       return;
     }
     try { localStorage.setItem('zaurbek_auth_token', j.sessionToken); } catch (e) {}
@@ -7185,7 +7215,7 @@ async function loginWithBuyerPassword() {
     applyUserToCheckout(j.user);
     saveState();
     if (window.ZB_SEC) {
-      if (authDraft.remember !== false) window.ZB_SEC.rememberAccount(realUserPhone(j.user) || j.user.email || rawLogin, getUserDisplayName(j.user));
+      if (authDraft.remember !== false) window.ZB_SEC.rememberAccount(realUserPhone(j.user) || j.user.email || rawLogin, getUserDisplayName(j.user), password);
       else window.ZB_SEC.clearRemember();
     }
     closeModal();
@@ -7194,6 +7224,42 @@ async function loginWithBuyerPassword() {
   } catch (e) {
     showToast(isKk ? 'Сервермен байланыс қатесі' : 'Ошибка соединения с сервером', '!');
   }
+}
+
+function buyerQuickFaceIdLogin() {
+  const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
+  const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
+  const loggedIn = typeof isUserLoggedIn === 'function' && isUserLoggedIn(state.user);
+  const hasSaved = Boolean(sc.remember && sc.savedLogin && savedPass);
+  const complete = () => {
+    closeModal();
+    if (loggedIn) {
+      if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
+      showToast(state.lang === 'kk' ? '✓ Face ID / Саусақ ізі расталды!' : '✓ Face ID / Отпечаток подтверждён!');
+      return;
+    }
+    if (hasSaved) {
+      if (String(sc.savedLogin).includes('@')) authDraft.loginEmail = sc.savedLogin;
+      else authDraft.loginPhone = sc.savedLogin;
+      authDraft.password = savedPass;
+      loginWithBuyerPassword();
+    }
+  };
+  if (window.ZB_SEC && window.ZB_SEC.isNativeBio() && sc.bioEnabled) {
+    window.__zbBiometricResult = function (ok, err) {
+      if (ok) complete();
+      else if (err && err !== 'canceled') showToast(state.lang === 'kk' ? 'Face ID / саусақ ізі расталмады' : 'Биометрия не подтверждена', '!');
+    };
+    window.ZaurbekBiometric.authenticate('Заурбек', state.lang === 'kk' ? 'Face ID немесе саусақ ізімен кіруді растаңыз' : 'Подтвердите вход через Face ID или отпечаток');
+    return;
+  }
+  if (sc.pinEnabled && window.ZB_SEC) {
+    closeModal();
+    window.ZB_SEC.lockNow();
+    return;
+  }
+  if (hasSaved) { complete(); return; }
+  if (loggedIn && window.ZB_SEC) { closeModal(); window.ZB_SEC.lockNow(); }
 }
 
 function openSecuritySetupModal() {
@@ -7257,7 +7323,10 @@ async function saveBuyerNewPassword() {
     if (!r.ok) { showToast(j.error || 'Қате', '!'); return; }
     if (state.user) state.user.hasPassword = true;
     saveState();
-    showToast(isKk ? '✓ Құпиясөз сақталды! Енді логин/парольмен кіре аласыз.' : '✓ Пароль сохранён!');
+    if (window.ZB_SEC && state.user) {
+      window.ZB_SEC.rememberAccount(realUserPhone(state.user) || state.user.email || '', getUserDisplayName(state.user), pw);
+    }
+    showToast(isKk ? '✓ Құпиясөз сақталды! Енді логин/пароль және Face ID-мен кіре аласыз.' : '✓ Пароль сохранён!');
     document.getElementById('secNewPass').value = '';
   } catch (e) {
     showToast(isKk ? 'Байланыс қатесі' : 'Ошибка сети', '!');
@@ -7344,22 +7413,33 @@ async function saveQuickPin() {
     m.style.color = isErr ? '#fca5a5' : 'rgba(255,255,255,0.72)';
   }
 
-  function closeLock() {
+  function closeLock(fromUnlock) {
     const el = document.getElementById('zbLockScreen');
     if (el) el.style.display = 'none';
     lockInput = '';
+    try { sessionStorage.setItem('zb_buyer_unlocked', '1'); } catch (e) {}
     const sec = loadSec();
     sec.lastActiveAt = Date.now();
     sec.failCount = 0;
     sec.lockUntil = 0;
     saveSec(sec);
+    if (fromUnlock && !(typeof isUserLoggedIn === 'function' && isUserLoggedIn(state.user))) {
+      const sp = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
+      if (sec.remember && sec.savedLogin && sp && typeof loginWithBuyerPassword === 'function') {
+        if (String(sec.savedLogin).includes('@')) authDraft.loginEmail = sec.savedLogin;
+        else authDraft.loginPhone = sec.savedLogin;
+        authDraft.password = sp;
+        loginWithBuyerPassword();
+      }
+    }
   }
 
   function showLockScreen(autoTriggerBio) {
     const sec = loadSec();
     if (!sec.pinEnabled && !sec.bioEnabled) return;
     const u = (typeof isUserLoggedIn === 'function' && isUserLoggedIn(state.user));
-    if (!u) return;
+    const hasSaved = Boolean(sec.remember && sec.savedLogin && sec.savedPassEnc);
+    if (!u && !hasSaved) return;
     lockInput = '';
     const el = ensureLockEl();
     const label = (typeof getUserDisplayName === 'function' ? getUserDisplayName(state.user) : '') || sec.savedName || sec.savedLogin || 'Заурбек';
@@ -7418,7 +7498,7 @@ async function saveQuickPin() {
     if (lockInput.length === 4) {
       const h = await sha256Hex(sec.pinSalt + ':' + lockInput);
       if (h === sec.pinHash) {
-        closeLock();
+        closeLock(true);
         if (typeof showToast === 'function') showToast('✓ Қош келдіңіз!');
       } else {
         sec.failCount = (sec.failCount || 0) + 1;
@@ -7445,7 +7525,7 @@ async function saveQuickPin() {
     if (isNativeBio()) {
       window.__zbBiometricResult = function (ok, err) {
         if (ok) {
-          closeLock();
+          closeLock(true);
           if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
         } else if (err && err !== 'canceled') {
           setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
@@ -7477,6 +7557,11 @@ async function saveQuickPin() {
     const sec = loadSec();
     if (!sec.pinEnabled && !sec.bioEnabled) return false;
     if (!(typeof isUserLoggedIn === 'function' && isUserLoggedIn(state.user))) return false;
+    const isColdOpen = (() => { try { return sessionStorage.getItem('zb_buyer_unlocked') !== '1'; } catch (e) { return false; } })();
+    if (isColdOpen && ((sec.bioEnabled && isNativeBio()) || sec.pinEnabled)) {
+      showLockScreen(true);
+      return true;
+    }
     const last = Number(sec.lastActiveAt || 0);
     if (last > 0 && Date.now() - last >= IDLE_MS) {
       showLockScreen(true);
@@ -7531,22 +7616,34 @@ async function saveQuickPin() {
     setBio(enabled) {
       const sec = loadSec();
       sec.bioEnabled = Boolean(enabled);
+      sec.bioOptOut = !enabled;
       sec.lastActiveAt = Date.now();
       saveSec(sec);
     },
-    rememberAccount(login, name) {
+    rememberAccount(login, name, password) {
       const sec = loadSec();
       sec.remember = true;
       sec.savedLogin = String(login || '');
       sec.savedName = String(name || '');
+      if (password !== undefined && String(password).length > 0) {
+        try { sec.savedPassEnc = btoa(unescape(encodeURIComponent(String(password)))); } catch (e) {}
+      }
+      if (sec.bioOptOut !== true) sec.bioEnabled = true;
       sec.lastActiveAt = Date.now();
       saveSec(sec);
+      try { sessionStorage.setItem('zb_buyer_unlocked', '1'); } catch (e) {}
+    },
+    getSavedPass() {
+      const sec = loadSec();
+      if (!sec.savedPassEnc) return '';
+      try { return decodeURIComponent(escape(atob(sec.savedPassEnc))); } catch (e) { return ''; }
     },
     clearRemember() {
       const sec = loadSec();
       sec.remember = false;
       sec.savedLogin = '';
       sec.savedName = '';
+      sec.savedPassEnc = '';
       sec.pinEnabled = false;
       sec.pinSalt = '';
       sec.pinHash = '';

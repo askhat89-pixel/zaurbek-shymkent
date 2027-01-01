@@ -2629,7 +2629,7 @@ async function submitSiteOrder() {
         const qrBtns = isKaspi
           ? `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="zbSiteSaveQr(${Math.round(order.total)}, '${order.id}')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold text-xs">📥 ${L('QR сақтау (галерея)', 'Сохранить QR (галерея)')}</button><button type="button" onclick="zbSiteShareQr(${Math.round(order.total)}, '${order.id}', '${escHtmlAuth(payUrl)}')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold text-xs">📤 ${L('Бөлісу / Жіберу', 'Поделиться / Отправить')}</button></div>`
           : '';
-        openModal(`<div class="p-6 text-center space-y-3.5">${qrTop}<h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('${L('Сома көшірілді', 'Сумма скопирована')}: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 ${L('көшіру', 'копировать')}</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${L(`${bApp} қосымшасында төлеу`, `Оплатить в приложении ${bApp}`)}</a>` : ''}${qrBtns}${siteWaBlock}<div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">${L('<b>Бірыңғай QR (1 телефонмен төлеу):</b><br>Компьютерден камерамен сканерлеңіз. Телефоннан: Kaspi.kz үшін жоғарыдағы батырманы басыңыз, басқа банктер (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) үшін <b>«QR сақтау» → банкіңізде «QR → Галерея»</b> таңдаңыз.', '<b>Единый QR (оплата с 1 телефона):</b><br>С компьютера отсканируйте камерой. С телефона: для Kaspi.kz нажмите кнопку выше, для других банков (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) нажмите <b>«Сохранить QR» → в банке «QR → Галерея»</b>.')}</div><div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? L('Ақша түскен соң сатушы «✓ Ақша түсті» басып, WhatsApp-қа төленген чекті жібереді.', 'После поступления оплаты продавец подтвердит её и отправит чек в WhatsApp.') : L('Төлем өткен соң күйі автоматты жаңарады.', 'Статус обновится автоматически после оплаты.')}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">${L('Тапсырыстарым', 'Мои заказы')}</button></div>`);
+        openModal(`<div class="p-6 text-center space-y-3.5">${qrTop}<h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="siteCopyText('${Math.round(order.total)}', '${L('Сома көшірілді', 'Сумма скопирована')}: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 ${L('көшіру', 'копировать')}</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${L(`${bApp} қосымшасында төлеу`, `Оплатить в приложении ${bApp}`)}</a>` : ''}${qrBtns}${siteWaBlock}<div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">${L('<b>Бірыңғай QR (1 телефонмен төлеу):</b><br>Компьютерден камерамен сканерлеңіз. Телефоннан: Kaspi.kz үшін жоғарыдағы батырманы басыңыз, басқа банктер (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) үшін <b>«QR сақтау» → банкіңізде «QR → Галерея»</b> таңдаңыз.', '<b>Единый QR (оплата с 1 телефона):</b><br>С компьютера отсканируйте камерой. С телефона: для Kaspi.kz нажмите кнопку выше, для других банков (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) нажмите <b>«Сохранить QR» → в банке «QR → Галерея»</b>.')}</div><div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? L('Ақша түскен соң сатушы «✓ Ақша түсті» басып, WhatsApp-қа төленген чекті жібереді.', 'После поступления оплаты продавец подтвердит её и отправит чек в WhatsApp.') : L('Төлем өткен соң күйі автоматты жаңарады.', 'Статус обновится автоматически после оплаты.')}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">${L('Тапсырыстарым', 'Мои заказы')}</button></div>`);
         return;
       } catch (e) {}
     }
@@ -2684,8 +2684,25 @@ function zbSiteQrBlob(amount, orderId) {
     img.src = 'images/zaurbek-kaspi-qr.png';
   });
 }
+function siteCopyText(txt, msg) {
+  const s = String(txt || '');
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, s.length);
+      document.execCommand('copy');
+      ta.remove();
+    } catch (e) {}
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).catch(() => fallback());
+  else fallback();
+  if (msg) toast(msg);
+}
 async function zbSiteSaveQr(amount, orderId) {
-  if (amount) { try { navigator.clipboard?.writeText(String(Math.round(amount))); } catch (e) {} }
+  if (amount) siteCopyText(String(Math.round(amount)));
   try {
     const blob = await zbSiteQrBlob(amount, orderId);
     const url = URL.createObjectURL(blob);
@@ -2707,7 +2724,7 @@ async function zbSiteShareQr(amount, orderId, payUrl) {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: L('ИП ZAURBEK — QR төлем', 'ИП ZAURBEK — QR оплата'), text, files: [file] }); return; }
     if (navigator.share) { await navigator.share({ title: L('ИП ZAURBEK — QR төлем', 'ИП ZAURBEK — QR оплата'), text, url: link }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { navigator.clipboard?.writeText(link); } catch (e) {}
+  siteCopyText(link);
   await zbSiteSaveQr(amount, orderId);
 }
 

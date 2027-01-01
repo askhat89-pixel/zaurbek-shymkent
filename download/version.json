@@ -1,41 +1,41 @@
 {
-  "updatedAt": "2027-01-01T18:25:57Z",
-  "version": "1.3.7",
-  "commit": "v1.3.7-inter-font-bin-iin-pdf-ios-sync",
+  "updatedAt": "2027-01-01T18:46:14Z",
+  "version": "1.3.8",
+  "commit": "v1.3.8-biometrics-pin-passchange-requisites-copy",
   "apps": {
     "buyer": {
-      "version": "1.3.7",
-      "versionCode": 21,
+      "version": "1.3.8",
+      "versionCode": 22,
       "file": "zaurbek-buyer.apk",
-      "size": 5817574,
-      "sha256": "99d7bda5816c9e37ce537ead4b613c0cc4a177bcaa95e53d99983c1cf5b735e4",
-      "caption": "Заурбек v1.3.7 Release • Inter шрифт, обязательное имя физлица, проверка БИН/ИИН (только цифры), доставка в Счёте на оплату + PDF, iOS sync"
+      "size": 5818761,
+      "sha256": "cc7033c2306b61c798916d7ae732c92131ad373270eff3078e15eb080faea822",
+      "caption": "Заурбек v1.3.8 Release • Face ID / Саусақ ізі + PIN кіру, құпиясөз сақтау & ауыстыру, реквизит көшіру, орыс тіліндегі қате хабарламалар түзетілді"
     },
     "seller": {
-      "version": "1.3.7",
-      "versionCode": 22,
+      "version": "1.3.8",
+      "versionCode": 23,
       "file": "zaurbek-seller.apk",
-      "size": 5847934,
-      "sha256": "db79466263360fb0fad78b04bf484b0730d2bbe5d918ed95935a0892bec6789d",
-      "caption": "Заурбек Сатушы PRO v1.3.7 Release • Таза Inter шрифт, iOS sync, AI-Смета тапсырыстары"
+      "size": 5849847,
+      "sha256": "f0e03c309a4a265fed3f70c04d7e55617c93278e7381e53ad63e423406025074",
+      "caption": "Заурбек Сатушы PRO v1.3.8 Release • Face ID / Саусақ ізі + PIN кіру, құпиясөз ауыстыру, реквизит көшіру, «Шығу» жазуы, кіре берістегі Сервер алынды"
     }
   },
   "bundles": {
     "buyer": {
-      "version": "1.3.7",
-      "versionCode": 21,
+      "version": "1.3.8",
+      "versionCode": 22,
       "file": "zaurbek-buyer-release.aab",
-      "size": 5612058,
-      "sha256": "73af0658b30ddf390fc730d93d4b76fcfa232043c6855efd97e7c51572c20a9b",
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.7)"
+      "size": 5613240,
+      "sha256": "dab87838a44eb0919b76dc6cc13b342e1d96b3ffebc7cbd6f56ec3f0f746dca6",
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.8)"
     },
     "seller": {
-      "version": "1.3.7",
-      "versionCode": 22,
+      "version": "1.3.8",
+      "versionCode": 23,
       "file": "zaurbek-seller-release.aab",
-      "size": 5645450,
-      "sha256": "83455896f6e908dc93332f7b3fea31b109735b9c1d2c039dc20fa50e1a2175bb",
-      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.7)"
+      "size": 5647363,
+      "sha256": "478d7913b3d4661ea282d38855aa42bd231faa9895a6368601471613adfe4c15",
+      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.8)"
     }
   }
 }
