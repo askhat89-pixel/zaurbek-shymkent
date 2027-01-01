@@ -84,7 +84,7 @@
 .kaspi-sub-pill.active{background:#0089D0;border-color:#0089D0;color:#fff}
 .kaspi-sub-pill.active-dark{background:#0B2239;border-color:#0B2239;color:#fff}
 
-/* Kaspi.kz Magazin Layout, Right Filter Sidebar & Product Cards */
+/* Kaspi.kz Magazin Layout, Left Filter Sidebar & Product Cards */
 .ks-layout{display:flex;align-items:flex-start;gap:20px}
 .ks-main{flex:1;min-width:0}
 .ks-sidebar{width:272px;flex-shrink:0;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;font-family:'Roboto',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -92,7 +92,7 @@
 .ks-sidebar::-webkit-scrollbar-thumb{background:#d4d4d8;border-radius:9999px}
 @media (max-width:1023px){
   .ks-layout{display:block}
-  .ks-sidebar{display:none;position:fixed;top:0;right:0;bottom:0;z-index:55;width:300px;max-width:88vw;max-height:100vh;border-radius:0;border:none;border-left:1px solid #e5e5e5;box-shadow:-12px 0 32px rgba(0,0,0,.18)}
+  .ks-sidebar{display:none;position:fixed;top:0;left:0;bottom:0;z-index:55;width:300px;max-width:88vw;max-height:100vh;border-radius:0;border:none;border-right:1px solid #e5e5e5;box-shadow:12px 0 32px rgba(0,0,0,.18)}
   .ks-sidebar.open{display:block}
 }
 .ks-mobile-filter-btn{display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid #d4d4d4;background:#fff;color:#0089D0;font-size:13px;font-weight:500;cursor:pointer}
@@ -278,6 +278,10 @@
     </section>
 
     <div class="ks-layout">
+      <!-- Kaspi.kz-style Left Sidebar: Category Tree + Price + Brand + Color + Gang Filters -->
+      <div id="ksSidebarBackdrop" onclick="toggleKsSidebar(false)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:54"></div>
+      <aside id="kaspiRightSidebar" class="ks-sidebar" aria-label="Санаттар және сүзгілер"></aside>
+
       <div class="ks-main space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap gap-2" id="groupTabs"></div>
@@ -302,10 +306,6 @@
         <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 gap-3.5"></div>
         <div id="catalogLoadMore" class="mt-5 text-center"></div>
       </div>
-
-      <!-- Kaspi.kz-style Right Sidebar: Category Tree + Price + Brand + Color + Gang Filters -->
-      <div id="ksSidebarBackdrop" onclick="toggleKsSidebar(false)" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:54"></div>
-      <aside id="kaspiRightSidebar" class="ks-sidebar" aria-label="Санаттар және сүзгілер"></aside>
     </div>
   </main>
 
@@ -1244,9 +1244,47 @@ function quickSwitchMode(mode) {
   toast(m === 'too' ? '🏢 ТОО режимі (ИП / ТОО таңдау • ҚҚС 16%)' : (m === 'ip' ? '🧑‍💼 ИП / Бизнес режимі (ИП / ТОО таңдау)' : '👤 Жеке тұлға — тек ИП ZAURBEK'));
 }
 
+function syncSiteLangUI() {
+  const kk = state.lang !== 'ru';
+  document.documentElement.lang = kk ? 'kk' : 'ru';
+  const lb = document.getElementById('langBtn');
+  if (lb) lb.textContent = kk ? 'ҚАЗ' : 'РУС';
+  const hs = document.getElementById('hdrSub');
+  if (hs) hs.textContent = kk ? 'Электротовар & Құрылыс' : 'Электротовары и стройматериалы';
+  const si = document.getElementById('siteSearch');
+  if (si) si.placeholder = kk ? 'Кабель, автомат, цемент, AlinEX, перфоратор...' : 'Поиск: кабель ВВГнг, автомат C16, артикул...';
+  const mi = document.getElementById('modeIndBtn');
+  if (mi) mi.textContent = kk ? '👤 Жеке' : '👤 Физлицо';
+  const oh = document.querySelector('#ordersHdrBtn span');
+  if (oh) oh.textContent = kk ? 'Тапсырыс' : 'Заказы';
+  const ab = document.getElementById('authBtn');
+  if (ab && !state.user) ab.textContent = kk ? 'Кіру' : 'Войти';
+  const ht = document.getElementById('heroTitle');
+  if (ht) ht.textContent = kk
+    ? 'Шымкенттегі электротовар және құрылыс материалдары — 2 сағатта жеткіземіз'
+    : 'Электротовары и стройматериалы в Шымкенте — доставка за 2 часа';
+  const hsub = document.getElementById('heroSub');
+  if (hsub) hsub.textContent = kk
+    ? 'Жеке тұлғаларға бөлшек бағамен Kaspi QR / карта / 0·0·12, ал компанияларға (ТОО / ИП) QR-коды бар ресми «Счет на оплату» және ЭСФ-пен сатып алыңыз.'
+    : 'Для физлиц по розничным ценам Kaspi QR / карта / 0·0·12, для компаний (ТОО / ИП) официальный «Счёт на оплату» с QR-кодом и ЭСФ.';
+  const kh = document.getElementById('kaspiCatHeading');
+  if (kh && !state.selectedCat) kh.textContent = kk ? 'Санаттар каталогы' : 'Каталог категорий';
+  const kr = document.getElementById('kaspiResetBtn');
+  if (kr) kr.textContent = kk ? 'Барлық санаттар ×' : 'Все категории ×';
+  const mf = document.getElementById('ksMobileFilterTxt');
+  if (mf && !(mf.textContent || '').includes('(')) mf.textContent = kk ? 'Сүзгілер' : 'Фильтры';
+  const sel = document.getElementById('sortSelect');
+  if (sel && sel.options && sel.options.length >= 4) {
+    sel.options[0].textContent = kk ? 'Танымал бойынша' : 'По популярности';
+    sel.options[1].textContent = kk ? 'Бағасы: арзанынан' : 'Сначала дешёвые';
+    sel.options[2].textContent = kk ? 'Бағасы: қымбатынан' : 'Сначала дорогие';
+    sel.options[3].textContent = kk ? 'Жоғары рейтинг' : 'Высокий рейтинг';
+  }
+}
+
 function toggleLang() {
   state.lang = state.lang === 'kk' ? 'ru' : 'kk';
-  document.getElementById('langBtn').textContent = state.lang === 'kk' ? 'ҚАЗ' : 'РУС';
+  syncSiteLangUI();
   saveSiteState();
   renderAll();
 }
@@ -2257,13 +2295,18 @@ async function submitSiteOrder() {
       if (r.ok) {
         const j = await r.json();
         order.accessToken = j.accessToken;
-        toast('☁️ Тапсырыс серверге түсті!');
+        order.whatsappReceiptSent = Boolean(j.whatsappReceipt && j.whatsappReceipt.sent && !j.whatsappReceipt.demoMode);
+        toast(order.whatsappReceiptSent ? '💬 Тапсырыс чегі WhatsApp-қа жіберілді!' : '☁️ Тапсырыс серверге түсті!');
       }
     } catch (e) {}
   }
   state.orders.unshift(order);
   state.cart = [];
   saveSiteState(); updateCartHeader(); renderCatalog();
+  const siteWaUrl = zbSiteWaReceiptUrl(order);
+  const siteWaBlock = order.whatsappReceiptSent
+    ? `<div class="text-xs text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">💬 Тапсырыс чегі WhatsApp нөміріңізге жіберілді! Төлем расталған соң тағы хабарлаймыз.</div>`
+    : `<a href="${escHtmlAuth(siteWaUrl)}" target="_blank" rel="noopener" class="block w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">💬 Чекті WhatsApp-қа алу / жіберу</a>`;
   if (isInv) { openSiteInvoice(order.id); return; }
   if (isLiveGw) {
     let pj = null;
@@ -2297,12 +2340,33 @@ async function submitSiteOrder() {
         const qrBtns = isKaspi
           ? `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="zbSiteSaveQr(${Math.round(order.total)}, '${order.id}')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold text-xs">📥 QR сақтау (галерея)</button><button type="button" onclick="zbSiteShareQr(${Math.round(order.total)}, '${order.id}', '${escHtmlAuth(payUrl)}')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold text-xs">📤 Бөлісу / Жіберу</button></div>`
           : '';
-        openModal(`<div class="p-6 text-center space-y-3.5">${qrTop}<h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасында төлеу</a>` : ''}${qrBtns}<div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>Бірыңғай QR (1 телефонмен төлеу):</b><br>Компьютерден камерамен сканерлеңіз. Телефоннан: Kaspi.kz үшін жоғарыдағы батырманы басыңыз, басқа банктер (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) үшін <b>«QR сақтау» → банкіңізде «QR → Галерея»</b> таңдаңыз.</div><div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
+        openModal(`<div class="p-6 text-center space-y-3.5">${qrTop}<h3 class="font-black text-xl">${order.payLabel}</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ИП ZAURBEK</div><button type="button" onclick="navigator.clipboard?.writeText('${Math.round(order.total)}'); toast('Сома көшірілді: ${Math.round(order.total)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-base font-black">${fmt(order.total)} <span class="text-xs text-blue-600">📋 көшіру</span></button>${payUrl ? `<a href="${escHtmlAuth(payUrl)}" target="_blank" rel="noopener" ${btnStyle} class="block w-full py-3.5 rounded-xl ${bg} text-white font-extrabold text-sm">↗ ${bApp} қосымшасында төлеу</a>` : ''}${qrBtns}${siteWaBlock}<div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5"><b>Бірыңғай QR (1 телефонмен төлеу):</b><br>Компьютерден камерамен сканерлеңіз. Телефоннан: Kaspi.kz үшін жоғарыдағы батырманы басыңыз, басқа банктер (Halyk, Freedom, БЦК, Forte, Bereke, Home.kz, RBK) үшін <b>«QR сақтау» → банкіңізде «QR → Галерея»</b> таңдаңыз.</div><div class="text-xs text-amber-700 font-semibold">${pj.awaitManualConfirm ? 'Ақша түскен соң сатушы «✓ Ақша түсті» басып, WhatsApp-қа төленген чекті жібереді.' : 'Төлем өткен соң күйі автоматты жаңарады.'}</div><button onclick="closeModal(); openOrdersModal();" class="w-full py-3 rounded-xl border border-slate-200 font-bold text-xs">Тапсырыстарым</button></div>`);
         return;
       } catch (e) {}
     }
   }
-  openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">✅</div><h3 class="font-black text-xl">Тапсырыс қабылданды!</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ${fmt(order.total)}</div>${['kaspi','halyk','freedompay'].includes(pmNow) && !isLiveGw ? `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold">Демо-режим: ${order.payLabel} банк кілттері сервердің .env файлына қосылған соң нақты төлем ашылады.</div>` : ''}<button onclick="closeModal(); openOrdersModal();" class="px-6 py-3 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">Тапсырыстарым</button></div>`);
+  openModal(`<div class="p-6 text-center space-y-4"><div class="text-4xl">✅</div><h3 class="font-black text-xl">Тапсырыс қабылданды!</h3><div class="font-mono font-bold text-slate-500">#${order.id} • ${fmt(order.total)}</div>${siteWaBlock}${['kaspi','halyk','freedompay'].includes(pmNow) && !isLiveGw ? `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold">Демо-режим: ${order.payLabel} банк кілттері сервердің .env файлына қосылған соң нақты төлем ашылады.</div>` : ''}<button onclick="closeModal(); openOrdersModal();" class="px-6 py-3 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">Тапсырыстарым</button></div>`);
+}
+
+function zbSiteWaReceiptUrl(order) {
+  const isPaid = order.paymentStatus === 'paid' && order.statusIndex >= 0;
+  const isToo = String(order.sellerId || '') === 'too';
+  const itemsLines = (order.items || []).map((it, idx) => `${idx + 1}. ${it.title || it.code} × ${it.qty} = ${fmt((it.price || 0) * (it.qty || 1))}`).join('\n');
+  const lines = [
+    isPaid ? `✅ *ТӨЛЕНГЕН ЧЕК #${order.id} — ЗАУРБЕК*` : `🧾 *ЗАУРБЕК — Тапсырыс чегі #${order.id}*`,
+    `📅 Күні: ${order.date || ''}`,
+    `🏢 Сатушы: ${isToo ? 'ТОО «Electicity SHYM» (ҚҚС 16%)' : 'ИП ZAURBEK (УСН)'}`,
+    order.buyer ? `👤 Алушы: ${order.buyer}` : '',
+    `📞 Телефон: ${order.phone || ''}`,
+    `📍 ${order.deliveryType === 'pickup' ? 'Дүкеннен алып кету: Арғынбеков көш., 5/7' : 'Жеткізу: ' + (order.address || '')}`,
+    '',
+    itemsLines,
+    '',
+    `💰 *${isPaid ? 'Төленген сома' : 'Жалпы сомасы'}: ${fmt(order.total)}*`,
+    `💳 Төлем: ${order.payLabel || ''}`,
+    `📌 *Төлем күйі:* ${isPaid ? '✅ ТӨЛЕНДІ' : '⏳ Төлем күтілуде'}`
+  ].filter(Boolean);
+  return `https://wa.me/77022100532?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 function zbSiteQrBlob(amount, orderId) {
@@ -2611,12 +2675,31 @@ function clampKzCaret(el) {
       }
     }
     if (changed && typeof renderCatalog === 'function') renderCatalog();
+    if (typeof zbTryOpenUrlProduct === 'function') zbTryOpenUrlProduct();
   } catch (e) {}
 })();
+window._zbUrlProductOpened = false;
+function zbTryOpenUrlProduct() {
+  try {
+    if (window._zbUrlProductOpened) return;
+    const qp = new URLSearchParams(location.search);
+    const pid = String(qp.get('product') || '').trim();
+    if (!pid || typeof PRODUCTS === 'undefined') return;
+    const low = pid.toLowerCase();
+    const found = PRODUCTS.find(x => String(x.id) === pid || String(x.id).toLowerCase() === low || String(x.sku || '').toLowerCase() === low);
+    if (!found) return;
+    window._zbUrlProductOpened = true;
+    if (typeof updateProductSeo === 'function') updateProductSeo(found);
+    if (typeof openProductModal === 'function') openProductModal(found.id);
+  } catch (e) {}
+}
 window.addEventListener('load', () => {
   try {
-    const pid = new URLSearchParams(location.search).get('product');
-    if (pid && getProduct(pid)) setTimeout(() => openProductModal(pid), 200);
+    const qp = new URLSearchParams(location.search);
+    const qLang = qp.get('lang');
+    if (qLang === 'ru' || qLang === 'kk') { state.lang = qLang; saveSiteState(); }
+    if (typeof syncSiteLangUI === 'function') syncSiteLangUI();
+    zbTryOpenUrlProduct();
   } catch (e) {}
 });
 </script>
@@ -2653,7 +2736,7 @@ async function zbLoadSite1cCatalog() {
         if (!p.descRu) p.descRu = m.descRu || '';
       }
     }
-    if (!rCat.ok) { if (typeof renderGroups === 'function') renderGroups(); if (typeof renderCatalog === 'function') renderCatalog(); return; }
+    if (!rCat.ok) { if (typeof renderGroups === 'function') renderGroups(); if (typeof renderCatalog === 'function') renderCatalog(); if (typeof zbTryOpenUrlProduct === 'function') zbTryOpenUrlProduct(); return; }
     const j = await rCat.json();
     const items = Array.isArray(j && j.items) ? j.items : [];
     const byId = new Map(PRODUCTS.map(x => [String(x.id), x]));
@@ -2732,8 +2815,10 @@ async function zbLoadSite1cCatalog() {
       PRODUCTS.push(obj);
       byId.set(id, obj);
     }
+    if (typeof syncSiteLangUI === 'function') syncSiteLangUI();
     if (typeof renderGroups === 'function') renderGroups();
     if (typeof renderCatalog === 'function') renderCatalog();
+    if (typeof zbTryOpenUrlProduct === 'function') zbTryOpenUrlProduct();
   } catch (e) { console.warn('site 1c catalog:', e); }
 }
 if (document.readyState === 'loading') {

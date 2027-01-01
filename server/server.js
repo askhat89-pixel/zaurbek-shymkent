@@ -318,6 +318,72 @@ const payments = createPaymentGateway({
   storeSiteUrl: process.env.STORE_SITE_URL || 'https://zaurbek.kz',
 });
 
+function fmtKztWa(n) {
+  return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+}
+
+function formatOrderWhatsAppReceipt(order, { paid = false } = {}) {
+  const isToo = String(order.sellerId || '').toLowerCase() === 'too';
+  const sellerLine = isToo
+    ? 'ТОО «Electicity SHYM» (БИН 231240012624 • ҚҚС 16%)'
+    : 'ИП ZAURBEK (ИИН 991227301723 • УСН)';
+  const items = Array.isArray(order.items) ? order.items : [];
+  const itemsLines = items.length
+    ? items.map((it, idx) => {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const price = Number(it.price) || 0;
+        const unit = it.unit || 'дана';
+        return `${idx + 1}. ${it.title || it.code || 'Тауар'} × ${qty} ${unit} = ${fmtKztWa(price * qty)}`;
+      }).join('\n')
+    : (order.itemsText || '—');
+  const isPickup = order.deliveryType === 'pickup';
+  const delivLine = isPickup
+    ? 'Дүкеннен алып кету (Тегін • Арғынбеков көш., 5/7)'
+    : `Курьермен жеткізу (${fmtKztWa(order.deliveryFee || 0)}) • ${order.address || 'Шымкент'}`;
+  const statusLine = paid
+    ? '✅ *ТӨЛЕНДІ* (төлем расталды, тапсырыс жинауға жіберілді!)'
+    : '⏳ *Төлем күтілуде* (төлем түскен соң WhatsApp-қа растау жібереміз)';
+  const header = paid
+    ? `✅ *ТӨЛЕМ СӘТТІ ҚАБЫЛДАНДЫ!*\n🧾 *ЗАУРБЕК — Төленген чек #${order.id}*`
+    : `🧾 *ЗАУРБЕК (Шымкент) — Тапсырыс чегі #${order.id}*`;
+  const lines = [
+    header,
+    `📅 Күні: ${order.date || new Date().toLocaleString('ru-RU')}`,
+    `🏢 Сатушы: ${sellerLine}`,
+    order.buyer ? `👤 Алушы: ${order.buyer}` : '',
+    `📦 Алу: ${delivLine}`,
+    '',
+    '*Тауарлар:*',
+    itemsLines,
+    '',
+    Number(order.vat16) > 0 ? `🏛 ҚҚС (16%): ${fmtKztWa(order.vat16)}` : '',
+    `💰 *${paid ? 'Төленген сома' : 'Жалпы сомасы'}: ${fmtKztWa(order.total)}*`,
+    `💳 Төлем тәсілі: ${order.payLabel || order.payMethod || 'Kaspi Pay / QR'}`,
+    `📌 *Төлем күйі:* ${statusLine}`,
+    '',
+    '📍 Шымкент қ., Арғынбеков көш., 5/7 (09:00–19:00)',
+    '📞 +7 (702) 210-05-32 • 🌐 https://zaurbek.kz',
+  ].filter(v => v !== '');
+  return lines.join('\n');
+}
+
+async function sendOrderWhatsAppReceipt(order, { paid = false } = {}) {
+  if (!order) return { sent: false, reason: 'no_order' };
+  const text = formatOrderWhatsAppReceipt(order, { paid });
+  const res = await authChannels.sendWhatsAppMessage(order.phone, text);
+  if (res.sent) {
+    try {
+      await store.logOrderEvent(
+        order.id,
+        'whatsapp_bot',
+        paid ? 'wa_paid_receipt_sent' : 'wa_order_receipt_sent',
+        paid ? 'Төленген чек клиенттің WhatsApp-ына жіберілді' : 'Тапсырыс чегі клиенттің WhatsApp-ына жіберілді'
+      );
+    } catch {}
+  }
+  return { ...res, text, paid };
+}
+
 const server = http.createServer(async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') {
@@ -682,14 +748,86 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { products: safeRows });
     }
 
+    // Server-rendered SEO product page (/p/:id) — real initial-HTML <title>, <meta description>, JSON-LD for Googlebot
+    const ssrProdMatch = pathname.match(/^\/p\/([^/]+)$/);
+    if (req.method === 'GET' && ssrProdMatch) {
+      const pid = decodeURIComponent(ssrProdMatch[1]);
+      const allProds = await store.listProducts({});
+      const pr = allProds.find(x => String(x.id) === pid || String(x.sku || '') === pid);
+      if (!pr) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<!DOCTYPE html><html lang="kk"><head><meta charset="UTF-8"><title>Тауар табылмады — Заурбек</title></head><body><h1>Тауар табылмады</h1><a href="https://zaurbek.kz/">Каталогқа оралу</a></body></html>');
+        return;
+      }
+      const siteBase = (process.env.STORE_SITE_URL || 'https://zaurbek.kz').replace(/\/+$/, '');
+      const apiProto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+      const apiHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'api.zaurbek.kz').split(',')[0].trim();
+      const canonical = `${apiProto}://${apiHost}/p/${encodeURIComponent(pr.id)}`;
+      const shopUrl = `${siteBase}/?product=${encodeURIComponent(pr.id)}`;
+      const title = String(pr.title_ru || pr.title_kk || pr.id).trim();
+      const priceNum = Math.max(0, Number(pr.price) || 0);
+      const priceTxt = priceNum > 0 ? fmtKztWa(priceNum) : 'Бағасы сұраныс бойынша / Цена по запросу';
+      let attrs = {};
+      if (pr.attrs_json) { try { attrs = JSON.parse(pr.attrs_json) || {}; } catch {} }
+      const desc = String(attrs.descRu || attrs.descKk || `${title} — ${priceTxt}. Шымкент, дүкен «Заурбек» (Арғынбеков 5/7). Жеткізу 2 000 ₸, өзі алып кету тегін.`).slice(0, 300);
+      const imgUrl = pr.image_url ? (/^https?:/.test(pr.image_url) ? pr.image_url : `${siteBase}/${String(pr.image_url).replace(/^\/+/, '')}`) : `${siteBase}/icons/zaurbek-mark.png`;
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: title,
+        sku: String(pr.sku || pr.id),
+        description: desc,
+        image: imgUrl,
+        brand: { '@type': 'Brand', name: String(pr.manufacturer || 'Заурбек') },
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'KZT',
+          price: String(priceNum),
+          availability: Number(pr.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+          url: shopUrl,
+        },
+      };
+      const html = `<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(title)} — ${escHtml(priceTxt)} | Заурбек (Шымкент)</title>
+  <meta name="description" content="${escHtml(desc)}" />
+  <link rel="canonical" href="${escHtml(canonical)}" />
+  <meta property="og:type" content="product" />
+  <meta property="og:title" content="${escHtml(title)} — Заурбек (Шымкент)" />
+  <meta property="og:description" content="${escHtml(desc)}" />
+  <meta property="og:image" content="${escHtml(imgUrl)}" />
+  <meta property="og:url" content="${escHtml(canonical)}" />
+  <script type="application/ld+json">${JSON.stringify(ld)}</script>
+  <style>body{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;margin:0;background:#f8fafc;color:#0b2239;padding:24px 16px}.card{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,.06)}.img{max-width:320px;max-height:280px;object-fit:contain;display:block;margin:0 auto 18px}.price{font-size:26px;font-weight:900;color:#e07000;margin:10px 0}.btn{display:inline-block;padding:12px 20px;border-radius:12px;background:#0b2239;color:#fff;font-weight:800;text-decoration:none;margin-right:10px;margin-top:12px}.btn-wa{background:#16a34a}</style>
+</head>
+<body>
+  <main class="card">
+    <img class="img" src="${escHtml(imgUrl)}" alt="${escHtml(title)}" />
+    <h1>${escHtml(title)}</h1>
+    <div class="price">${escHtml(priceTxt)}</div>
+    <p>${escHtml(desc)}</p>
+    <p><b>Артикул:</b> ${escHtml(pr.sku || pr.id)} • <b>Өлшем бірлігі:</b> ${escHtml(pr.unit || 'дана')} • <b>Бренд:</b> ${escHtml(pr.manufacturer || 'Заурбек')}</p>
+    <p>📍 Шымкент қ., Арғынбеков көш., 5/7 (09:00–19:00) • 📞 +7 (702) 210-05-32</p>
+    <a class="btn" href="${escHtml(shopUrl)}">🛒 Дүкенде ашу / Купить на zaurbek.kz</a>
+    <a class="btn btn-wa" href="https://wa.me/77022100532?text=${encodeURIComponent(`Сәлеметсіз бе! ${title} (${pr.sku || pr.id}) бойынша сұраймын.`)}">💬 WhatsApp</a>
+  </main>
+</body>
+</html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+      res.end(html);
+      return;
+    }
+
     // Dynamic SEO sitemap.xml & Google Merchant Center feed
     if (req.method === 'GET' && pathname === '/api/seo/sitemap.xml') {
       const rows = await store.listProducts({});
-      const base = (process.env.STORE_SITE_URL || 'https://zaurbek.kz').replace(/\/+$/, '');
-      const urls = [
-        `${base}/`, `${base}/smeta.html`, `${base}/app.html`, `${base}/offer.html`, `${base}/privacy.html`, `${base}/delete-account.html`,
-        ...rows.map(pr => `${base}/?product=${encodeURIComponent(pr.id)}`),
-      ];
+      const apiProto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+      const apiHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'api.zaurbek.kz').split(',')[0].trim();
+      const apiBase = `${apiProto}://${apiHost}`;
+      const urls = rows.map(pr => `${apiBase}/p/${encodeURIComponent(pr.id)}`);
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${escHtml(u)}</loc></url>`).join('\n')}\n</urlset>`;
       res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
       res.end(xml);
@@ -969,10 +1107,12 @@ const server = http.createServer(async (req, res) => {
       });
 
       const telegram = await tg.notifyNewOrder(order);
+      const whatsappReceipt = await sendOrderWhatsAppReceipt(order, { paid: false });
       return sendJson(res, 201, {
         order: stripSecretOrderFields(order),
         accessToken,
         telegram,
+        whatsappReceipt,
       });
     }
 
@@ -1012,7 +1152,8 @@ const server = http.createServer(async (req, res) => {
       const result = await store.confirmOrderPayment(decodeURIComponent(confirmMatch[1]), 'seller');
       if (!result) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       const telegram = result.alreadyPaid ? { sent: false, reason: 'already_paid' } : await tg.notifyPaymentConfirmed(result.order, 'seller');
-      return sendJson(res, 200, { order: stripSecretOrderFields(result.order), alreadyPaid: result.alreadyPaid, telegram });
+      const whatsappReceipt = result.alreadyPaid ? { sent: false, reason: 'already_paid' } : await sendOrderWhatsAppReceipt(result.order, { paid: true });
+      return sendJson(res, 200, { order: stripSecretOrderFields(result.order), alreadyPaid: result.alreadyPaid, telegram, whatsappReceipt });
     }
 
     // 9. Advance status — Seller only (STRICTLY blocks unpaid orders with 409)
@@ -1045,7 +1186,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, order: stripSecretOrderFields(resRef.order), alreadyRefunded: resRef.alreadyRefunded });
     }
 
-    // 9d. Warehouse Ready-for-Pickup notification (WhatsApp via Green-API if configured)
+    // 9d. Warehouse Ready-for-Pickup notification (WhatsApp via configured provider)
     const readyMatch = pathname.match(/^\/api\/orders\/([^/]+)\/ready-pickup$/);
     if (req.method === 'POST' && readyMatch) {
       const auth = await requireSeller(req, res);
@@ -1054,24 +1195,9 @@ const server = http.createServer(async (req, res) => {
       const order = await store.getOrderById(orderId);
       if (!order) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
       await store.logOrderEvent(orderId, auth.user?.phone || 'warehouse', 'ready_pickup', 'Қоймада дайын — клиентке хабарлама жіберілді');
-      let waSent = false;
-      if (order.phone && process.env.GREEN_API_INSTANCE_ID && process.env.GREEN_API_TOKEN) {
-        try {
-          const digits = String(order.phone).replace(/\D/g, '');
-          const kzDigits = (digits.length === 11 && digits.startsWith('8')) ? ('7' + digits.slice(1)) : digits;
-          const baseUrl = String(process.env.GREEN_API_URL || 'https://api.green-api.com').replace(/\/+$/, '');
-          const waRes = await fetch(`${baseUrl}/waInstance${encodeURIComponent(process.env.GREEN_API_INSTANCE_ID)}/sendMessage/${encodeURIComponent(process.env.GREEN_API_TOKEN)}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              chatId: `${kzDigits}@c.us`,
-              message: `✅ *Заурбек (Шымкент):* Сіздің *#${order.id}* тапсырысыңыз қоймадан алып кетуге *ДАЙЫН*!\n📍 Арғынбеков көш., 5/7 (09:00–19:00)\n📞 +7 (702) 210-05-32`,
-            }),
-            signal: AbortSignal.timeout(10000),
-          });
-          waSent = waRes.ok;
-        } catch {}
-      }
-      return sendJson(res, 200, { ok: true, whatsappSent: waSent, orderId });
+      const readyText = `✅ *Заурбек (Шымкент):* Сіздің *#${order.id}* тапсырысыңыз қоймадан алып кетуге *ДАЙЫН*!\n📍 Арғынбеков көш., 5/7 (09:00–19:00)\n📞 +7 (702) 210-05-32`;
+      const waRes = await authChannels.sendWhatsAppMessage(order.phone, readyText);
+      return sendJson(res, 200, { ok: true, whatsappSent: Boolean(waRes.sent), waLink: waRes.waLink, orderId });
     }
 
     // 9e. Full database backup snapshot (Admin only)
@@ -1137,6 +1263,7 @@ const server = http.createServer(async (req, res) => {
         const r = await store.confirmOrderPayment(orderId, 'kaspi_pay');
         if (r && !r.alreadyPaid) {
           await tg.notifyPaymentConfirmed(r.order, 'kaspi_pay');
+          await sendOrderWhatsAppReceipt(r.order, { paid: true });
         }
         return sendJson(res, 200, { ok: true, orderId, accepted: true, alreadyPaid: Boolean(r?.alreadyPaid) });
       }
@@ -1157,6 +1284,7 @@ const server = http.createServer(async (req, res) => {
         const r = await store.confirmOrderPayment(orderId, 'halyk_epay');
         if (r && !r.alreadyPaid) {
           await tg.notifyPaymentConfirmed(r.order, 'halyk_epay');
+          await sendOrderWhatsAppReceipt(r.order, { paid: true });
         }
       }
       return sendJson(res, 200, { ok: true, orderId, accepted: isSuccess });
@@ -1179,6 +1307,7 @@ const server = http.createServer(async (req, res) => {
         const r = await store.confirmOrderPayment(orderId, 'freedompay');
         if (r && !r.alreadyPaid) {
           await tg.notifyPaymentConfirmed(r.order, 'freedompay');
+          await sendOrderWhatsAppReceipt(r.order, { paid: true });
         }
       }
       res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
@@ -1198,7 +1327,8 @@ const server = http.createServer(async (req, res) => {
         const r = await store.confirmOrderPayment(orderId, String(body.provider || 'payment_webhook'));
         if (!r) return sendJson(res, 404, { error: 'Тапсырыс табылмады' });
         const telegram = r.alreadyPaid ? { sent: false, reason: 'already_paid' } : await tg.notifyPaymentConfirmed(r.order, 'payment_webhook');
-        return sendJson(res, 200, { ok: true, alreadyPaid: r.alreadyPaid, order: stripSecretOrderFields(r.order), telegram });
+        const whatsappReceipt = r.alreadyPaid ? { sent: false, reason: 'already_paid' } : await sendOrderWhatsAppReceipt(r.order, { paid: true });
+        return sendJson(res, 200, { ok: true, alreadyPaid: r.alreadyPaid, order: stripSecretOrderFields(r.order), telegram, whatsappReceipt });
       }
       return sendJson(res, 200, { ok: true, ignored: true });
     }
@@ -1267,6 +1397,7 @@ const server = http.createServer(async (req, res) => {
         } else {
           await tg.answerCallback(cb.id, `✓ Ақша түсті расталды! #${orderId} жинауға жіберілді`);
           await tg.notifyPaymentConfirmed(r.order, 'telegram');
+          await sendOrderWhatsAppReceipt(r.order, { paid: true });
         }
       } else if (data.startsWith('status:')) {
         const [, orderId, nextStr] = data.split(':');

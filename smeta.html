@@ -115,9 +115,9 @@
     <section class="hero">
       <div>
         <h1>📋 Excel-ден автоматты смета және коммерциялық ұсыныс (КП)</h1>
-        <p>Материалдар тізімін Excel / Google Sheets / WhatsApp-тан қойыңыз немесе CSV жүктеңіз. Жүйе тауарларды каталогпен автоматты сәйкестендіріп, ИП / ТОО (ҚҚС 16%), салмақ-көлем бойынша жеткізу және <b>2% кэшбекті</b> лезде есептеп, дайын A4 КП шығарады.</p>
+        <p>Материалдар тізімін Excel / Google Sheets / WhatsApp-тан қойыңыз немесе CSV жүктеңіз. Жүйе тауарларды бренд, марка, LS, ампер, қима және артикул бойынша дәл сәйкестендіріп, ИП / ТОО (ҚҚС 16%) және жеткізу есебімен дайын A4 КП шығарады.</p>
         <div class="hero-badges">
-          <span class="pill">🎁 2% кэшбек (тауар сомасына)</span>
+          <span class="pill">✓ Қатаң тексеріс: бренд • марка • LS • қима • ампер</span>
           <span class="pill">🚚 Жеңіл: 2 000 ₸ • Ауыр: салмақ/көлеммен</span>
           <span class="pill">🧾 ИП ZAURBEK / ТОО «Electicity SHYM» (ҚҚС 16%)</span>
         </div>
@@ -195,8 +195,8 @@
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn btn-navy" onclick="window.print()">🖨 КП басып шығару / PDF</button>
-          <button type="button" class="btn btn-green" onclick="addAllToCart()">🛒 Себетке қосу</button>
+          <button type="button" class="btn btn-navy" id="btnPrintKp" onclick="printKpSafe()">🖨 КП басып шығару / PDF</button>
+          <button type="button" class="btn btn-green" id="btnCartKp" onclick="addAllToCart()">🛒 Себетке қосу</button>
           <button type="button" class="btn btn-light" onclick="exportCsv()">⬇ CSV экспорт</button>
         </div>
       </div>
@@ -208,7 +208,7 @@
         <div class="kp-logo">
           <img src="icons/zaurbek-mark.png" alt="ZAURBEK" />
           <div>
-            <div style="font-size:19px;font-weight:900;color:var(--navy)">КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)</div>
+            <div id="kpDocTitle" style="font-size:19px;font-weight:900;color:var(--navy)">КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)</div>
             <div style="font-size:12px;color:var(--muted)">«Заурбек» — электротовар және құрылыс материалдары (Шымкент)</div>
           </div>
         </div>
@@ -219,6 +219,8 @@
           <div><b>Тел/WA:</b> +7 (702) 210-05-32</div>
         </div>
       </div>
+
+      <div id="kpIncompleteBanner" style="display:none;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:700;margin-bottom:14px"></div>
 
       <div class="kp-parties">
         <div class="party-box" id="sellerReqsBox"></div>
@@ -310,6 +312,7 @@
       { id:'b6', sku:'ZB-B6', titleKk:'Гофра құбыр ПВХ Ø20 мм зондпен (100 м)', titleRu:'Гофротруба ПВХ Ø20 мм с протяжкой (100 м)', brand:'DKC', price:7800, unit:'бухта', weightKg:4.2, volumeM3:0.045, heavy:false }
     ];
 
+    const CASHBACK_ENABLED = false;
     let CATALOG = BASE_CATALOG.slice();
     let sellerId = 'ip';
     let deliveryType = 'delivery';
@@ -406,10 +409,11 @@
       // Pack weight in kg: (50 кг), (20 кг), (25 кг)
       const pk = rawLow.match(/\((\d+(?:[.,]\d+)?)\s*(?:кг|kg)\s*\)/);
       if (pk) spec.packKg = parseFloat(pk[1].replace(',', '.'));
-      // Known electrical & building brands — if requested, candidate MUST match exact brand!
-      const BRAND_RULES = [
+      const CASHBACK_ENABLED = false;
+      // Known electrical & building brands — explicit brand ALWAYS takes priority over series!
+      const EXPLICIT_BRANDS = [
         ['legrand', /\blegrand\b|\bлегранд\b/],
-        ['schneider', /\bschneider\b|\bшнайдер\b|\beasy\s*9\b|\bacti\s*9\b/],
+        ['schneider', /\bschneider\b|\bшнайдер\b/],
         ['abb', /\babb\b|\bабб\b/],
         ['iek', /\biek\b|\bиэк\b|\bиек\b/],
         ['ekf', /\bekf\b|\bэкф\b|\bекф\b/],
@@ -442,13 +446,83 @@
         ['jazzway', /\bjazzway\b/],
         ['viko', /\bviko\b|\bвико\b/]
       ];
-      for (const [bKey, bRe] of BRAND_RULES) {
+      for (const [bKey, bRe] of EXPLICIT_BRANDS) {
         if (bRe.test(s)) { spec.brand = bKey; break; }
       }
+      // Product series (separate from explicit brand so "ABB Easy9" never turns into Schneider!)
+      const SERIES_RULES = [
+        ['easy9', /\beasy\s*9\b/, 'schneider'],
+        ['acti9', /\bacti\s*9\b/, 'schneider'],
+        ['valena', /\bvalena\b|\bвалена\b/, 'legrand'],
+        ['etika', /\betika\b|\bэтика\b/, 'legrand'],
+        ['ds201', /\bds\s*201\b/, 'abb'],
+        ['sh201', /\bsh\s*201\b/, 'abb'],
+        ['s201', /\bs\s*201\b/, 'abb'],
+        ['ba47', /\bва\s*47\b|\bba\s*47\b/, 'iek'],
+        ['karat', /\bkarat\b|\bкарат\b/, 'iek'],
+        ['proxima', /\bproxima\b|\bпроксима\b/, 'ekf'],
+        ['averes', /\baveres\b|\bаверес\b/, 'ekf']
+      ];
+      spec.series = null;
+      for (const [sKey, sRe, ownerBrand] of SERIES_RULES) {
+        if (sRe.test(s)) {
+          spec.series = sKey;
+          if (!spec.brand) spec.brand = ownerBrand;
+          break;
+        }
+      }
+      // Cable mark / grade family (strict: АВВГ ≠ ВВГ, ПВС ≠ ШВВП, СИП ≠ АВВГ, etc.)
+      const CABLE_MARKS = [
+        ['авбшв', /\bавбб?шв/],
+        ['вбшв', /\bвбб?шв/],
+        ['аввг', /\bаввг/],
+        ['ввг', /\bввг/],
+        ['аппв', /\bаппв/],
+        ['ппв', /\bппв/],
+        ['пвс', /\bпвс\b/],
+        ['шввп', /\bшввп/],
+        ['сип', /\bсип(?:\b|\s*-?\s*\d)/],
+        ['кг', /\bкг(?:\b|\s*-?\s*хл|\s*\d)/],
+        ['пв3', /\bпугв\b|\bпв\s*-?\s*3\b/],
+        ['пв1', /\bпув\b|\bпв\s*-?\s*1\b/],
+        ['апв', /\bапв\b/],
+        ['кпс', /\bкпс/],
+        ['кввг', /\bкввг/],
+        ['utp', /\butp\b|\bутп\b/],
+        ['ftp', /\bftp\b|\bфтп\b/],
+        ['rg6', /\brg\s*-?\s*6\b|\bрк\s*-?\s*75\b/]
+      ];
+      spec.cableMark = null;
+      for (const [mKey, mRe] of CABLE_MARKS) {
+        if (mRe.test(s)) { spec.cableMark = mKey; break; }
+      }
+      // Cable flame / low-smoke execution (strict: LS / FRLS / HF / нг)
+      spec.cableFire = null;
+      const rawFire = String(raw || '').toLowerCase().replace(/ё/g, 'е');
+      if (/frls|фрлс/.test(rawFire)) {
+        spec.cableFire = 'frls';
+      } else if (/(?:^|[\s\-–_(])(?:нг(?:\([аa-d]\))?[\s\-–_]*)?(?:ls|лс)(?=$|[\s\-–_),.;])/i.test(rawFire) || /нг[\s\-–_]*ls/i.test(rawFire)) {
+        spec.cableFire = 'ls';
+      } else if (/(?:^|[\s\-–_(])(?:нг(?:\([аa-d]\))?[\s\-–_]*)?(?:hf|хф)(?=$|[\s\-–_),.;])/i.test(rawFire)) {
+        spec.cableFire = 'hf';
+      } else if (/нг(?:\([аa-d]\))?(?=$|[\s\-–_),.;\d])/i.test(rawFire)) {
+        spec.cableFire = 'ng';
+      }
+      // Explicit SKU / manufacturer article token (e.g. ZB-E1, EZ9F34116, A9F74116, 2CDS251001R0164, HR2470)
+      spec.skuToken = null;
+      const rawTokens = String(raw || '').split(/[\s,;()]+/).map(x => x.trim()).filter(Boolean);
+      for (const tok of rawTokens) {
+        const cleanTok = tok.replace(/[^a-zA-Z0-9\-]/g, '').toLowerCase();
+        if (cleanTok.length < 5) continue;
+        if (!(/[a-z]/.test(cleanTok) && /\d/.test(cleanTok))) continue;
+        if (/^(?:\d+x\d+|\d+(?:a|v|w|ma|mm|kw|lm|k|hz|m)|[abcd]\d+|ip\d+|m\d{3}|[1-4]p|easy9|acti9|ds201|sh201|s201|rg-?6|cat\d+[a-z]?|gu\d+|e\d{2}|g\d+)$/i.test(cleanTok)) continue;
+        spec.skuToken = cleanTok;
+        break;
+      }
       // Conductor material for cables / wires: aluminum vs copper!
-      if (/алюмин|алюм\b|\bal\b|аввг|сип|апв|авббшв/.test(s)) {
+      if (/алюмин|алюм\b|\bal\b|аввг|сип|апв|авбб?шв|аппв/.test(s)) {
         spec.material = 'aluminum';
-      } else if (/\bмыс\b|\bмедь\b|\bмедн|\bcu\b|ввг|пвс|шввп|пув|пугв/.test(s)) {
+      } else if (/\bмыс\b|\bмедь\b|\bмедн|\bcu\b|\bввг|пвс|шввп|пув|пугв|\bвбб?шв/.test(s)) {
         spec.material = 'copper';
       }
       return spec;
@@ -468,10 +542,38 @@
 
     function checkStrictCompatibility(reqSpec, prodSpec, reqUnitNorm, p) {
       const info = getProductPackInfo(p);
+      // 0. Explicit SKU / article MUST match when requested
+      if (reqSpec.skuToken) {
+        const pSkuHay = `${p.id || ''} ${p.sku || ''} ${p.titleKk || ''} ${p.titleRu || ''}`.toLowerCase().replace(/[^a-z0-9\-]/g, ' ');
+        const pSkuCompact = pSkuHay.replace(/[\s\-]/g, '');
+        const reqCompact = reqSpec.skuToken.replace(/\-/g, '');
+        if (!pSkuHay.includes(reqSpec.skuToken) && !pSkuCompact.includes(reqCompact)) {
+          return { ok: false, reason: `артикул ${reqSpec.skuToken.toUpperCase()} сәйкес емес` };
+        }
+      }
       // 1. Cable cross-section MUST match strictly
       if (reqSpec.section) {
         if (!prodSpec.section || prodSpec.section !== reqSpec.section) {
           return { ok: false, reason: `қима ${reqSpec.section.replace('x','×')} ≠ ${prodSpec.section ? prodSpec.section.replace('x','×') : 'басқа'}` };
+        }
+      }
+      // 1b. Cable mark MUST match strictly (АВВГ ≠ ВВГ, ПВС ≠ ШВВП, etc.)
+      if (reqSpec.cableMark) {
+        if (!prodSpec.cableMark || prodSpec.cableMark !== reqSpec.cableMark) {
+          return { ok: false, reason: `марка ${reqSpec.cableMark.toUpperCase()} ≠ ${prodSpec.cableMark ? prodSpec.cableMark.toUpperCase() : 'басқа'}` };
+        }
+      }
+      // 1c. Cable flame / LS execution MUST match strictly (нг-LS ≠ plain АВВГ!)
+      if (reqSpec.cableFire) {
+        const pf = prodSpec.cableFire || '';
+        const fireOk =
+          (reqSpec.cableFire === 'frls' && pf === 'frls') ||
+          (reqSpec.cableFire === 'ls' && (pf === 'ls' || pf === 'frls')) ||
+          (reqSpec.cableFire === 'hf' && pf === 'hf') ||
+          (reqSpec.cableFire === 'ng' && ['ng', 'ls', 'frls', 'hf'].includes(pf));
+        if (!fireOk) {
+          const fLbl = f => f === 'frls' ? 'нг-FRLS' : (f === 'ls' ? 'нг-LS' : (f === 'hf' ? 'нг-HF' : (f === 'ng' ? 'нг' : 'қарапайым')));
+          return { ok: false, reason: `орындалуы ${fLbl(reqSpec.cableFire)} ≠ ${fLbl(pf)}` };
         }
       }
       // 2. Breaker/RCD amperage MUST match strictly
@@ -512,10 +614,16 @@
       if (reqSpec.diam && (!prodSpec.diam || reqSpec.diam !== prodSpec.diam)) {
         return { ok: false, reason: `диаметр Ø${reqSpec.diam} ≠ ${prodSpec.diam ? 'Ø' + prodSpec.diam : 'басқа'}` };
       }
-      // 10b. Brand MUST match strictly when requested (e.g., Legrand C16 ≠ Schneider C16)
+      // 10b. Brand MUST match strictly when requested (e.g., ABB Easy9 C16 ≠ Schneider Easy9 C16!)
       if (reqSpec.brand) {
         if (!prodSpec.brand || prodSpec.brand !== reqSpec.brand) {
-          return { ok: false, reason: `бренд ${reqSpec.brand} ≠ ${prodSpec.brand || (p.brand || 'басқа')}` };
+          return { ok: false, reason: `бренд ${reqSpec.brand.toUpperCase()} ≠ ${(prodSpec.brand || p.brand || 'басқа').toUpperCase()}` };
+        }
+      }
+      // 10b2. Series MUST match strictly when requested (e.g., Easy9 ≠ Acti9 / DS201)
+      if (reqSpec.series) {
+        if (!prodSpec.series || prodSpec.series !== reqSpec.series) {
+          return { ok: false, reason: `серия ${reqSpec.series.toUpperCase()} ≠ ${prodSpec.series ? prodSpec.series.toUpperCase() : 'басқа'}` };
         }
       }
       // 10c. Conductor material MUST match strictly for cables (aluminum ≠ copper!)
@@ -561,7 +669,7 @@
       const reqUnitNorm = normUnit(rawUnit);
       const reqSpec = extractSpecs(rawName);
 
-      // Direct ID or SKU match (still verify unit compatibility!)
+      // Direct ID or SKU match (still verify strict compatibility!)
       const exactId = CATALOG.find(p => normText(p.id) === q || (p.sku && normText(p.sku) === q));
       if (exactId) {
         const chk = checkStrictCompatibility(reqSpec, getProductPackInfo(exactId).specs, reqUnitNorm, exactId);
@@ -569,7 +677,7 @@
         return { product: null, reason: chk.reason };
       }
 
-      const stop = new Set(['мм','кг','м','в','а','ls','plus','finish','pvh','пвх','мыс','медь','ақ','белая','белый','финиш','фиништік','финишная']);
+      const stop = new Set(['мм','кг','м','в','а','plus','finish','pvh','пвх','мыс','медь','ақ','белая','белый','финиш','фиништік','финишная']);
       const qTokens = q.split(' ').filter(t => (t.length >= 2 || /\d/.test(t)) && !stop.has(t));
 
       let best = null;
@@ -688,9 +796,9 @@
       }
       rows = parsed;
       renderKP();
-      const okCount = rows.filter(r => r.matched).length;
+      const okCount = rows.filter(r => r.matched && Number(r.price) > 0).length;
       const missCount = rows.length - okCount;
-      showToast(`${rows.length} жол • ${okCount} дәл сәйкесті${missCount ? ` • ${missCount} тексеру қажет` : ''}`);
+      showToast(`${rows.length} жол • ${okCount} дайын${missCount ? ` • ${missCount} нақтылау қажет` : ''}`);
     }
 
     function setSeller(id) {
@@ -741,6 +849,24 @@
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
+    function getKpCompleteness() {
+      const totalRows = rows.length;
+      const pricedRows = rows.filter(r => Number(r.price) > 0);
+      const unpricedCount = rows.filter(r => Number(r.price) <= 0).length;
+      const unmatchedCount = rows.filter(r => !r.matched && Number(r.price) <= 0).length;
+      const incompleteCount = rows.filter(r => Number(r.price) <= 0 || (!r.matched && !r.productId && Number(r.price) <= 0)).length;
+      return { totalRows, pricedCount: pricedRows.length, unpricedCount, unmatchedCount, incompleteCount, isComplete: totalRows > 0 && incompleteCount === 0 };
+    }
+
+    function printKpSafe() {
+      const st = getKpCompleteness();
+      if (!st.totalRows) { showToast('Алдымен сметаны есептеңіз'); return; }
+      if (!st.isComplete) {
+        if (!confirm(`⚠️ Смета толық емес (${st.incompleteCount}/${st.totalRows} позицияның бағасы белгісіз).\nҚорытынды төлем шоты берілмейді — тек «АЛДЫН АЛА ЕСЕП» ретінде басып шығарасыз ба?`)) return;
+      }
+      window.print();
+    }
+
     function renderKP() {
       const ent = SELLERS[sellerId];
       document.getElementById('sellerReqsBox').innerHTML = `
@@ -784,12 +910,12 @@
           const badge = r.matched
             ? (Number(r.price) > 0
                 ? `<span class="match-ok">✓ Дәл сәйкесті</span>`
-                : `<span class="match-ok" style="background:#fffbeb;color:#b45309;border-color:#fde68a">✓ Каталогта бар (бағасы нақтыланады)</span>`)
+                : `<span class="match-ok" style="background:#fffbeb;color:#b45309;border-color:#fde68a">✓ Каталогта бар (бағасы белгісіз)</span>`)
             : `<span class="match-miss">! ${esc(r.missReason || 'Табылмады')}</span>`;
           const convHtml = r.convNote
             ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🔄 ${esc(r.convNote)}</div>`
             : '';
-          return `<tr style="${r.matched ? '' : 'background:#fffbfb'}">
+          return `<tr style="${(r.matched && Number(r.price) > 0) ? '' : 'background:#fffbfb'}">
             <td class="num">${i + 1}</td>
             <td><div><b>${esc(r.rawName)}</b></div><div style="margin-top:2px">${badge}</div>${convHtml}</td>
             <td><select style="font-size:12px;padding:5px 7px" onchange="onRowSelect(${i}, this.value)">${opts}</select></td>
@@ -802,26 +928,44 @@
         }).join('');
       }
 
-      const subtotal = rows.reduce((s, r) => s + Math.round(r.price * r.qty), 0);
-      const deliv = calcDelivery(rows.filter(r => r.price > 0));
+      const st = getKpCompleteness();
+      const subtotal = rows.reduce((s, r) => s + (Number(r.price) > 0 ? Math.round(r.price * r.qty) : 0), 0);
+      const deliv = calcDelivery(rows.filter(r => Number(r.price) > 0));
       const baseTotal = subtotal + deliv.fee;
       const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
       const grand = baseTotal + vat16;
-      const cashback = Math.round(subtotal * 0.02);
-      const missCount = rows.filter(r => !r.matched).length;
+      const cashback = CASHBACK_ENABLED ? Math.round(subtotal * 0.02) : 0;
+
+      const docTitleEl = document.getElementById('kpDocTitle');
+      const incBanner = document.getElementById('kpIncompleteBanner');
+      if (st.totalRows > 0 && !st.isComplete) {
+        if (docTitleEl) docTitleEl.textContent = 'АЛДЫН АЛА СМЕТА (ТОЛЫҚ ЕМЕС • ҚОРЫТЫНДЫ ШОТ ЕМЕС)';
+        if (incBanner) {
+          const missNames = rows.filter(r => Number(r.price) <= 0).map(r => r.rawName).slice(0, 5).join(', ');
+          const waNeed = encodeURIComponent(`Сәлеметсіз бе! Сметада ${st.incompleteCount}/${st.totalRows} позицияның бағасын нақтылап беріңізші:\n` + rows.filter(r => Number(r.price) <= 0).map((r, idx) => `${idx + 1}. ${r.rawName} (${r.qty} ${r.unit})`).join('\n'));
+          incBanner.style.display = 'block';
+          incBanner.innerHTML = `⚠️ <b>Смета толық емес:</b> ${st.totalRows} позицияның <b>${st.incompleteCount}-інің бағасы белгісіз немесе дәл сәйкестігі жоқ</b> (${esc(missNames)}${st.incompleteCount > 5 ? '...' : ''}). Толық емес сметаға қорытынды төлем шоты берілмейді! <a href="https://wa.me/77022100532?text=${waNeed}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-size:11.5px">💬 Жетіспейтін позицияларды WhatsApp-та нақтылау →</a>`;
+        }
+      } else {
+        if (docTitleEl) docTitleEl.textContent = 'КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)';
+        if (incBanner) incBanner.style.display = 'none';
+      }
 
       document.getElementById('shipNote').innerHTML = `
         <div style="font-weight:800;margin-bottom:4px">🚚 Жеткізу есебі (${deliv.mode === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл тауар'})</div>
         <div>${esc(deliv.breakdown)}</div>
-        ${missCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:800;font-size:11.5px">⚠️ ${missCount} жол каталогта дәл сәйкес келмеді (қима / ампераж / өлшем). Менеджер нақтылайды немесе тізімнен қолмен таңдаңыз.</div>` : ''}
-        <div style="margin-top:6px;color:#475569;font-size:11.5px">🎁 <b>2% кэшбек</b> тек тауар сомасынан (${fmt(subtotal)}) есептеледі және төлем расталғаннан кейін клиент шотына түседі.</div>
+        ${st.incompleteCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:800;font-size:11.5px">⚠️ ${st.incompleteCount} позицияның бағасы жоқ немесе дәл сәйкес келмеді. Қорытынды шот барлық позиция бағасы нақтыланған соң ғана беріледі.</div>` : ''}
+        ${CASHBACK_ENABLED ? `<div style="margin-top:6px;color:#475569;font-size:11.5px">🎁 <b>2% кэшбек</b> тек тауар сомасынан (${fmt(subtotal)}) есептеледі.</div>` : ''}
       `;
       document.getElementById('sumTable').innerHTML = `
-        <tr><td>Тауарлар сомасы (${rows.filter(r => r.matched || r.price > 0).length} поз.)</td><td class="num"><b>${fmt(subtotal)}</b></td></tr>
+        <tr><td>Бағасы бар тауарлар (${st.pricedCount}/${st.totalRows} поз.)</td><td class="num"><b>${fmt(subtotal)}</b></td></tr>
         <tr><td>Жеткізу (${deliv.weightKg} кг / ${deliv.volumeM3} м³)</td><td class="num"><b>${fmt(deliv.fee)}</b></td></tr>
         ${sellerId === 'too' ? `<tr><td>ҚҚС 16% (үстінен, ЭСФ)</td><td class="num"><b>${fmt(vat16)}</b></td></tr>` : ''}
-        <tr class="sum-cb"><td>🎁 Кэшбек 2% (төлем расталған соң)</td><td class="num">+${fmt(cashback)}</td></tr>
-        <tr class="grand"><td>БАРЛЫҒЫ ТӨЛЕУГЕ</td><td class="num">${fmt(grand)}</td></tr>
+        ${CASHBACK_ENABLED ? `<tr class="sum-cb"><td>🎁 Кэшбек 2% (төлем расталған соң)</td><td class="num">+${fmt(cashback)}</td></tr>` : ''}
+        ${st.isComplete
+          ? `<tr class="grand"><td>БАРЛЫҒЫ ТӨЛЕУГЕ</td><td class="num">${fmt(grand)}</td></tr>`
+          : `<tr class="grand" style="background:#fff7ed;color:#9a3412"><td>АЛДЫН АЛА СОМА (толық емес • ${st.pricedCount}/${st.totalRows} поз.)</td><td class="num">${fmt(grand)}</td></tr>
+             <tr><td colspan="2" style="color:#b91c1c;font-weight:800;font-size:11.5px;padding-top:6px">⛔ Қорытынды шот берілмейді — ${st.incompleteCount} позицияның бағасы нақтыланбаған</td></tr>`}
       `;
     }
 
@@ -1005,8 +1149,9 @@
     }
 
     function addAllToCart() {
-      const matched = rows.filter(r => r.matched && r.productId && r.qty > 0);
-      if (!matched.length) { showToast('Каталогтан сәйкестірілген тауар жоқ'); return; }
+      const matched = rows.filter(r => r.matched && r.productId && Number(r.price) > 0 && r.qty > 0);
+      if (!matched.length) { showToast('Бағасы нақтыланған сәйкес тауар жоқ'); return; }
+      const skipped = rows.length - matched.length;
       const payload = matched.map(r => ({
         id: r.productId, title: r.name, price: r.price, qty: Math.max(1, Math.round(r.qty)),
         unit: r.unit, weightKg: r.weightKg, volumeM3: r.volumeM3, heavy: r.heavy
@@ -1014,7 +1159,9 @@
       try {
         localStorage.setItem('zaurbek_smeta_import_v1', JSON.stringify({ sellerId, deliveryType, items: payload, createdAt: Date.now() }));
       } catch {}
-      showToast(`${matched.length} тауар себетке жіберілді!`);
+      showToast(skipped > 0
+        ? `${matched.length} бағасы бар тауар себетке жіберілді (${skipped} бағасыз позиция өткізілді)`
+        : `${matched.length} тауар себетке жіберілді!`);
       const isNativeApk = Boolean(window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost');
       setTimeout(() => { location.href = (isNativeApk ? 'index.html' : 'app.html') + '?from=smeta'; }, 600);
     }

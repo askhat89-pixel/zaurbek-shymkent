@@ -3393,6 +3393,10 @@ function processPayment() {
         const instHint = isInstallKaspi
           ? (state.lang === 'kk' ? `Kaspi.kz ашылған соң <b>${fmt(order.total)}</b> сомасын енгізіп, <b>«Бөліп төлеу 0·0·${order.installTerm}»</b> немесе <b>«Kaspi Red»</b> таңдаңыз.` : `После открытия Kaspi.kz введите сумму <b>${fmt(order.total)}</b> и выберите <b>«Рассрочка 0·0·${order.installTerm}»</b> или <b>«Kaspi Red»</b>.`)
           : (initRes && initRes.awaitManualConfirm ? (state.lang === 'kk' ? 'Соманы көшіріп төлеңіз. Ақша түскен соң сатушы «✓ Ақша түсті» басып жібереді.' : 'Скопируйте сумму и оплатите. После оплаты продавец подтвердит и отправит заказ.') : (state.lang === 'kk' ? 'Төлем өткен соң тапсырыс күйі автоматты жаңарады.' : 'После оплаты статус заказа обновится автоматически.'));
+        const waRecUrl = zbBuyerWaReceiptUrl(order);
+        const waStatusHtml = order.whatsappReceiptSent
+          ? `<div class="text-xs text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 rounded-xl p-2">💬 ${state.lang === 'kk' ? 'Тапсырыс чегі WhatsApp нөміріңізге жіберілді! Төлем расталған соң тағы хабарлаймыз.' : 'Чек заказа отправлен на ваш WhatsApp! После подтверждения оплаты придёт уведомление.'}</div>`
+          : `<a href="${escHtmlAuth(waRecUrl)}" target="_blank" rel="noopener" class="block w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${state.lang === 'kk' ? 'Чекті WhatsApp-қа алу / жіберу' : 'Получить чек в WhatsApp'}</a>`;
         showSheet(`
           <div class="p-5 text-center space-y-3.5">
             ${qrImgHtml}
@@ -3404,6 +3408,7 @@ function processPayment() {
             ${payUrl ? `<a href="${escHtmlAuth(payUrl)}" class="block w-full py-3.5 rounded-2xl ${btnBg} text-sm font-extrabold">↗ ${bankAppName} ${state.lang === 'kk' ? (isInstallKaspi ? 'қосымшасында бөліп төлеу' : 'қосымшасында төлеу') : (isInstallKaspi ? 'оформить рассрочку' : 'оплатить в приложении')}</a>` : ''}
             ${qrActionsHtml}
             ${qrBankHtml}
+            ${waStatusHtml}
             <div class="text-xs text-amber-600 font-semibold">${instHint}</div>
             <button onclick="closeModal(); switchTab('orders');" class="w-full py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('trackOrder')}</button>
           </div>
@@ -3414,6 +3419,7 @@ function processPayment() {
       }
     }
 
+    const waRecUrl2 = zbBuyerWaReceiptUrl(order);
     showSheet(`
       <div class="p-6 text-center space-y-4">
         <div class="w-16 h-16 rounded-full brand-green mx-auto flex items-center justify-center">
@@ -3428,6 +3434,9 @@ function processPayment() {
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('paymentMethod')}:</span><span class="font-semibold">${order.payLabel}</span></div>
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('total')}:</span><span class="font-extrabold tabular-nums">${fmt(order.total)}</span></div>
         </div>
+        ${order.whatsappReceiptSent
+          ? `<div class="text-xs text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 rounded-xl p-2">💬 ${state.lang === 'kk' ? 'Чек WhatsApp нөміріңізге жіберілді!' : 'Чек отправлен в ваш WhatsApp!'}</div>`
+          : `<a href="${escHtmlAuth(waRecUrl2)}" target="_blank" rel="noopener" class="block w-full py-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${state.lang === 'kk' ? 'Чекті WhatsApp-қа алу' : 'Получить чек в WhatsApp'}</a>`}
         <div class="flex gap-2">
           <button onclick="openReceipt('${order.id}')" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${t('viewReceipt')}</button>
           <button onclick="closeModal(); switchTab('orders');" class="flex-1 py-3 rounded-xl brand-red text-xs font-extrabold">${t('trackOrder')}</button>
@@ -3435,6 +3444,32 @@ function processPayment() {
       </div>
     `);
   }, 1100);
+}
+
+function zbBuyerWaReceiptUrl(order) {
+  const isPaid = order.paymentStatus === 'paid' && order.statusIndex >= 0;
+  const isToo = String(order.sellerId || '') === 'too';
+  const itemsLines = (order.items || []).map((it, idx) => {
+    const p = getProduct(it.productId);
+    const title = p ? pTitle(p) : (it.title || it.productId);
+    const price = p ? p.price : (it.price || 0);
+    return `${idx + 1}. ${title} × ${it.qty} = ${fmt(price * it.qty)}`;
+  }).join('\n');
+  const lines = [
+    isPaid ? `✅ *ТӨЛЕНГЕН ЧЕК #${order.id} — ЗАУРБЕК*` : `🧾 *ЗАУРБЕК — Тапсырыс чегі #${order.id}*`,
+    `📅 Күні: ${order.date || ''}`,
+    `🏢 Сатушы: ${isToo ? 'ТОО «Electicity SHYM» (ҚҚС 16%)' : 'ИП ZAURBEK (УСН)'}`,
+    order.buyer ? `👤 Алушы: ${order.buyer}` : '',
+    `📞 Телефон: ${order.phone || ''}`,
+    `📍 ${order.deliveryType === 'pickup' ? 'Дүкеннен алып кету: Арғынбеков көш., 5/7' : 'Жеткізу: ' + (order.address || '')}`,
+    '',
+    itemsLines,
+    '',
+    `💰 *${isPaid ? 'Төленген сома' : 'Жалпы сомасы'}: ${fmt(order.total)}*`,
+    `💳 Төлем: ${order.payLabel || ''}`,
+    `📌 *Төлем күйі:* ${isPaid ? '✅ ТӨЛЕНДІ' : '⏳ Төлем күтілуде'}`
+  ].filter(Boolean);
+  return `https://wa.me/77022100532?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 
@@ -4119,10 +4154,15 @@ async function pushOrderToServer(order) {
       if (j.accessToken) {
         order.accessToken = j.accessToken;
         order.serverSynced = true;
-        saveState();
       }
+      if (j.whatsappReceipt && j.whatsappReceipt.sent && !j.whatsappReceipt.demoMode) {
+        order.whatsappReceiptSent = true;
+      }
+      saveState();
       dequeuePendingOrder(payload.idempotencyKey);
-      showToast(state.lang === 'kk' ? '☁️ Тапсырыс серверге жіберілді' : '☁️ Заказ отправлен на сервер');
+      showToast(order.whatsappReceiptSent
+        ? (state.lang === 'kk' ? '💬 Тапсырыс чегі WhatsApp-қа жіберілді!' : '💬 Чек заказа отправлен в WhatsApp!')
+        : (state.lang === 'kk' ? '☁️ Тапсырыс серверге жіберілді' : '☁️ Заказ отправлен на сервер'));
     } else {
       enqueuePendingOrder(payload);
     }

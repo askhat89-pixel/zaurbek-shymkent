@@ -108,8 +108,85 @@ export function createAuthChannels({
     return { sent: true, channel: 'email', provider: 'webhook', demoMode: false };
   }
 
+  function normalizeWaDigits(phone) {
+    const d = String(phone || '').replace(/\D/g, '');
+    if (d.length === 11 && d.startsWith('8')) return '7' + d.slice(1);
+    if (d.length === 10 && d.startsWith('7')) return '7' + d;
+    return d;
+  }
+
+  async function sendWhatsAppMessage(phone, text) {
+    const kzDigits = normalizeWaDigits(phone);
+    const bodyText = String(text || '').trim();
+    const waLink = kzDigits
+      ? `https://wa.me/${kzDigits}?text=${encodeURIComponent(bodyText)}`
+      : `https://wa.me/${String(storeWhatsappPhone).replace(/\D/g, '')}?text=${encodeURIComponent(bodyText)}`;
+
+    if (!kzDigits || kzDigits.length < 10) {
+      return { sent: false, channel: 'whatsapp', provider: waProvider, demoMode: true, reason: 'invalid_phone', waLink };
+    }
+    if (forceDemo || !hasRealWa) {
+      return { sent: false, channel: 'whatsapp', provider: 'demo', demoMode: true, reason: 'whatsapp_api_not_configured', waLink };
+    }
+
+    try {
+      if (waProvider === 'meta_cloud') {
+        const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(whatsappPhoneId)}/messages`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${whatsappCloudToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to: kzDigits,
+            type: 'text',
+            text: { body: bodyText },
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          return { sent: false, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false, error: j.error?.message || `HTTP ${r.status}`, waLink };
+        }
+        return { sent: true, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false, waLink };
+      }
+
+      if (waProvider === 'green_api') {
+        const base = String(greenApiUrl || 'https://api.green-api.com').replace(/\/+$/, '');
+        const url = `${base}/waInstance${encodeURIComponent(greenApiInstanceId)}/sendMessage/${encodeURIComponent(greenApiToken)}`;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId: `${kzDigits}@c.us`, message: bodyText }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          return { sent: false, channel: 'whatsapp', provider: 'green_api', demoMode: false, error: j.message || `HTTP ${r.status}`, waLink };
+        }
+        return { sent: true, channel: 'whatsapp', provider: 'green_api', demoMode: false, idMessage: j.idMessage || null, waLink };
+      }
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (whatsappWebhookToken) headers['Authorization'] = `Bearer ${whatsappWebhookToken}`;
+      const r = await fetch(whatsappWebhookUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ phone: '+' + kzDigits, chatId: `${kzDigits}@c.us`, message: bodyText, text: bodyText }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) {
+        return { sent: false, channel: 'whatsapp', provider: 'webhook', demoMode: false, error: `HTTP ${r.status}`, waLink };
+      }
+      return { sent: true, channel: 'whatsapp', provider: 'webhook', demoMode: false, waLink };
+    } catch (err) {
+      return { sent: false, channel: 'whatsapp', provider: waProvider, demoMode: false, error: err.message || 'network_error', waLink };
+    }
+  }
+
   async function sendWhatsAppOtp(phone, code) {
-    const digits = String(phone || '').replace(/\D/g, '');
+    const digits = normalizeWaDigits(phone);
     const text = `Zaurbek.kz кіру коды: *${code}*\nКод 5 минут жарамды. Ешкімге айтпаңыз / Код входа: *${code}*.`;
     const waLink = `https://wa.me/${String(storeWhatsappPhone).replace(/\D/g, '')}?text=${encodeURIComponent(`Zaurbek.kz кіруімді растаймын. Код: ${code}`)}`;
 
@@ -117,65 +194,17 @@ export function createAuthChannels({
       return { sent: true, channel: 'whatsapp', provider: 'demo', demoMode: true, waLink };
     }
 
-    if (waProvider === 'meta_cloud') {
-      const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(whatsappPhoneId)}/messages`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${whatsappCloudToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: digits,
-          type: 'text',
-          text: { body: text },
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw Object.assign(new Error(`WhatsApp Cloud қатесі: ${j.error?.message || r.status}`), { status: 502 });
-      }
-      return { sent: true, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false };
+    const res = await sendWhatsAppMessage(digits, text);
+    if (!res.sent) {
+      throw Object.assign(new Error(`WhatsApp жіберу қатесі (${res.provider}): ${res.error || 'failed'}`), { status: 502 });
     }
-
-    if (waProvider === 'green_api') {
-      const kzDigits = (digits.length === 11 && digits.startsWith('8')) ? ('7' + digits.slice(1)) : digits;
-      const base = String(greenApiUrl || 'https://api.green-api.com').replace(/\/+$/, '');
-      const url = `${base}/waInstance${encodeURIComponent(greenApiInstanceId)}/sendMessage/${encodeURIComponent(greenApiToken)}`;
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chatId: `${kzDigits}@c.us`,
-          message: text,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        throw Object.assign(new Error(`WhatsApp жіберу қатесі (Green-API): ${j.message || r.status}`), { status: 502 });
-      }
-      const j = await r.json().catch(() => ({}));
-      return { sent: true, channel: 'whatsapp', provider: 'green_api', demoMode: false, idMessage: j.idMessage || null };
-    }
-
-    const headers = { 'Content-Type': 'application/json' };
-    if (whatsappWebhookToken) headers['Authorization'] = `Bearer ${whatsappWebhookToken}`;
-    const r = await fetch(whatsappWebhookUrl, {
-      method: 'POST',
-      headers,
-      // Compatible with generic webhooks, WAHA, and Green-API proxies
-      body: JSON.stringify({ phone: '+' + digits, chatId: `${digits}@c.us`, message: text, text, code }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!r.ok) throw Object.assign(new Error(`WhatsApp webhook HTTP ${r.status}`), { status: 502 });
-    return { sent: true, channel: 'whatsapp', provider: 'webhook', demoMode: false };
+    return { sent: true, channel: 'whatsapp', provider: res.provider, demoMode: false, idMessage: res.idMessage || null };
   }
 
   return {
     getStatus,
     sendEmailOtp,
     sendWhatsAppOtp,
+    sendWhatsAppMessage,
   };
 }

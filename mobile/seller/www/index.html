@@ -1986,6 +1986,7 @@ function renderOrderCard(o) {
         </div>
         <div class="flex gap-1.5 flex-wrap justify-end">
           <button onclick="openOrderDetail('${o.id}')" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] font-semibold">${o.payMethod === 'invoice' ? '📄 Счёт' : t('receipt')}</button>
+          <button onclick="sendSellerOrderWaReceipt('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="Клиентке WhatsApp-пен чек жіберу">💬 Чек</button>
           <button onclick="openOrderAuditLog('${o.id}')" class="px-2 py-1.5 rounded-xl border border-[var(--border)] font-semibold" title="Тапсырыс журналы">📜</button>
           ${(!isAwaiting && o.paymentStatus !== 'refunded') ? `<button onclick="notifyReadyPickup('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="Қоймада дайын — WhatsApp хабарлама">📦 WA</button>` : ''}
           ${(o.paymentStatus === 'paid' && isCurrentSellerAdmin()) ? `<button onclick="refundSellerOrder('${o.id}')" class="px-2 py-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 font-bold" title="Қайтарым (Refund)">↩</button>` : ''}
@@ -2410,15 +2411,46 @@ function switchTab(tab) { if (state.tab === tab) { scrollAppToTop(); return; } s
 function setEntity(ent) { state.entity = ent; render(); }
 function toggleLang() { state.lang = state.lang === 'kk' ? 'ru' : 'kk'; render(); }
 
+function buildSellerWaReceiptUrl(o) {
+  const ent = ENTITIES[o.sellerId] || ENTITIES.ip;
+  const isPaid = !(o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0);
+  const rawDigits = String(o.phone || '').replace(/\D/g, '');
+  const kzDigits = (rawDigits.length === 11 && rawDigits.startsWith('8')) ? ('7' + rawDigits.slice(1)) : (rawDigits.length === 10 ? ('7' + rawDigits) : rawDigits);
+  const lines = [
+    isPaid ? `✅ *ТӨЛЕМ СӘТТІ ҚАБЫЛДАНДЫ!*\n🧾 *ЗАУРБЕК — Төленген чек #${o.id}*` : `🧾 *ЗАУРБЕК (Шымкент) — Тапсырыс чегі #${o.id}*`,
+    `📅 Күні: ${o.date || ''}`,
+    `🏢 Сатушы: ${ent.name} (БИН/ИИН ${ent.bin})`,
+    o.buyer ? `👤 Алушы: ${o.buyer}` : '',
+    `📦 Тауарлар: ${o.itemsText || '—'}`,
+    `📍 Мекенжай: ${o.address || 'Шымкент, Арғынбеков көш., 5/7'}`,
+    `💰 *${isPaid ? 'Төленген сома' : 'Жалпы сомасы'}: ${fmt(o.total)}*`,
+    `💳 Төлем: ${o.payLabel || ''}`,
+    `📌 *Төлем күйі:* ${isPaid ? '✅ *ТӨЛЕНДІ* (тапсырыс жинауға жіберілді!)' : '⏳ *Төлем күтілуде*'}`,
+    '',
+    '📍 Шымкент қ., Арғынбеков көш., 5/7 (09:00–19:00)',
+    '📞 +7 (702) 210-05-32 • 🌐 https://zaurbek.kz'
+  ].filter(Boolean);
+  return `https://wa.me/${kzDigits || '77022100532'}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+function sendSellerOrderWaReceipt(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  window.open(buildSellerWaReceiptUrl(o), '_blank', 'noopener');
+}
+
 async function confirmMoneyReceived(id) {
   const o = state.orders.find(x => x.id === id);
   if (!o) return;
   const base = getSellerApiBase();
+  let waAutoSent = false;
   if (hasSellerServerAuth()) {
     try {
       const r = await fetch(`${base}/api/orders/${encodeURIComponent(id)}/confirm-payment`, { method: 'POST', headers: getSellerHeaders() });
       if (r.status === 401) { lockSellerApp('Сессия мерзімі бітті. Қайта кіріңіз'); return; }
-      if (!r.ok) { const j = await r.json().catch(() => ({})); showToast(j.error || 'Қате'); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { showToast(j.error || 'Қате'); return; }
+      waAutoSent = Boolean(j.whatsappReceipt && j.whatsappReceipt.sent && !j.whatsappReceipt.demoMode);
     } catch (e) { showToast('Серверге байланыс жоқ'); return; }
   }
   const now = new Date();
@@ -2429,7 +2461,11 @@ async function confirmMoneyReceived(id) {
   saveSeller();
   render();
   closeModal();
-  showToast(state.lang === 'kk' ? `✓ Ақша түсті! #${o.id} жинауға жіберілді` : `✓ Оплата получена! #${o.id} в сборке`);
+  showToast(
+    waAutoSent
+      ? `✓ Төленді! #${o.id} чегі клиенттің WhatsApp-ына автоматты жіберілді`
+      : (state.lang === 'kk' ? `✓ Ақша түсті! #${o.id} жинауға жіберілді (💬 Чек арқылы WA жіберуге болады)` : `✓ Оплата получена! #${o.id} в сборке`)
+  );
 }
 
 async function advanceOrder(id) {
@@ -2537,6 +2573,9 @@ function openOrderDetail(id) {
           ✓ ${state.lang === 'kk' ? `Ақша түсті (${fmt(o.total)}) — Тапсырысты жіберу` : `Деньги пришли (${fmt(o.total)}) — Отправить`}
         </button>
       ` : ''}
+      <a href="${buildSellerWaReceiptUrl(o)}" target="_blank" rel="noopener" class="block w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-center">
+        💬 ${state.lang === 'kk' ? 'Чекті клиенттің WhatsApp-ына жіберу' : 'Отправить чек клиенту в WhatsApp'}
+      </a>
       <div class="space-y-1.5">
         <label class="font-bold text-[var(--muted-foreground)] block">${state.lang === 'kk' ? 'Курьер тағайындау' : 'Назначить курьера'}</label>
         <select onchange="assignCourier('${o.id}', this.value)" class="w-full px-3 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold">

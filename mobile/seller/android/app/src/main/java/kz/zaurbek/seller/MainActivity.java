@@ -1,11 +1,14 @@
 package kz.zaurbek.seller;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
+import android.content.pm.PackageManager;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
 import android.os.CancellationSignal;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import org.json.JSONObject;
 import android.content.ActivityNotFoundException;
@@ -56,6 +59,17 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Request Android 13+ notification permission so new-order alerts appear reliably
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        1013
+                );
+            }
+        }
         // Keep WebView safely inside system status bar, 3-button / gesture navigation bar, and keyboard
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         boolean isDark = (getResources().getConfiguration().uiMode
