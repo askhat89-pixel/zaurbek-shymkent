@@ -3851,8 +3851,8 @@ function renderAuthModal() {
             </div>
           ` : `
             <div>
-              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Аты-жөніңіз (міндетті емес)' : 'Ваше имя (необяз.)'}</label>
-              <input oninput="authDraft.name=this.value" value="${authDraft.name}" placeholder="Арман Сейітов" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Аты-жөніңіз *' : 'Ваше имя *'}</label>
+              <input oninput="authDraft.name=this.value" value="${authDraft.name}" placeholder="${isKk ? 'Мысалы: Арман Серікұлы' : 'Например: Арман Сериков'}" autocomplete="name" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
           `}
           <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
@@ -3920,6 +3920,8 @@ async function requestAuthOtp() {
     const binRes = validateKzBinIin(authDraft.companyBin, _btApp === 'too' ? 'bin' : 'iin');
     if (!binRes.ok) { showToast(state.lang === 'kk' ? binRes.reasonKk : binRes.reasonRu, '!'); return; }
     authDraft.companyBin = binRes.value;
+  } else {
+    if (String(authDraft.name || '').trim().length < 2) { showToast(state.lang === 'kk' ? 'Аты-жөніңізді жазыңыз' : 'Укажите ваше имя', '!'); return; }
   }
   authDraft.demoHint = '1234';
   authDraft.waLink = !isEm ? 'https://wa.me/77022100532?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
