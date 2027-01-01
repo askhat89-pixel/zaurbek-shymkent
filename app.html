@@ -3837,7 +3837,7 @@ function renderAuthModal() {
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Құпиясөз *' : 'Пароль *'}</label>
-              <input id="authPassInput" type="password" oninput="authDraft.password=this.value" value="${escHtmlAuth(authDraft.password || (window.ZB_SEC && window.ZB_SEC.load().remember && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : ''))}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              <input id="authPassInput" type="password" oninput="authDraft.password=this.value" value="${escHtmlAuth(authDraft.password || '')}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
           ` : authDraft.channel==='email' ? `
             <div>
@@ -7226,40 +7226,40 @@ async function loginWithBuyerPassword() {
   }
 }
 
-function buyerQuickFaceIdLogin() {
+async function buyerQuickFaceIdLogin() {
   const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
   const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
   const loggedIn = typeof isUserLoggedIn === 'function' && isUserLoggedIn(state.user);
   const hasSaved = Boolean(sc.remember && sc.savedLogin && savedPass);
-  const complete = () => {
-    closeModal();
-    if (loggedIn) {
-      if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
-      showToast(state.lang === 'kk' ? '✓ Face ID / Саусақ ізі расталды!' : '✓ Face ID / Отпечаток подтверждён!');
+  if (!loggedIn && !hasSaved) {
+    showToast(state.lang === 'kk' ? 'Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз' : 'Сначала войдите 1 раз по номеру и паролю', '!');
+    return;
+  }
+  const res = window.ZB_SEC && window.ZB_SEC.verifyBiometric
+    ? await window.ZB_SEC.verifyBiometric('Заурбек', state.lang === 'kk' ? 'Face ID немесе саусақ ізімен кіруді растаңыз' : 'Подтвердите вход через Face ID или отпечаток')
+    : { ok: false, reason: 'unavailable' };
+  if (!res || !res.ok) {
+    if (res && res.reason === 'canceled') return;
+    if (res && res.reason === 'unavailable') {
+      if (sc.pinEnabled && window.ZB_SEC) { closeModal(); window.ZB_SEC.lockNow(); return; }
+      showToast(state.lang === 'kk' ? 'Бұл браузерде Face ID / саусақ ізі қолжетімсіз — құпиясөз немесе PIN қолданыңыз' : 'Face ID / отпечаток недоступен — введите пароль или PIN', '!');
       return;
     }
-    if (hasSaved) {
-      if (String(sc.savedLogin).includes('@')) authDraft.loginEmail = sc.savedLogin;
-      else authDraft.loginPhone = sc.savedLogin;
-      authDraft.password = savedPass;
-      loginWithBuyerPassword();
-    }
-  };
-  if (window.ZB_SEC && window.ZB_SEC.isNativeBio() && sc.bioEnabled) {
-    window.__zbBiometricResult = function (ok, err) {
-      if (ok) complete();
-      else if (err && err !== 'canceled') showToast(state.lang === 'kk' ? 'Face ID / саусақ ізі расталмады' : 'Биометрия не подтверждена', '!');
-    };
-    window.ZaurbekBiometric.authenticate('Заурбек', state.lang === 'kk' ? 'Face ID немесе саусақ ізімен кіруді растаңыз' : 'Подтвердите вход через Face ID или отпечаток');
+    showToast(state.lang === 'kk' ? 'Face ID / саусақ ізі расталмады' : 'Биометрия не подтверждена', '!');
     return;
   }
-  if (sc.pinEnabled && window.ZB_SEC) {
-    closeModal();
-    window.ZB_SEC.lockNow();
+  closeModal();
+  if (loggedIn) {
+    if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
+    showToast(state.lang === 'kk' ? '✓ Face ID / Саусақ ізі расталды!' : '✓ Face ID / Отпечаток подтверждён!');
     return;
   }
-  if (hasSaved) { complete(); return; }
-  if (loggedIn && window.ZB_SEC) { closeModal(); window.ZB_SEC.lockNow(); }
+  if (hasSaved) {
+    if (String(sc.savedLogin).includes('@')) authDraft.loginEmail = sc.savedLogin;
+    else authDraft.loginPhone = sc.savedLogin;
+    authDraft.password = savedPass;
+    loginWithBuyerPassword();
+  }
 }
 
 function openSecuritySetupModal() {
@@ -7521,20 +7521,88 @@ async function saveQuickPin() {
     renderDots();
   }
 
-  function triggerBioUnlock() {
+  function _b64uToBytes(s) {
+    const pad = s.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function _bytesToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function verifyBiometric(title, subtitle) {
     if (isNativeBio()) {
-      window.__zbBiometricResult = function (ok, err) {
-        if (ok) {
-          closeLock(true);
-          if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
-        } else if (err && err !== 'canceled') {
-          setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
+      return await new Promise((resolve) => {
+        window.__zbBiometricResult = function (ok, err) {
+          resolve(ok ? { ok: true } : { ok: false, reason: err === 'canceled' ? 'canceled' : 'failed' });
+        };
+        try {
+          window.ZaurbekBiometric.authenticate(title || 'Заурбек', subtitle || 'Face ID немесе саусақ ізімен кіруді растаңыз');
+        } catch (e) { resolve({ ok: false, reason: 'failed' }); }
+      });
+    }
+    if (window.PublicKeyCredential && navigator.credentials && window.isSecureContext) {
+      try {
+        const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!avail) return { ok: false, reason: 'unavailable' };
+        const sec = loadSec();
+        const ch = new Uint8Array(32);
+        crypto.getRandomValues(ch);
+        if (sec.webauthnCredId) {
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge: ch,
+              allowCredentials: [{ id: _b64uToBytes(sec.webauthnCredId), type: 'public-key' }],
+              userVerification: 'required',
+              timeout: 60000
+            }
+          });
+          return assertion ? { ok: true } : { ok: false, reason: 'failed' };
         }
-      };
-      window.ZaurbekBiometric.authenticate('Заурбек', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+        const uid = new Uint8Array(16);
+        crypto.getRandomValues(uid);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: ch,
+            rp: { name: 'Заурбек' },
+            user: { id: uid, name: sec.savedLogin || 'buyer@zaurbek.kz', displayName: sec.savedName || 'Заурбек' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 60000
+          }
+        });
+        if (cred && cred.rawId) {
+          sec.webauthnCredId = _bytesToB64u(cred.rawId);
+          saveSec(sec);
+          return { ok: true };
+        }
+        return { ok: false, reason: 'failed' };
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return { ok: false, reason: 'canceled' };
+        if (e && e.name === 'InvalidStateError') return { ok: false, reason: 'failed' };
+        return { ok: false, reason: 'unavailable' };
+      }
+    }
+    return { ok: false, reason: 'unavailable' };
+  }
+
+  async function triggerBioUnlock() {
+    const res = await verifyBiometric('Заурбек', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+    if (res && res.ok) {
+      closeLock(true);
+      if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
       return;
     }
-    setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN енгізіңіз (Android APK-да толық істейді)', true);
+    if (res && res.reason === 'canceled') return;
+    if (res && res.reason === 'unavailable') {
+      setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN немесе құпиясөз енгізіңіз', true);
+    } else {
+      setLockMsg('Биометрия расталмады — PIN кодты немесе құпиясөзді енгізіңіз', true);
+    }
   }
 
   function escapeToLogin() {
@@ -7656,6 +7724,7 @@ async function saveQuickPin() {
     tapDigit,
     tapBack,
     triggerBioUnlock,
+    verifyBiometric,
     escapeToLogin,
     checkIdleLock,
     touchActive,

@@ -6103,7 +6103,7 @@ function sellerQuickUnlock() {
   }
   if (window.ZB_SEC) window.ZB_SEC.lockNow();
 }
-function sellerQuickFaceId() {
+async function sellerQuickFaceId() {
   const sc = (window.ZB_SEC && window.ZB_SEC.load()) || {};
   const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
   const hasSess = Boolean(getSellerSession());
@@ -6112,35 +6112,33 @@ function sellerQuickFaceId() {
     if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Сначала войдите 1 раз по номеру и паролю' : 'Алдымен нөмір мен құпиясөз арқылы 1 рет кіріңіз');
     return;
   }
-  const completeUnlock = () => {
-    if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
-    if (hasSess) {
-      if (typeof unlockSellerApp === 'function') unlockSellerApp();
-      if (typeof showToast === 'function') showToast(state.lang === 'ru' ? '✓ Face ID / Отпечаток подтверждён!' : '✓ Face ID / Саусақ ізі расталды!');
+  const res = window.ZB_SEC && window.ZB_SEC.verifyBiometric
+    ? await window.ZB_SEC.verifyBiometric('Заурбек PRO', state.lang === 'ru' ? 'Подтвердите вход через Face ID или отпечаток пальца' : 'Face ID немесе саусақ ізімен кіруді растаңыз')
+    : { ok: false, reason: 'unavailable' };
+  if (!res || !res.ok) {
+    if (res && res.reason === 'canceled') return;
+    if (res && res.reason === 'unavailable') {
+      if (sc.pinEnabled && window.ZB_SEC) { window.ZB_SEC.lockNow(); return; }
+      if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Face ID / отпечаток недоступен в этом браузере — введите пароль или настройте PIN' : 'Бұл браузерде Face ID / саусақ ізі қолжетімсіз — құпиясөзбен немесе PIN-кодпен кіріңіз');
       return;
     }
-    const ph = document.getElementById('authPhoneInput');
-    const pw = document.getElementById('authPassInput');
-    if (ph) {
-      ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
-      if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
-    }
-    if (pw) pw.value = savedPass;
-    if (typeof submitSellerLogin === 'function') submitSellerLogin();
-  };
-  if (window.ZB_SEC && window.ZB_SEC.isNativeBio()) {
-    window.__zbBiometricResult = function (ok, err) {
-      if (ok) {
-        completeUnlock();
-      } else if (err && err !== 'canceled') {
-        if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Биометрия не подтверждена — введите пароль' : 'Face ID / саусақ ізі расталмады — құпиясөзбен кіріңіз');
-      }
-    };
-    window.ZaurbekBiometric.authenticate('Заурбек PRO', state.lang === 'ru' ? 'Подтвердите вход через Face ID или отпечаток пальца' : 'Face ID немесе саусақ ізімен кіруді растаңыз');
+    if (typeof setAuthError === 'function') setAuthError(state.lang === 'ru' ? 'Face ID / отпечаток не подтверждён — введите пароль' : 'Face ID / саусақ ізі расталмады — құпиясөзбен кіріңіз');
     return;
   }
-  if (hasSess && window.ZB_SEC) { window.ZB_SEC.showLock(true); return; }
-  if (hasSavedCreds) { completeUnlock(); return; }
+  if (window.ZB_SEC && window.ZB_SEC.closeLock) window.ZB_SEC.closeLock();
+  if (hasSess) {
+    if (typeof unlockSellerApp === 'function') unlockSellerApp();
+    if (typeof showToast === 'function') showToast(state.lang === 'ru' ? '✓ Face ID / Отпечаток подтверждён!' : '✓ Face ID / Саусақ ізі расталды!');
+    return;
+  }
+  const ph = document.getElementById('authPhoneInput');
+  const pw = document.getElementById('authPassInput');
+  if (ph) {
+    ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
+    if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
+  }
+  if (pw) pw.value = savedPass;
+  if (typeof submitSellerLogin === 'function') submitSellerLogin();
 }
 function openSellerSecurityModal() {
   const isKk = state.lang !== 'ru';
@@ -6223,13 +6221,9 @@ function syncSellerGateRemembered() {
     const sc = window.ZB_SEC && window.ZB_SEC.load();
     const savedPass = window.ZB_SEC && window.ZB_SEC.getSavedPass ? window.ZB_SEC.getSavedPass() : '';
     const ph = document.getElementById('authPhoneInput');
-    const pw = document.getElementById('authPassInput');
     if (sc && sc.remember && sc.savedLogin && ph && (!ph.value || ph.value === '+7 (7')) {
       ph.value = typeof formatKzPhone === 'function' ? formatKzPhone(sc.savedLogin) : sc.savedLogin;
       if (typeof syncKzPhoneGhost === 'function') syncKzPhoneGhost(ph);
-    }
-    if (sc && sc.remember && savedPass && pw && !pw.value) {
-      pw.value = savedPass;
     }
     const qRow = document.getElementById('authQuickRow');
     const qPin = document.getElementById('authQuickPinBtn');
@@ -6429,20 +6423,88 @@ setTimeout(syncSellerGateRemembered, 250);
     renderDots();
   }
 
-  function triggerBioUnlock() {
+  function _b64uToBytes(s) {
+    const pad = s.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function _bytesToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function verifyBiometric(title, subtitle) {
     if (isNativeBio()) {
-      window.__zbBiometricResult = function (ok, err) {
-        if (ok) {
-          closeLock(true);
-          if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
-        } else if (err && err !== 'canceled') {
-          setLockMsg('Биометрия расталмады — PIN кодты енгізіңіз', true);
+      return await new Promise((resolve) => {
+        window.__zbBiometricResult = function (ok, err) {
+          resolve(ok ? { ok: true } : { ok: false, reason: err === 'canceled' ? 'canceled' : 'failed' });
+        };
+        try {
+          window.ZaurbekBiometric.authenticate(title || 'Заурбек PRO', subtitle || 'Face ID немесе саусақ ізімен кіруді растаңыз');
+        } catch (e) { resolve({ ok: false, reason: 'failed' }); }
+      });
+    }
+    if (window.PublicKeyCredential && navigator.credentials && window.isSecureContext) {
+      try {
+        const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!avail) return { ok: false, reason: 'unavailable' };
+        const sec = loadSec();
+        const ch = new Uint8Array(32);
+        crypto.getRandomValues(ch);
+        if (sec.webauthnCredId) {
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge: ch,
+              allowCredentials: [{ id: _b64uToBytes(sec.webauthnCredId), type: 'public-key' }],
+              userVerification: 'required',
+              timeout: 60000
+            }
+          });
+          return assertion ? { ok: true } : { ok: false, reason: 'failed' };
         }
-      };
-      window.ZaurbekBiometric.authenticate('Заурбек PRO — Face ID', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+        const uid = new Uint8Array(16);
+        crypto.getRandomValues(uid);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: ch,
+            rp: { name: 'Заурбек PRO' },
+            user: { id: uid, name: sec.savedLogin || 'seller@zaurbek.kz', displayName: sec.savedName || 'Заурбек PRO' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 60000
+          }
+        });
+        if (cred && cred.rawId) {
+          sec.webauthnCredId = _bytesToB64u(cred.rawId);
+          saveSec(sec);
+          return { ok: true };
+        }
+        return { ok: false, reason: 'failed' };
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return { ok: false, reason: 'canceled' };
+        if (e && e.name === 'InvalidStateError') return { ok: false, reason: 'failed' };
+        return { ok: false, reason: 'unavailable' };
+      }
+    }
+    return { ok: false, reason: 'unavailable' };
+  }
+
+  async function triggerBioUnlock() {
+    const res = await verifyBiometric('Заурбек PRO — Face ID', 'Кіруді Face ID немесе саусақ ізімен растаңыз');
+    if (res && res.ok) {
+      closeLock(true);
+      if (typeof showToast === 'function') showToast('✓ Face ID / Саусақ ізі расталды!');
       return;
     }
-    setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN енгізіңіз (Android APK-да толық істейді)', true);
+    if (res && res.reason === 'canceled') return;
+    if (res && res.reason === 'unavailable') {
+      setLockMsg('Бұл браузерде Face ID қолжетімсіз — 4 сандық PIN немесе құпиясөз енгізіңіз', true);
+    } else {
+      setLockMsg('Биометрия расталмады — PIN кодты немесе құпиясөзді енгізіңіз', true);
+    }
   }
 
   function escapeToLogin() {
@@ -6562,6 +6624,7 @@ setTimeout(syncSellerGateRemembered, 250);
     tapBack,
     showLock: showLockScreen,
     triggerBioUnlock,
+    verifyBiometric,
     escapeToLogin,
     checkIdleLock,
     touchActive,
