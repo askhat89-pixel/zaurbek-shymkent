@@ -1,23 +1,23 @@
 {
-  "updatedAt": "2027-01-01T18:57:35Z",
+  "updatedAt": "2027-01-01T19:10:47Z",
   "version": "1.3.9",
-  "commit": "v1.3.9-strict-faceid-webauthn-security-fix",
+  "commit": "v1.3.9-i18n-security-polish",
   "apps": {
     "buyer": {
       "version": "1.3.9",
       "versionCode": 23,
       "file": "zaurbek-buyer.apk",
-      "size": 5819612,
-      "sha256": "686f06fa384e020d7d609db6a8049e865222d03133d540574bfd6c00ed92e995",
-      "caption": "Заурбек v1.3.9 Release • Қатаң Face ID / Саусақ ізі (Native + WebAuthn) тексерісі, PIN кіру, құпиясөз қауіпсіздігі"
+      "size": 5819659,
+      "sha256": "90632c63e4c0ab9d65a208c3437778e235546aaeefb50a66011b7f898e5baee1",
+      "caption": "Заурбек v1.3.9 (жаңартылған) • Қатаң Face ID / Саусақ ізі, PIN, толық ҚАЗ/РУС аударма"
     },
     "seller": {
       "version": "1.3.9",
       "versionCode": 24,
       "file": "zaurbek-seller.apk",
-      "size": 5850707,
-      "sha256": "9bc3b33a449a2e666b50db8e786b3f31202cc593e6e6eba9efdb6782d7191f62",
-      "caption": "Заурбек Сатушы PRO v1.3.9 Release • Қатаң Face ID / Саусақ ізі (Native + WebAuthn) тексерісі, PIN кіру, құпиясөз ауыстыру"
+      "size": 5852513,
+      "sha256": "c93584cde369c651b452251b9b2c020327bd8ba47b9095665f46a7abfb4e9b99",
+      "caption": "Заурбек Сатушы PRO v1.3.9 (жаңартылған) • Қатаң Face ID, бірыңғай PIN/Құпиясөз, толық ҚАЗ/РУС аударма"
     }
   },
   "bundles": {
@@ -25,16 +25,16 @@
       "version": "1.3.9",
       "versionCode": 23,
       "file": "zaurbek-buyer-release.aab",
-      "size": 5614086,
-      "sha256": "f084e256e9f96d27a1a5f190ee814397a0f210ceb0d03c12b49e3a0249aa11d6",
+      "size": 5614139,
+      "sha256": "a5a201d31b5f49ccfeaeabc690c2ff53a74d8610d506d1a0afdf3d5a4cf39ac1",
       "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.9)"
     },
     "seller": {
       "version": "1.3.9",
       "versionCode": 24,
       "file": "zaurbek-seller-release.aab",
-      "size": 5648218,
-      "sha256": "71c8d2c88deb0f665e0579a1b000692f67f688ee614f1a455dba8a442cf1dcf1",
+      "size": 5650024,
+      "sha256": "f209ccd930ccd34f0b49df4839fd8e93452235b88da5d44771003ca64af513d2",
       "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.9)"
     }
   }
