@@ -2895,7 +2895,7 @@ function renderCheckoutSheet() {
             </div>
             <div>
               <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('iinLabel')} <span style="color:#dc2626">*</span></label>
-              <input id="chkIinInput" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.iin=v; clearAppChkErr();" value="${checkoutDraft.iin}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <input id="chkIinInput" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.iin=v; clearAppChkErr();" value="${checkoutDraft.iin}" maxlength="12" inputmode="numeric" placeholder="000000000000" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 flex items-center justify-between text-xs">
               <div>
@@ -2924,7 +2924,7 @@ function renderCheckoutSheet() {
             <div class="text-[var(--muted-foreground)]">${_isTooSel ? 'БИН 231240012624 • АО «БанкЦентрКредит» • КБе 17 • КНП 710' : 'ИИН/БИН 991227301723 • АО "Kaspi Bank" • КБе 19 • КНП 710'}</div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания БСН / ИИН (12 сан)' : 'БИН / ИИН компании (12 цифр)'}</label>
-              <input inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.companyBin=v;" value="${checkoutDraft.companyBin}" maxlength="12" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <input inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.companyBin=v;" value="${checkoutDraft.companyBin}" maxlength="12" placeholder="000000000000" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания атауы' : 'Название компании'}</label>
@@ -3505,7 +3505,7 @@ let authDraft = {
   email: '',
   name: '',
   companyName: 'ТОО «Оңтүстік Құрылыс»',
-  companyBin: '200540012345',
+  companyBin: '',
   companyIban: '',
   companyContact: '',
   otpCode: '1234',
@@ -3839,7 +3839,7 @@ function renderAuthModal() {
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${normBuyerType(authDraft.accountType)==='too' ? (isKk ? 'БСН / БИН (12 сан) *' : 'БИН ТОО (12 цифр) *') : (isKk ? 'ЖСН / ИИН (12 сан) *' : 'ИИН для ИП (12 цифр) *')}</label>
-              <input maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; authDraft.companyBin=v;" value="${authDraft.companyBin}" placeholder="${normBuyerType(authDraft.accountType)==='too' ? '231240012624' : '991227301723'}" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <input maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; authDraft.companyBin=v;" value="${authDraft.companyBin}" placeholder="000000000000" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Компания шоты (ИИК, міндетті емес)' : 'Счёт компании (ИИК, необяз.)'}</label>
