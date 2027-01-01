@@ -18,35 +18,38 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; background: var(--bg); color: var(--navy); line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; }
+    h1, h2, h3 { font-weight: 700; letter-spacing: -0.015em; }
+    b, strong { font-weight: 600; }
     header { background: var(--navy); color: #fff; padding: 14px 20px; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 20; }
     .hdr-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
     .brand img { width: 38px; height: 38px; object-fit: contain; border-radius: 9px; background: rgba(255,255,255,.08); padding: 4px; }
-    .brand-title { font-weight: 900; font-size: 16px; letter-spacing: -.01em; line-height: 1.15; }
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -.015em; line-height: 1.15; }
     .brand-sub { font-size: 11px; color: #cbd5e1; }
     .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
-    .nav-links a { color: #e2e8f0; text-decoration: none; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+    .nav-links a { color: #e2e8f0; text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
     .nav-links a:hover { background: var(--orange); color: var(--navy); border-color: var(--orange); }
     main { max-width: 1180px; margin: 20px auto 60px; padding: 0 16px; }
     .hero { background: linear-gradient(135deg, #0B2239 0%, #163a5f 100%); color: #fff; border-radius: 18px; padding: 22px 24px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 1px solid #1e3a5f; }
-    .hero h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; font-weight: 700; }
     .hero p { margin: 0; font-size: 13px; color: #cbd5e1; max-width: 680px; }
     .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .pill { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,140,0,.18); color: #fed7aa; border: 1px solid rgba(255,140,0,.35); }
+    .pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(255,140,0,.18); color: #fed7aa; border: 1px solid rgba(255,140,0,.35); }
     .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-bottom: 18px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(11,34,57,.04); }
-    .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-    label { display: block; font-size: 11.5px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
     input[type="text"], input[type="date"], textarea, select {
       width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; font-size: 13px;
       font-family: inherit; color: var(--navy); background: #fff;
     }
-    textarea { min-height: 168px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+    textarea { min-height: 168px; font-family: inherit; font-size: 13px; line-height: 1.55; resize: vertical; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
     @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
-    .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
     .btn-orange { background: var(--orange); color: #fff; }
     .btn-orange:hover { background: var(--orange2); }
     .btn-navy { background: var(--navy); color: #fff; }
@@ -58,8 +61,8 @@
     .file-drop input { display: none; }
     .ai-zone { background: linear-gradient(135deg, #fff7ed 0%, #eff6ff 100%); border: 2px dashed #fb923c; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
     .ai-zone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-    .ai-zone-title { font-size: 13px; font-weight: 900; color: var(--navy); }
-    .ai-status-pill { font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .ai-zone-title { font-size: 13px; font-weight: 700; color: var(--navy); }
+    .ai-status-pill { font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
     .ai-status-pill.live { background: #dcfce7; color: #15803d; border-color: #86efac; }
     .ai-btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .ai-btn-row input { display: none; }
@@ -67,28 +70,28 @@
     .ai-preview img { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
     .ai-key-notice { display: none; margin-top: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45; }
     .alt-box { margin-top: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 6px 8px; }
-    .alt-title { font-size: 10.5px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    .alt-title { font-size: 10.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
     .alt-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 7px; border-radius: 7px; background: #fff; border: 1px solid #e2e8f0; margin-top: 4px; font-size: 11px; }
     .alt-chip:first-of-type { margin-top: 0; }
     .alt-chip-info { min-width: 0; flex: 1; }
-    .alt-chip-name { font-weight: 700; color: var(--navy); line-height: 1.25; }
+    .alt-chip-name { font-weight: 600; color: var(--navy); line-height: 1.25; }
     .alt-chip-meta { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
-    .alt-price { font-weight: 800; color: var(--green); font-size: 11px; }
-    .alt-diff { display: inline-block; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .alt-price { font-weight: 600; color: var(--green); font-size: 11px; }
+    .alt-diff { display: inline-block; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
     .alt-diff.same { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    .btn-alt-pick { border: 0; background: var(--navy); color: #fff; border-radius: 7px; padding: 5px 9px; font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .btn-alt-pick { border: 0; background: var(--navy); color: #fff; border-radius: 7px; padding: 5px 9px; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
     .btn-alt-pick:hover { background: var(--orange); }
-    .match-alt { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .match-alt { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
     .btn-order-hero { background: linear-gradient(135deg, #FF8C00 0%, #ea580c 100%); color: #fff; box-shadow: 0 6px 18px rgba(234,88,12,.28); }
     .btn-order-hero:hover { filter: brightness(1.06); }
     .io-backdrop { display: none; position: fixed; inset: 0; background: rgba(11,34,57,.62); z-index: 120; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
     .io-backdrop.open { display: flex; }
     .io-modal { background: #fff; border-radius: 18px; max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.28); position: relative; }
     .io-modal h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
-    .io-close { position: absolute; top: 14px; right: 14px; border: 0; background: #f1f5f9; color: var(--navy); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-weight: 900; cursor: pointer; }
+    .io-close { position: absolute; top: 14px; right: 14px; border: 0; background: #f1f5f9; color: var(--navy); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-weight: 700; cursor: pointer; }
     .io-summary { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin: 10px 0 12px; }
-    .io-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; font-weight: 700; margin-bottom: 10px; }
-    .io-err { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .io-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; font-weight: 600; margin-bottom: 10px; }
+    .io-err { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
     .io-field { margin-bottom: 10px; }
     .io-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     @media (max-width: 460px) { .io-pay-grid { grid-template-columns: 1fr; } }
@@ -117,18 +120,18 @@
     .tbl-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 8px; vertical-align: middle; }
-    th { background: var(--navy); color: #fff; font-weight: 800; font-size: 11.5px; }
+    th { background: var(--navy); color: #fff; font-weight: 600; font-size: 11.5px; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .match-ok { display: inline-block; background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
-    .match-miss { display: inline-block; background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .match-ok { display: inline-block; background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
+    .match-miss { display: inline-block; background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
     .totals-box { margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .ship-note { flex: 1; min-width: 240px; font-size: 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .sum-table { width: 320px; max-width: 100%; font-size: 13px; border: 0; min-width: 0; }
     .sum-table td { border: 0; border-bottom: 1px solid #e2e8f0; padding: 5px 4px; }
-    .sum-table tr.grand td { border-top: 2px solid var(--navy); border-bottom: 0; font-size: 16px; font-weight: 900; color: var(--navy); padding-top: 8px; }
-    .sum-cb { background: #fff7ed; color: #9a3412; font-weight: 800; }
+    .sum-table tr.grand td { border-top: 2px solid var(--navy); border-bottom: 0; font-size: 16px; font-weight: 700; color: var(--navy); padding-top: 8px; }
+    .sum-cb { background: #fff7ed; color: #9a3412; font-weight: 600; }
     .sign-row { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 20px; font-size: 12px; flex-wrap: wrap; color: #334155; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 12.5px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 150; display: none; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 150; display: none; }
     @media print {
       header, .no-print, .hero, .grid, .alt-box, .io-backdrop { display: none !important; }
       body { background: #fff; }
@@ -195,7 +198,7 @@
           <div class="ai-preview" id="aiPreview">
             <img id="aiPreviewImg" alt="Смета фотосы" />
             <div style="flex:1;min-width:0">
-              <div id="aiPreviewStatus" style="font-size:12px;font-weight:800;color:var(--navy)">🔍 AI суретті оқып жатыр...</div>
+              <div id="aiPreviewStatus" style="font-size:12px;font-weight:600;color:var(--navy)">🔍 AI суретті оқып жатыр...</div>
               <div id="aiPreviewMeta" style="font-size:11px;color:var(--muted)"></div>
             </div>
           </div>
@@ -204,7 +207,7 @@
 
         <div class="file-drop" onclick="document.getElementById('csvFile').click()" style="cursor:pointer">
           <input type="file" id="csvFile" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,*/*" onchange="handleFileUpload(this.files[0])" />
-          <div style="font-weight:800;color:var(--navy)">📂 Excel (.xlsx) немесе CSV файл таңдау (басыңыз)</div>
+          <div style="font-weight:600;color:var(--navy)">📂 Excel (.xlsx) немесе CSV файл таңдау (басыңыз)</div>
           <div><b>.xlsx</b> (Excel / 1С) және <b>.csv / .tsv / .txt</b> файлдары тікелей қабылданады</div>
         </div>
 
@@ -280,7 +283,7 @@
         <div class="kp-logo">
           <img src="icons/zaurbek-mark.png" alt="ZAURBEK" />
           <div>
-            <div id="kpDocTitle" style="font-size:19px;font-weight:900;color:var(--navy)">КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)</div>
+            <div id="kpDocTitle" style="font-size:19px;font-weight:700;color:var(--navy)">КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)</div>
             <div style="font-size:12px;color:var(--muted)">«Заурбек» — электротовар және құрылыс материалдары (Шымкент)</div>
           </div>
         </div>
@@ -1198,7 +1201,7 @@
                     : `<span class="match-ok" style="background:#fffbeb;color:#b45309;border-color:#fde68a">✓ Каталогта бар (бағасы белгісіз)</span>`))
             : `<span class="match-miss">! ${esc(r.missReason || 'Табылмады')}</span>`;
           const convHtml = r.convNote
-            ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🔄 ${esc(r.convNote)}</div>`
+            ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:600">🔄 ${esc(r.convNote)}</div>`
             : '';
 
           // Smart alternatives box (only for unmatched rows OR matched rows with alternative options; hidden in print!)
@@ -1246,7 +1249,7 @@
             <td><input class="inline-edit" type="text" value="${r.qty}" style="width:62px;padding:5px 6px;text-align:right" onchange="onRowQty(${i}, this.value)" /></td>
             <td class="num"><input class="inline-edit" type="text" value="${r.price}" style="width:82px;padding:5px 6px;text-align:right" onchange="onRowPrice(${i}, this.value)" /></td>
             <td class="num"><b>${Number(r.price) > 0 ? fmt(sum) : '<span style="color:#b45309;font-size:11px">Нақтыланады</span>'}</b></td>
-            <td class="btn-del-row" style="text-align:center"><button type="button" onclick="removeRow(${i})" style="border:0;background:transparent;color:#b91c1c;cursor:pointer;font-weight:900">✕</button></td>
+            <td class="btn-del-row" style="text-align:center"><button type="button" onclick="removeRow(${i})" style="border:0;background:transparent;color:#b91c1c;cursor:pointer;font-weight:700">✕</button></td>
           </tr>`;
         }).join('');
       }
@@ -1275,9 +1278,9 @@
       }
 
       document.getElementById('shipNote').innerHTML = `
-        <div style="font-weight:800;margin-bottom:4px">🚚 Жеткізу есебі (${deliv.mode === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл тауар'})</div>
+        <div style="font-weight:600;margin-bottom:4px">🚚 Жеткізу есебі (${deliv.mode === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл тауар'})</div>
         <div>${esc(deliv.breakdown)}</div>
-        ${st.incompleteCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:800;font-size:11.5px">⚠️ ${st.incompleteCount} позицияның бағасы жоқ немесе дәл сәйкес келмеді. Қорытынды шот барлық позиция бағасы нақтыланған соң ғана беріледі.</div>` : ''}
+        ${st.incompleteCount ? `<div style="margin-top:6px;color:#b91c1c;font-weight:600;font-size:11.5px">⚠️ ${st.incompleteCount} позицияның бағасы жоқ немесе дәл сәйкес келмеді. Қорытынды шот барлық позиция бағасы нақтыланған соң ғана беріледі.</div>` : ''}
         ${CASHBACK_ENABLED ? `<div style="margin-top:6px;color:#475569;font-size:11.5px">🎁 <b>2% кэшбек</b> тек тауар сомасынан (${fmt(subtotal)}) есептеледі.</div>` : ''}
       `;
       document.getElementById('sumTable').innerHTML = `
@@ -1288,7 +1291,7 @@
         ${st.isComplete
           ? `<tr class="grand"><td>БАРЛЫҒЫ ТӨЛЕУГЕ</td><td class="num">${fmt(grand)}</td></tr>`
           : `<tr class="grand" style="background:#fff7ed;color:#9a3412"><td>АЛДЫН АЛА СОМА (толық емес • ${st.pricedCount}/${st.totalRows} поз.)</td><td class="num">${fmt(grand)}</td></tr>
-             <tr><td colspan="2" style="color:#b91c1c;font-weight:800;font-size:11.5px;padding-top:6px">⛔ Қорытынды шот берілмейді — ${st.incompleteCount} позицияның бағасы нақтыланбаған</td></tr>`}
+             <tr><td colspan="2" style="color:#b91c1c;font-weight:600;font-size:11.5px;padding-top:6px">⛔ Қорытынды шот берілмейді — ${st.incompleteCount} позицияның бағасы нақтыланбаған</td></tr>`}
       `;
 
       const hintEl = document.getElementById('kpOrderHint');
@@ -1359,7 +1362,7 @@
         if (data && data.needsAiKey) {
           prevStatus.textContent = 'ℹ️ Фото AI кілті серверде әлі қосылмаған';
           keyNotice.style.display = 'block';
-          keyNotice.innerHTML = `<b>📸 Фото / қолжазбаны автоматты оқу:</b> серверде тегін <code>GEMINI_API_KEY</code> қосылған бойда кез келген қағаздағы жазуды 3 секундта оқиды. Қазір сметаны төменге мәтінмен қоюға немесе WhatsApp менеджерге жіберуге болады:<br/><a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Қолмен жазылған сметаның фотосын жіберемін, есептеп беріңізші:')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 11px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;font-size:11.5px">💬 Фотоны WhatsApp-пен жіберу →</a>`;
+          keyNotice.innerHTML = `<b>📸 Фото / қолжазбаны автоматты оқу:</b> серверде тегін <code>GEMINI_API_KEY</code> қосылған бойда кез келген қағаздағы жазуды 3 секундта оқиды. Қазір сметаны төменге мәтінмен қоюға немесе WhatsApp менеджерге жіберуге болады:<br/><a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Қолмен жазылған сметаның фотосын жіберемін, есептеп беріңізші:')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 11px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-weight:600;font-size:11.5px">💬 Фотоны WhatsApp-пен жіберу →</a>`;
           return;
         }
 
@@ -1380,7 +1383,7 @@
       } catch (err) {
         prevStatus.textContent = '⚠️ Фото оқылмады: ' + (err.message || err);
         keyNotice.style.display = 'block';
-        keyNotice.innerHTML = `Интернетті тексеріңіз немесе смета фотосын тікелей WhatsApp-қа жіберіңіз: <a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Смета фотосын жіберемін:')}" target="_blank" rel="noopener" style="color:#15803d;font-weight:800">WhatsApp →</a>`;
+        keyNotice.innerHTML = `Интернетті тексеріңіз немесе смета фотосын тікелей WhatsApp-қа жіберіңіз: <a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Смета фотосын жіберемін:')}" target="_blank" rel="noopener" style="color:#15803d;font-weight:600">WhatsApp →</a>`;
       }
     }
 
@@ -1586,7 +1589,7 @@
           </div>
           ${ioPayMethod === 'qr' ? `
             <div class="io-qr-card">
-              <div style="font-weight:900;font-size:13px;color:var(--navy);margin-bottom:8px">💳 Kaspi Pay LIVE арқылы бірден төлеу</div>
+              <div style="font-weight:700;font-size:13px;color:var(--navy);margin-bottom:8px">💳 Kaspi Pay LIVE арқылы бірден төлеу</div>
               <img src="images/zaurbek-kaspi-qr.png" alt="Kaspi Pay QR" onerror="this.style.display='none'" />
               <div style="font-size:11.5px;color:#475569;margin:8px 0">Төлем сомасы: <b>${fmt(ord.total)}</b> • Комментарийге <b>${esc(ord.id)}</b> жазыңыз</div>
               <a href="${kaspiUrl}" target="_blank" rel="noopener" class="btn btn-order-hero" style="width:100%;justify-content:center">📱 Kaspi.kz-те төлеу (${fmt(ord.total)}) →</a>
