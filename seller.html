@@ -941,7 +941,7 @@ const SEED_STOCK = [
 ];
 
 let state = {
-  lang: 'kk',
+  lang: (function () { try { return localStorage.getItem('zb_seller_lang') === 'ru' ? 'ru' : 'kk'; } catch (e) { return 'kk'; } })(),
   tab: 'dash',
   entity: 'all', // all | ip | too
   orderFilter: 'all', // all | 0 | 1 | 2 | 3
@@ -1314,7 +1314,9 @@ function updateAuthGateLang() {
 }
 function toggleLangAuth() {
   state.lang = state.lang === 'kk' ? 'ru' : 'kk';
+  try { localStorage.setItem('zb_seller_lang', state.lang); } catch (e) {}
   updateAuthGateLang();
+  if (typeof syncSellerGateRemembered === 'function') syncSellerGateRemembered();
 }
 function toggleAuthPassVis() {
   const inp = document.getElementById('authPassInput');
@@ -1857,6 +1859,13 @@ function statusBadgeClass(idx) {
 
 function updateChrome() {
   document.getElementById('langBtn').textContent = state.lang === 'kk' ? 'ҚАЗ' : 'РУС';
+  const logoutBtn = document.getElementById('sellerHeaderLogoutBtn');
+  if (logoutBtn) {
+    const lbl = state.lang === 'kk' ? 'Шығу' : 'Выйти';
+    logoutBtn.textContent = lbl;
+    logoutBtn.setAttribute('aria-label', lbl);
+    logoutBtn.setAttribute('title', lbl);
+  }
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
 
   const ents = [
@@ -1930,7 +1939,7 @@ function renderDash() {
             <div class="font-extrabold text-sm tabular-nums mt-0.5">${fmt(ipRev)}</div>
           </div>
           <div class="bg-white/15 rounded-xl p-2">
-            <div class="text-white/75">ТОО (ҚҚС 16%)</div>
+            <div class="text-white/75">${state.lang === 'kk' ? 'ТОО (ҚҚС 16%)' : 'ТОО (НДС 16%)'}</div>
             <div class="font-extrabold text-sm tabular-nums mt-0.5">${fmt(tooRev)}</div>
           </div>
         </div>
@@ -1999,6 +2008,7 @@ function renderDash() {
 
 function renderOrderCard(o) {
   const ent = ENTITIES[o.sellerId] || ENTITIES.ip;
+  const isKk = state.lang !== 'ru';
   const isAwaiting = o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0;
   const nextLabel = isAwaiting ? null : (o.statusIndex === 0 ? t('actAccept') : o.statusIndex === 1 ? t('actPack') : o.statusIndex === 2 ? t('actDeliver') : null);
 
@@ -2009,7 +2019,7 @@ function renderOrderCard(o) {
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-sm">#${o.id}</span>
             <span class="px-1.5 py-0.5 rounded text-xs font-bold ${ent.id === 'too' ? 'too-badge' : 'ip-badge'}">${ent.short}</span>
-            ${o.paidAt ? `<span class="px-1.5 py-0.5 rounded ok-soft text-xs font-bold">✓ Төленді</span>` : ''}
+            ${o.paidAt ? `<span class="px-1.5 py-0.5 rounded ok-soft text-xs font-bold">✓ ${isKk ? 'Төленді' : 'Оплачено'}</span>` : ''}
           </div>
           <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${o.buyer} • ${o.date}</div>
         </div>
@@ -2027,13 +2037,13 @@ function renderOrderCard(o) {
           <div class="text-[var(--muted-foreground)]">${o.payLabel}</div>
         </div>
         <div class="flex gap-1.5 flex-wrap justify-end">
-          <button onclick="openOrderDetail('${o.id}')" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] font-semibold">${o.payMethod === 'invoice' ? '📄 Счёт' : t('receipt')}</button>
-          <button onclick="sendSellerOrderWaReceipt('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="Клиентке WhatsApp-пен чек жіберу">💬 Чек</button>
-          <button onclick="openOrderAuditLog('${o.id}')" class="px-2 py-1.5 rounded-xl border border-[var(--border)] font-semibold" title="Тапсырыс журналы">📜</button>
-          ${(!isAwaiting && o.paymentStatus !== 'refunded') ? `<button onclick="notifyReadyPickup('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="Қоймада дайын — WhatsApp хабарлама">📦 WA</button>` : ''}
-          ${(o.paymentStatus === 'paid' && isCurrentSellerAdmin()) ? `<button onclick="refundSellerOrder('${o.id}')" class="px-2 py-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 font-bold" title="Қайтарым (Refund)">↩</button>` : ''}
+          <button onclick="openOrderDetail('${o.id}')" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] font-semibold">${o.payMethod === 'invoice' ? (isKk ? '📄 Шот' : '📄 Счёт') : t('receipt')}</button>
+          <button onclick="sendSellerOrderWaReceipt('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="${isKk ? 'Клиентке WhatsApp-пен чек жіберу' : 'Отправить чек клиенту в WhatsApp'}">💬 ${isKk ? 'Чек' : 'Чек'}</button>
+          <button onclick="openOrderAuditLog('${o.id}')" class="px-2 py-1.5 rounded-xl border border-[var(--border)] font-semibold" title="${isKk ? 'Тапсырыс журналы' : 'Журнал заказа'}">📜</button>
+          ${(!isAwaiting && o.paymentStatus !== 'refunded') ? `<button onclick="notifyReadyPickup('${o.id}')" class="px-2 py-1.5 rounded-xl border border-emerald-500/50 ok-soft font-bold" title="${isKk ? 'Қоймада дайын — WhatsApp хабарлама' : 'Готово к выдаче — WhatsApp'}">📦 WA</button>` : ''}
+          ${(o.paymentStatus === 'paid' && isCurrentSellerAdmin()) ? `<button onclick="refundSellerOrder('${o.id}')" class="px-2 py-1.5 rounded-xl bg-red-50 text-red-600 border border-red-200 font-bold" title="${isKk ? 'Қайтарым (Refund)' : 'Возврат (Refund)'}">↩</button>` : ''}
           ${isAwaiting
-            ? `<button onclick="confirmMoneyReceived('${o.id}')" class="px-3 py-1.5 rounded-xl ok-bg font-extrabold shadow-sm">✓ ${state.lang === 'kk' ? 'Ақша түсті' : 'Деньги пришли'}</button>`
+            ? `<button onclick="confirmMoneyReceived('${o.id}')" class="px-3 py-1.5 rounded-xl ok-bg font-extrabold shadow-sm">✓ ${isKk ? 'Ақша түсті' : 'Деньги пришли'}</button>`
             : (nextLabel ? `<button onclick="advanceOrder('${o.id}')" class="px-3 py-1.5 rounded-xl seller-brand font-bold">${nextLabel}</button>` : '')}
         </div>
       </div>
@@ -2151,31 +2161,32 @@ function renderFinance() {
     const k = o.payMethod || 'card';
     byPay[k] = (byPay[k] || 0) + o.total;
   });
+  const isKk = state.lang !== 'ru';
   const payNames = {
     card: 'Visa / Kaspi Gold',
     qr: 'Kaspi QR',
-    installment: 'Бөліп төлеу 0·0·12',
-    invoice: 'Шот / ЭСФ (ТОО)',
-    cash: 'Қолма-қол / POS'
+    installment: isKk ? 'Бөліп төлеу 0·0·12' : 'Рассрочка 0·0·12',
+    invoice: isKk ? 'Шот / ЭСФ (ТОО)' : 'Счёт / ЭСФ (ТОО)',
+    cash: isKk ? 'Қолма-қол / POS' : 'Наличные / POS'
   };
 
   return `
     <div class="p-3.5 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-base font-extrabold">${t('financeTitle')}</h2>
-        <button onclick="fetchSellerFinanceSummary(true)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-bold">↻ ${state.lang === 'kk' ? 'Жаңарту' : 'Обновить'}</button>
+        <button onclick="fetchSellerFinanceSummary(true)" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-bold">↻ ${isKk ? 'Жаңарту' : 'Обновить'}</button>
       </div>
       ${window._sellerFinSummary ? `
         <div class="rounded-2xl p-3.5 text-white space-y-2.5" style="background:linear-gradient(135deg,#0B2239 0%,#163a5f 100%);border:1px solid #FF8C00">
-          <div class="text-xs font-extrabold" style="color:#fed7aa">📊 ${state.lang === 'kk' ? 'Таза пайда және өзіндік құн (Сервер)' : 'Чистая прибыль и себестоимость'}</div>
-          <div class="text-2xl font-black tabular-nums">${window._sellerFinSummary.profitReady ? fmt(window._sellerFinSummary.netProfit) : '<span style="color:#fde68a;font-size:17px">Есептелмеді (1С сатып алу бағасы жоқ)</span>'}</div>
-          ${!window._sellerFinSummary.profitReady ? `<div class="text-[11px] rounded-xl p-2" style="background:rgba(245,158,11,.18);border:1px solid rgba(251,191,36,.45);color:#fef3c7">⚠️ Өзіндік құн (<b>COGS</b>) мен операциялық шығындар 1С-тен немесе «Қойма → + Өзіндік құн» арқылы енгізілмеген. ${window._sellerFinSummary.missingCostItemsCount || 0} тауар позициясында сатып алу бағасы жоқ — сондықтан таза пайда жалған көрсетілмейді.</div>` : `<div class="text-[10.5px]" style="color:#cbd5e1">* Тауар маржасы (жалақы/жалға алу/салық бөлек шегеріледі)</div>`}
+          <div class="text-xs font-extrabold" style="color:#fed7aa">📊 ${isKk ? 'Таза пайда және өзіндік құн (Сервер)' : 'Чистая прибыль и себестоимость'}</div>
+          <div class="text-2xl font-black tabular-nums">${window._sellerFinSummary.profitReady ? fmt(window._sellerFinSummary.netProfit) : `<span style="color:#fde68a;font-size:17px">${isKk ? 'Есептелмеді (1С сатып алу бағасы жоқ)' : 'Не рассчитано (нет закупочных цен 1С)'}</span>`}</div>
+          ${!window._sellerFinSummary.profitReady ? `<div class="text-[11px] rounded-xl p-2" style="background:rgba(245,158,11,.18);border:1px solid rgba(251,191,36,.45);color:#fef3c7">⚠️ ${isKk ? `Өзіндік құн (<b>COGS</b>) мен операциялық шығындар 1С-тен немесе «Қойма → + Өзіндік құн» арқылы енгізілмеген. ${window._sellerFinSummary.missingCostItemsCount || 0} тауар позициясында сатып алу бағасы жоқ — сондықтан таза пайда жалған көрсетілмейді.` : `Себестоимость (<b>COGS</b>) и операционные расходы не заполнены из 1С или через «Склад → + Себестоимость». У ${window._sellerFinSummary.missingCostItemsCount || 0} позиций нет закупочной цены — поэтому чистая прибыль не искажается.`}</div>` : `<div class="text-[10.5px]" style="color:#cbd5e1">* ${isKk ? 'Тауар маржасы (жалақы/жалға алу/салық бөлек шегеріледі)' : 'Товарная маржа (зарплата/аренда/налоги вычитаются отдельно)'}</div>`}
           <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Тауар түсімі</div><div class="font-extrabold">${fmt(window._sellerFinSummary.goodsRevenue || 0)}</div></div>
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Өзіндік құн (COGS)</div><div class="font-extrabold">${fmt(window._sellerFinSummary.cogs || 0)}</div></div>
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Жеткізу түсімі</div><div class="font-extrabold">${fmt(window._sellerFinSummary.deliveryRevenue || 0)}</div></div>
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Қойма құны</div><div class="font-extrabold">${fmt(window._sellerFinSummary.stockValue || 0)}</div></div>
-            <div class="rounded-xl p-2 col-span-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Қайтарым (${window._sellerFinSummary.refundedCount || 0})</div><div class="font-extrabold" style="color:#fca5a5">${fmt(window._sellerFinSummary.refundedTotal || 0)}</div></div>
+            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">${isKk ? 'Тауар түсімі' : 'Выручка по товарам'}</div><div class="font-extrabold">${fmt(window._sellerFinSummary.goodsRevenue || 0)}</div></div>
+            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">${isKk ? 'Өзіндік құн (COGS)' : 'Себестоимость (COGS)'}</div><div class="font-extrabold">${fmt(window._sellerFinSummary.cogs || 0)}</div></div>
+            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">${isKk ? 'Жеткізу түсімі' : 'Выручка за доставку'}</div><div class="font-extrabold">${fmt(window._sellerFinSummary.deliveryRevenue || 0)}</div></div>
+            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">${isKk ? 'Қойма құны' : 'Стоимость склада'}</div><div class="font-extrabold">${fmt(window._sellerFinSummary.stockValue || 0)}</div></div>
+            <div class="rounded-xl p-2 col-span-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">${isKk ? 'Қайтарым' : 'Возвраты'} (${window._sellerFinSummary.refundedCount || 0})</div><div class="font-extrabold" style="color:#fca5a5">${fmt(window._sellerFinSummary.refundedTotal || 0)}</div></div>
           </div>
         </div>
       ` : ''}
@@ -2184,11 +2195,11 @@ function renderFinance() {
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-sm">ИП ZAURBEK</span>
-          <span class="px-2 py-0.5 rounded-lg ip-badge text-xs font-bold">ҚҚС-сыз • УСН</span>
+          <span class="px-2 py-0.5 rounded-lg ip-badge text-xs font-bold">${isKk ? 'ҚҚС-сыз • УСН' : 'Без НДС • УСН'}</span>
         </div>
         <div class="text-2xl font-extrabold tabular-nums">${fmt(ipSum)}</div>
         <div class="text-xs text-[var(--muted-foreground)] flex justify-between">
-          <span>${ipOrds.length} тапсырыс</span>
+          <span>${ipOrds.length} ${isKk ? 'тапсырыс' : 'заказов'}</span>
           <span>БИН/ИИН: ${ENTITIES.ip.bin}</span>
         </div>
       </div>
@@ -2197,12 +2208,12 @@ function renderFinance() {
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-sm">ТОО «Electicity SHYM»</span>
-          <span class="px-2 py-0.5 rounded-lg too-badge text-xs font-bold">ҚҚС 16% • ЭСФ</span>
+          <span class="px-2 py-0.5 rounded-lg too-badge text-xs font-bold">${isKk ? 'ҚҚС 16% • ЭСФ' : 'НДС 16% • ЭСФ'}</span>
         </div>
         <div class="text-2xl font-extrabold tabular-nums">${fmt(tooSum)}</div>
         <div class="text-xs space-y-1">
-          <div class="flex justify-between text-blue-600 font-semibold"><span>Соның ішінде ҚҚС (16%):</span><span class="tabular-nums">${fmt(tooVat)}</span></div>
-          <div class="flex justify-between text-[var(--muted-foreground)]"><span>${tooOrds.length} тапсырыс</span><span>БИН: ${ENTITIES.too.bin}</span></div>
+          <div class="flex justify-between text-blue-600 font-semibold"><span>${isKk ? 'Соның ішінде ҚҚС (16%):' : 'В том числе НДС (16%):'}</span><span class="tabular-nums">${fmt(tooVat)}</span></div>
+          <div class="flex justify-between text-[var(--muted-foreground)]"><span>${tooOrds.length} ${isKk ? 'тапсырыс' : 'заказов'}</span><span>БИН: ${ENTITIES.too.bin}</span></div>
         </div>
       </div>
 
@@ -2308,14 +2319,6 @@ function renderStore() {
           </div>
         ` : ''}
 
-        <div class="pt-2 border-t border-[var(--card-border)] space-y-1.5">
-          <div class="font-bold text-[11px] text-[var(--muted-foreground)] uppercase">${isKk ? 'Өз PIN/құпиясөзімді ауыстыру' : 'Сменить мой PIN/пароль'}</div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <input id="ownCurPin" type="password" placeholder="${isKk ? 'Қазіргі PIN' : 'Текущий PIN'}" class="px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[11px]" />
-            <input id="ownNewPin" type="password" placeholder="${isKk ? 'Жаңа PIN (4+)' : 'Новый PIN (4+)'}" class="px-2.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[11px]" />
-          </div>
-          <button onclick="changeOwnSellerPin()" class="w-full py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">${isKk ? 'PIN жаңарту' : 'Обновить PIN'}</button>
-        </div>
         ${!isOnline ? `<div class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 leading-snug">ℹ️ ${isKk ? 'Қазір локалды PIN режимі. Толық серверлік қорғаныс (барлық телефондарға ортақ база) үшін төменде Server URL қосыңыз.' : 'Сейчас локальный режим PIN. Для полной серверной защиты подключите Server URL ниже.'}</div>` : ''}
       </div>
 
@@ -2354,7 +2357,7 @@ function renderStore() {
               <div class="font-extrabold text-sm">🔐 ${isKk ? 'Жылдам кіру: PIN / Face ID' : 'Быстрый вход: PIN / Face ID'}</div>
               <span class="px-2 py-0.5 rounded font-bold ${(sc.pinEnabled || sc.bioEnabled) ? 'ok-soft' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${(sc.pinEnabled || sc.bioEnabled) ? '30 мин' : (isKk ? 'Өшірулі' : 'Выкл')}</span>
             </div>
-            <div class="text-[var(--muted-foreground)]">PIN: <b>${sc.pinEnabled ? '✓' : '—'}</b> • Face ID / Саусақ ізі: <b>${sc.bioEnabled ? '✓' : '—'}</b> • ${isKk ? 'Жабылған соң 30 минуттан кейін сұрайды' : 'Через 30 мин после закрытия'}</div>
+            <div class="text-[var(--muted-foreground)]">PIN: <b>${sc.pinEnabled ? '✓' : '—'}</b> • ${isKk ? 'Face ID / Саусақ ізі' : 'Face ID / Отпечаток'}: <b>${sc.bioEnabled ? '✓' : '—'}</b> • ${isKk ? 'Жабылған соң 30 минуттан кейін сұрайды' : 'Через 30 мин после закрытия'}</div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="openSellerSecurityModal()" class="py-2 rounded-xl seller-brand font-bold">⚙ ${isKk ? 'PIN / Face ID баптау' : 'Настроить'}</button>
               <button onclick="triggerQuickLockFromBtn(openSellerSecurityModal)" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">🔒 ${isKk ? 'Қазір бұғаттау' : 'Заблокировать'}</button>
@@ -2366,16 +2369,16 @@ function renderStore() {
       <!-- Server & Telegram Card -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <div class="font-extrabold text-sm">☁️ Сервер & Telegram</div>
-          <span class="px-2 py-0.5 rounded font-bold ${hasSellerServerAuth() ? 'ok-soft' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${hasSellerServerAuth() ? 'Online API' : 'Демо'}</span>
+          <div class="font-extrabold text-sm">☁️ ${isKk ? 'Сервер & Telegram' : 'Сервер и Telegram'}</div>
+          <span class="px-2 py-0.5 rounded font-bold ${hasSellerServerAuth() ? 'ok-soft' : 'bg-[var(--content)] text-[var(--muted-foreground)]'}">${hasSellerServerAuth() ? 'Online API' : (isKk ? 'Демо' : 'Демо')}</span>
         </div>
         <input id="sellerApiInput" value="${getSellerApiBase()}" placeholder="Server URL: https://api.zaurbek.kz" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
-        <input id="sellerKeyInput" type="password" value="${getSellerApiKey()}" placeholder="SELLER_API_KEY (міндетті емес)" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
+        <input id="sellerKeyInput" type="password" value="${getSellerApiKey()}" placeholder="${isKk ? 'SELLER_API_KEY (міндетті емес)' : 'SELLER_API_KEY (необязательно)'}" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-[11px]" />
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="saveSellerServerConfig()" class="py-2 rounded-xl seller-brand font-bold">Сақтау / Тексеру</button>
-          <button onclick="sendTelegramTestFromSeller()" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">Тест Telegram</button>
+          <button onclick="saveSellerServerConfig()" class="py-2 rounded-xl seller-brand font-bold">${isKk ? 'Сақтау / Тексеру' : 'Сохранить / Проверить'}</button>
+          <button onclick="sendTelegramTestFromSeller()" class="py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">${isKk ? 'Тест Telegram' : 'Тест Telegram'}</button>
         </div>
-        <div class="text-[10.5px] text-[var(--muted-foreground)]">Қосылғанда жаңа тапсырыстар мен «✓ Ақша түсті» батырмасы @zaurbek_shym_bot-қа лезде барады. <a href="privacy.html" target="_blank" rel="noopener" class="underline">Privacy Policy</a></div>
+        <div class="text-[10.5px] text-[var(--muted-foreground)]">${isKk ? 'Қосылғанда жаңа тапсырыстар мен «✓ Ақша түсті» батырмасы @zaurbek_shym_bot-қа лезде барады.' : 'При подключении новые заказы и кнопка «✓ Деньги пришли» мгновенно приходят в @zaurbek_shym_bot.'} <a href="privacy.html" target="_blank" rel="noopener" class="underline">${isKk ? 'Құпиялылық саясаты' : 'Политика конфиденциальности'}</a></div>
       </div>
 
       <!-- Live System Status Card (Admin Monitoring) -->
@@ -2391,45 +2394,45 @@ function renderStore() {
               <span class="px-1.5 py-0.5 rounded ok-soft font-bold">Online</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
-              <span class="font-semibold">Telegram бот</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.telegramConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.telegramConfigured ? 'Қосулы' : 'Бапталмаған'}</span>
+              <span class="font-semibold">${isKk ? 'Telegram бот' : 'Telegram-бот'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.telegramConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.telegramConfigured ? (isKk ? 'Қосулы' : 'Включён') : (isKk ? 'Бапталмаған' : 'Не настроен')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">WhatsApp OTP</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.whatsappConfigured ? 'ok-soft' : 'too-badge'}">${_sysHealth.authChannels?.whatsappConfigured ? _sysHealth.authChannels.whatsappProvider : 'wa.me сілтеме'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.whatsappConfigured ? 'ok-soft' : 'too-badge'}">${_sysHealth.authChannels?.whatsappConfigured ? _sysHealth.authChannels.whatsappProvider : (isKk ? 'wa.me сілтеме' : 'wa.me ссылка')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Email OTP</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.emailConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.authChannels?.emailConfigured ? _sysHealth.authChannels.emailProvider : 'Бапталмаған'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.authChannels?.emailConfigured ? 'ok-soft' : 'ip-badge'}">${_sysHealth.authChannels?.emailConfigured ? _sysHealth.authChannels.emailProvider : (isKk ? 'Бапталмаған' : 'Не настроен')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Kaspi Pay</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.kaspiPayEnabled ? 'ok-soft' : 'ip-badge'}">${_sysHealth.payments?.kaspiPayEnabled ? (_sysHealth.payments.kaspiMode === 'api' ? 'API Live' : 'Link/QR') : 'Бапталмаған'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.kaspiPayEnabled ? 'ok-soft' : 'ip-badge'}">${_sysHealth.payments?.kaspiPayEnabled ? (_sysHealth.payments.kaspiMode === 'api' ? 'API Live' : 'Link/QR') : (isKk ? 'Бапталмаған' : 'Не настроен')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Halyk ePay</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'Test' : 'Live') : 'Бапталмаған'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.halykPayEnabled ? (_sysHealth.payments.halykTestMode ? 'Test' : 'Live') : (isKk ? 'Бапталмаған' : 'Не настроен')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
               <span class="font-semibold">Freedom Pay</span>
-              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'Test' : 'Live') : 'Бапталмаған'}</span>
+              <span class="px-1.5 py-0.5 rounded font-bold ${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'too-badge' : 'ok-soft') : 'ip-badge'}">${_sysHealth.payments?.freedomPayEnabled ? (_sysHealth.payments.freedomTestMode ? 'Test' : 'Live') : (isKk ? 'Бапталмаған' : 'Не настроен')}</span>
             </div>
             <div class="p-2 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex items-center justify-between gap-1">
-              <span class="font-semibold">База & Қызметкер</span>
+              <span class="font-semibold">${isKk ? 'База & Қызметкер' : 'База и сотрудники'}</span>
               <span class="px-1.5 py-0.5 rounded too-badge font-bold">${_sysHealth.dbMode} • ${_sysHealth.sellerUserCount || 0}</span>
             </div>
           </div>
-          <div class="text-[10.5px] text-[var(--muted-foreground)]">Сілтемелер: <a href="./" target="_blank" rel="noopener" class="underline">zaurbek.kz</a> • <a href="offer.html" target="_blank" rel="noopener" class="underline">Оферта</a> • <a href="verify.html" target="_blank" rel="noopener" class="underline">QR тексеру</a></div>
-        ` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 font-semibold">${escAttr(_sysHealthErr || 'Тексерілуде...')}</div>`}
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">${isKk ? 'Сілтемелер' : 'Ссылки'}: <a href="./" target="_blank" rel="noopener" class="underline">zaurbek.kz</a> • <a href="offer.html" target="_blank" rel="noopener" class="underline">${isKk ? 'Оферта' : 'Оферта'}</a> • <a href="verify.html" target="_blank" rel="noopener" class="underline">${isKk ? 'QR тексеру' : 'Проверка QR'}</a></div>
+        ` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 font-semibold">${escAttr(_sysHealthErr || (isKk ? 'Тексерілуде...' : 'Проверка...'))}</div>`}
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
-        <div class="font-extrabold">🛡 Резервтік көшірме &amp; Push</div>
+        <div class="font-extrabold">🛡 ${isKk ? 'Резервтік көшірме &amp; Push' : 'Резервная копия и Push'}</div>
         <div class="flex flex-wrap gap-1.5">
-          ${isCurrentSellerAdmin() ? `<button onclick="downloadAdminBackup()" class="px-3 py-1.5 rounded-xl font-bold text-[11px] text-white" style="background:#0B2239">💾 База Backup (JSON)</button>` : ''}
-          <button onclick="enableSellerPushAlerts()" class="px-3 py-1.5 rounded-xl border border-[#FF8C00] text-[#E07000] font-bold text-[11px]" style="background:#fff7ed">🔔 Жаңа тапсырыс Push</button>
-          <a href="smeta.html" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-[var(--border)] font-bold text-[11px]">📋 Смета / КП</a>
-          <a href="delete-account.html" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-[var(--border)] font-bold text-[11px]">🗑 Аккаунтты өшіру</a>
+          ${isCurrentSellerAdmin() ? `<button onclick="downloadAdminBackup()" class="px-3 py-1.5 rounded-xl font-bold text-[11px] text-white" style="background:#0B2239">💾 ${isKk ? 'База Backup (JSON)' : 'Бэкап базы (JSON)'}</button>` : ''}
+          <button onclick="enableSellerPushAlerts()" class="px-3 py-1.5 rounded-xl border border-[#FF8C00] text-[#E07000] font-bold text-[11px]" style="background:#fff7ed">🔔 ${isKk ? 'Жаңа тапсырыс Push' : 'Push о новых заказах'}</button>
+          <a href="smeta.html" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-[var(--border)] font-bold text-[11px]">📋 ${isKk ? 'Смета / КП' : 'Смета / КП'}</a>
+          <a href="delete-account.html" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-[var(--border)] font-bold text-[11px]">🗑 ${isKk ? 'Аккаунтты өшіру' : 'Удалить аккаунт'}</a>
         </div>
       </div>
 
@@ -2451,7 +2454,7 @@ function renderStore() {
 
 function switchTab(tab) { if (state.tab === tab) { scrollAppToTop(); return; } state.tab = tab; const _m = document.getElementById('appMain'); if (_m) _m.scrollTop = 0; render(); }
 function setEntity(ent) { state.entity = ent; render(); }
-function toggleLang() { state.lang = state.lang === 'kk' ? 'ru' : 'kk'; render(); }
+function toggleLang() { state.lang = state.lang === 'kk' ? 'ru' : 'kk'; try { localStorage.setItem('zb_seller_lang', state.lang); } catch (e) {} render(); }
 
 function buildSellerWaReceiptUrl(o) {
   const ent = ENTITIES[o.sellerId] || ENTITIES.ip;
@@ -2591,23 +2594,25 @@ function openOrderDetail(id) {
       <div id="sellerInvoicePrint" class="bg-[var(--content)] border ${o.payMethod === 'invoice' ? 'border-blue-500/40' : 'border-dashed border-[var(--border)]'} rounded-2xl p-3.5 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="space-y-0.5 min-w-0">
-            <div class="font-extrabold text-sm">${o.payMethod === 'invoice' ? `Счет на оплату № ${o.id}` : ent.name}</div>
-            <div class="text-[var(--muted-foreground)]">Жеткізуші: ${ent.name} • БИН ${ent.bin}</div>
+            <div class="font-extrabold text-sm">${o.payMethod === 'invoice' ? (state.lang === 'kk' ? `Төлем шоты № ${o.id}` : `Счёт на оплату № ${o.id}`) : ent.name}</div>
+            <div class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'Жеткізуші' : 'Поставщик'}: ${ent.name} • БИН ${ent.bin}</div>
             <div class="text-[var(--muted-foreground)] font-mono text-[10.5px]">${ent.bank} • ИИК: ${ent.iban} • КБе ${ent.kbe}</div>
             <div class="font-mono text-[10px] text-[var(--muted-foreground)]">Hash: ${sig}</div>
           </div>
           ${qrSvg ? `<a href="${vUrl}" target="_blank" rel="noopener" class="shrink-0 w-[82px] p-1.5 rounded-xl bg-white border border-[var(--border)] text-center block">
             <div class="w-[68px] h-[68px] mx-auto">${qrSvg}</div>
-            <div class="text-[8px] font-bold text-slate-700 leading-tight mt-0.5">QR тексеру</div>
+            <div class="text-[8px] font-bold text-slate-700 leading-tight mt-0.5">${state.lang === 'kk' ? 'QR тексеру' : 'Проверка QR'}</div>
           </a>` : ''}
         </div>
-        <div class="pt-1.5 border-t border-dashed border-[var(--border)] font-bold">Сатып алушы: ${o.buyer}${o.companyBin ? ' • БИН ' + o.companyBin : ''}</div>
+        <div class="pt-1.5 border-t border-dashed border-[var(--border)] font-bold">${state.lang === 'kk' ? 'Сатып алушы' : 'Покупатель'}: ${o.buyer}${o.companyBin ? ' • БИН ' + o.companyBin : ''}</div>
         <div class="pt-1 border-t border-dashed border-[var(--border)]">${o.itemsText}</div>
-        <div class="flex justify-between font-bold text-sm pt-1.5 border-t border-dashed border-[var(--border)]"><span>БАРЛЫҒЫ</span><span>${fmt(o.total)}</span></div>
+        <div class="flex justify-between font-bold text-sm pt-1.5 border-t border-dashed border-[var(--border)]"><span>${state.lang === 'kk' ? 'БАРЛЫҒЫ' : 'ИТОГО'}</span><span>${fmt(o.total)}</span></div>
         <div class="text-[10.5px] italic text-[var(--muted-foreground)]">${zbAmountToWordsRu(o.total)}</div>
-        <div>${ent.id === 'too' ? `ҚҚС (16%): ${fmt(vat)} (ЭСФ дайын)` : 'ҚҚС-сыз (УСН)'}</div>
+        <div>${ent.id === 'too' ? (state.lang === 'kk' ? `ҚҚС (16%): ${fmt(vat)} (ЭСФ дайын)` : `НДС (16%): ${fmt(vat)} (ЭСФ готов)`) : (state.lang === 'kk' ? 'ҚҚС-сыз (УСН)' : 'Без НДС (УСН)')}</div>
         <div class="${(o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0) ? 'text-amber-600 font-bold' : 'text-emerald-600 font-bold'}">
-          ${(o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0) ? '⏳ ТӨЛЕМ КҮТІЛУДЕ — ЖІБЕРУ ҚҰЛЫПТАЛҒАН' : `✓ ТӨЛЕНДІ${o.paidAt ? ' (' + o.paidAt + ')' : ''}`}
+          ${(o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0)
+            ? (state.lang === 'kk' ? '⏳ ТӨЛЕМ КҮТІЛУДЕ — ЖІБЕРУ ҚҰЛЫПТАЛҒАН' : '⏳ ОЖИДАЕТ ОПЛАТЫ — ОТПРАВКА ЗАБЛОКИРОВАНА')
+            : `${state.lang === 'kk' ? '✓ ТӨЛЕНДІ' : '✓ ОПЛАЧЕНО'}${o.paidAt ? ' (' + o.paidAt + ')' : ''}`}
         </div>
       </div>
       ${(o.paymentStatus === 'awaiting_payment' || o.statusIndex < 0) ? `
@@ -2625,12 +2630,12 @@ function openOrderDetail(id) {
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="printSellerInvoice('${o.id}')" class="py-3 rounded-xl seller-brand font-bold">PDF / Басып шығару</button>
-        <button onclick="downloadSellerInvoice('${o.id}')" class="py-3 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">Файлды жүктеу</button>
+        <button onclick="printSellerInvoice('${o.id}')" class="py-3 rounded-xl seller-brand font-bold">${state.lang === 'kk' ? 'PDF / Басып шығару' : 'PDF / Печать'}</button>
+        <button onclick="downloadSellerInvoice('${o.id}')" class="py-3 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold">${state.lang === 'kk' ? 'Файлды жүктеу' : 'Скачать файл'}</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <a href="tel:${o.phone.replace(/[^\d+]/g,'')}" class="py-3 rounded-xl border border-[var(--border)] bg-[var(--content)] font-bold text-center">${state.lang === 'kk' ? 'Клиентке қоңырау' : 'Позвонить клиенту'}</a>
-        <a href="${vUrl}" target="_blank" rel="noopener" class="py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold text-center">QR тексеру →</a>
+        <a href="${vUrl}" target="_blank" rel="noopener" class="py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-bold text-center">${state.lang === 'kk' ? 'QR тексеру →' : 'Проверка QR →'}</a>
       </div>
       <div class="h-8"></div>
     </div>
@@ -6154,7 +6159,8 @@ function openSellerSecurityModal() {
         <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[var(--content)] font-bold">×</button>
       </div>
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
-        <div class="font-bold text-sm">1. ${isKk ? '4 сандық PIN-кодпен кіру' : 'Вход по 4-значному PIN-коду'}</div>
+        <div class="font-bold text-sm">1. ${isKk ? 'Жылдам кіру PIN-коды (4 сан)' : 'Быстрый PIN-код (4 цифры)'}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">${isKk ? 'Қолданбаны жылдам ашу үшін (аккаунт құпиясөзінен бөлек)' : 'Для быстрого входа в приложение (отдельно от пароля аккаунта)'}</div>
         <input id="sellerNewPin" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-center text-lg tracking-[0.4em]" />
         <div class="grid grid-cols-2 gap-2">
           <button onclick="saveSellerPin()" class="py-2.5 rounded-xl seller-brand font-bold">${isKk ? 'PIN сақтау' : 'Сохранить PIN'}</button>
@@ -6164,16 +6170,17 @@ function openSellerSecurityModal() {
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3">
         <div>
           <div class="font-bold text-sm">2. Face ID / ${isKk ? 'Саусақ ізімен кіру' : 'Вход по отпечатку'}</div>
-          <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? (isKk ? 'Қолжетімді ✓' : 'Доступно ✓') : (isKk ? 'Қосымшада (APK / iOS) толық істейді' : 'Работает в приложении (APK / iOS)')}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">${nativeBio ? (isKk ? 'Қолжетімді ✓' : 'Доступно ✓') : (isKk ? 'Қосымшада (APK / iOS) және Safari/Chrome-да істейді' : 'Работает в приложении (APK / iOS) и в Safari/Chrome')}</div>
         </div>
-        <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? '✓ Face ID / Саусақ ізі қосылды' : 'Өшірілді');" style="width:20px;height:20px;accent-color:#FF8C00" />
+        <input type="checkbox" ${sc.bioEnabled ? 'checked' : ''} onchange="window.ZB_SEC.setBio(this.checked); render(); showToast(this.checked ? (state.lang==='ru' ? '✓ Face ID / Отпечаток включён' : '✓ Face ID / Саусақ ізі қосылды') : (state.lang==='ru' ? 'Выключено' : 'Өшірілді'));" style="width:20px;height:20px;accent-color:#FF8C00" />
       </div>
       <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2">
-        <div class="font-bold text-sm">3. 🔑 ${isKk ? 'Құпиясөзді ауыстыру' : 'Сменить пароль'}</div>
+        <div class="font-bold text-sm">3. 🔑 ${isKk ? 'Аккаунт құпиясөзін ауыстыру' : 'Сменить пароль аккаунта'}</div>
         <input id="sellerCurPass" type="password" placeholder="${isKk ? 'Қазіргі құпиясөз' : 'Текущий пароль'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
         <input id="sellerNewPass1" type="password" placeholder="${isKk ? 'Жаңа құпиясөз (кемі 4 таңба)' : 'Новый пароль (мин. 4 символа)'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
         <input id="sellerNewPass2" type="password" placeholder="${isKk ? 'Жаңа құпиясөзді қайталаңыз' : 'Повторите новый пароль'}" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
-        <button onclick="saveSellerNewPassword()" class="w-full py-2.5 rounded-xl bg-[#0B2239] text-white font-bold">${isKk ? 'Құпиясөзді жаңарту' : 'Обновить пароль'}</button>
+        <div id="sellerPassChangeMsg" class="hidden text-[11px] font-bold px-2.5 py-2 rounded-xl"></div>
+        <button id="sellerPassSaveBtn" onclick="saveSellerNewPassword()" class="w-full py-2.5 rounded-xl bg-[#0B2239] text-white font-bold">${isKk ? 'Құпиясөзді жаңарту' : 'Обновить пароль'}</button>
       </div>
       ${(sc.pinEnabled || sc.bioEnabled) ? `<button onclick="closeModal(); window.ZB_SEC.lockNow();" class="w-full py-3 rounded-xl border border-[#FF8C00] font-extrabold text-xs" style="color:#0B2239">🔒 ${isKk ? 'Қазір тексеру (Бұғаттау)' : 'Проверить блокировку'}</button>` : ''}
     </div>
@@ -6181,38 +6188,75 @@ function openSellerSecurityModal() {
 }
 async function saveSellerNewPassword() {
   const isKk = state.lang !== 'ru';
+  const msgEl = document.getElementById('sellerPassChangeMsg');
+  const btn = document.getElementById('sellerPassSaveBtn');
+  const setMsg = (txt, ok) => {
+    if (msgEl) {
+      msgEl.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'border');
+      msgEl.classList.add('border', ...(ok ? ['bg-emerald-50', 'text-emerald-700', 'border-emerald-200'] : ['bg-red-50', 'text-red-700', 'border-red-200']));
+      msgEl.textContent = txt;
+    }
+    showToast(txt, ok ? '' : '!');
+  };
   const cur = String(document.getElementById('sellerCurPass')?.value || '').trim();
   const np1 = String(document.getElementById('sellerNewPass1')?.value || '').trim();
   const np2 = String(document.getElementById('sellerNewPass2')?.value || '').trim();
-  if (!cur) { showToast(isKk ? 'Қазіргі құпиясөзді енгізіңіз' : 'Введите текущий пароль', '!'); return; }
-  if (np1.length < 4) { showToast(isKk ? 'Жаңа құпиясөз кемі 4 таңба болуы тиіс' : 'Новый пароль — мин. 4 символа', '!'); return; }
-  if (np1 !== np2) { showToast(isKk ? 'Жаңа құпиясөздер сәйкес емес' : 'Новые пароли не совпадают', '!'); return; }
+  if (!cur) { setMsg(isKk ? 'Қазіргі құпиясөзді енгізіңіз' : 'Введите текущий пароль', false); return; }
+  if (np1.length < 4) { setMsg(isKk ? 'Жаңа құпиясөз кемі 4 таңба болуы тиіс' : 'Новый пароль — мин. 4 символа', false); return; }
+  if (np1 !== np2) { setMsg(isKk ? 'Жаңа құпиясөздер сәйкес емес' : 'Новые пароли не совпадают', false); return; }
   const base = getSellerApiBase();
-  const tok = (() => { try { return localStorage.getItem(SELLER_TOKEN_KEY) || ''; } catch (e) { return ''; } })();
-  if (!base || !tok) { showToast(isKk ? 'Алдымен онлайн серверге кіріңіз' : 'Сначала войдите на сервер', '!'); return; }
+  const tok = (() => { try { return (localStorage.getItem(SELLER_TOKEN_KEY) || '').trim(); } catch (e) { return ''; } })();
+  if (btn) btn.disabled = true;
   try {
-    const r = await fetch(base + '/api/seller/change-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-      body: JSON.stringify({ currentPassword: cur, newPassword: np1 })
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { showToast(j.error || (isKk ? 'Қазіргі құпиясөз қате' : 'Неверный текущий пароль'), '!'); return; }
+    if (base) {
+      if (!tok) {
+        setMsg(isKk ? 'Құпиясөзді ауыстыру үшін телефон және құпиясөзбен қайта кіріңіз' : 'Для смены пароля войдите снова по телефону и паролю', false);
+        return;
+      }
+      const r = await fetch(base + '/api/seller/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ currentPassword: cur, newPassword: np1 })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const rawErr = String(j.error || '');
+        const hasKk = /[әғқңөұүһі]/i.test(rawErr) || /қате|рұқсат|таңба/i.test(rawErr);
+        const ruErr = /таңба/i.test(rawErr)
+          ? 'Новый пароль должен быть не короче 4 символов'
+          : (/рұқсат/i.test(rawErr) ? 'Сессия истекла — войдите заново' : 'Неверный текущий пароль');
+        setMsg(isKk ? (rawErr || 'Қазіргі құпиясөз қате') : (rawErr && !hasKk ? rawErr : ruErr), false);
+        return;
+      }
+    } else {
+      const sess = getSellerSession();
+      const list = getLocalAllowlist();
+      const user = list.find(u => normSellerPhone(u.phone) === normSellerPhone(sess?.phone));
+      if (!user) { setMsg(isKk ? 'Аккаунт табылмады' : 'Аккаунт не найден', false); return; }
+      const check = await hashPinSalted(user.salt, cur);
+      if (check !== user.pinHash) { setMsg(isKk ? 'Қазіргі құпиясөз қате' : 'Неверный текущий пароль', false); return; }
+      user.salt = randomHex(12);
+      user.pinHash = await hashPinSalted(user.salt, np1);
+      saveLocalAllowlist(list);
+    }
     const sess = getSellerSession();
     if (window.ZB_SEC && sess && sess.phone) {
       window.ZB_SEC.rememberAccount(sess.phone, sess.name || sess.phone, np1);
     }
-    showToast(isKk ? '✓ Құпиясөз сәтті ауыстырылды!' : '✓ Пароль успешно изменён!');
+    setMsg(isKk ? '✓ Құпиясөз сәтті ауыстырылды! Енді жаңа құпиясөзбен кіресіз.' : '✓ Пароль успешно изменён! Теперь входите с новым паролем.', true);
     ['sellerCurPass', 'sellerNewPass1', 'sellerNewPass2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   } catch (e) {
-    showToast(isKk ? 'Сервермен байланыс қатесі' : 'Ошибка соединения с сервером', '!');
+    setMsg(isKk ? 'Сервермен байланыс қатесі' : 'Ошибка соединения с сервером', false);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 async function saveSellerPin() {
+  const isKk = state.lang !== 'ru';
   const pin = String(document.getElementById('sellerNewPin')?.value || '').replace(/\D/g, '');
-  if (pin.length !== 4) { showToast('4 сан енгізіңіз!', '!'); return; }
+  if (pin.length !== 4) { showToast(isKk ? '4 сан енгізіңіз!' : 'Введите 4 цифры!', '!'); return; }
   await window.ZB_SEC.setPin(pin);
-  showToast('✓ Seller PRO PIN сақталды (30 мин авто-бұғат)');
+  showToast(isKk ? '✓ 4 сандық жылдам PIN сақталды!' : '✓ 4-значный быстрый PIN сохранён!');
   render();
   openSellerSecurityModal();
 }
@@ -6933,17 +6977,18 @@ async function refundSellerOrder(id) {
 async function downloadAdminBackup() {
   const base = getSellerApiBase();
   if (!base || !hasSellerServerAuth()) return;
+  const kk = state.lang !== 'ru';
   try {
     const r = await fetch(base + '/api/admin/backup', { headers: getSellerHeaders() });
-    if (!r.ok) { showToast('Тек Админ жүктей алады'); return; }
+    if (!r.ok) { showToast(kk ? 'Тек Админ жүктей алады' : 'Скачивание доступно только администратору'); return; }
     const blob = await r.blob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'zaurbek_backup_' + new Date().toISOString().slice(0,10) + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    showToast('💾 Резервтік көшірме жүктелді!');
-  } catch (e) { showToast('Қате'); }
+    showToast(kk ? '💾 Резервтік көшірме жүктелді!' : '💾 Резервная копия скачана!');
+  } catch (e) { showToast(kk ? 'Қате' : 'Ошибка'); }
 }
 
 setInterval(() => {

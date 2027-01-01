@@ -2239,7 +2239,7 @@ function renderProfile() {
               <span>${STORE.name}</span>
               <span class="text-xs px-1.5 py-0.5 rounded brand-amber-soft font-bold">★ ${STORE.rating}</span>
             </div>
-            <div class="text-xs text-[var(--muted-foreground)]">${t('optRetail')} • ${STORE.ratingsCount} баға (2ГИС)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${t('optRetail')} • ${STORE.ratingsCount} ${state.lang === 'kk' ? 'баға' : 'отзывов'} (2ГИС)</div>
           </div>
         </div>
         <div class="text-xs space-y-1 bg-[var(--content)] rounded-xl p-3 border border-[var(--card-border)]">
@@ -2690,7 +2690,7 @@ function renderCheckoutSheet() {
         <!-- Explicit Payment Recipient Entity -->
         <div class="rounded-2xl p-3 text-xs space-y-1" style="background:${_isTooSel ? '#eff6ff' : '#fff7ed'};border:1.5px solid ${_isTooSel ? '#93c5fd' : '#fdba74'}">
           <div class="font-extrabold" style="color:${_isTooSel ? '#1d4ed8' : '#9a3412'}">🏦 ${state.lang === 'kk' ? 'Төлем түсетін сатушы шоты:' : 'Счёт получателя платежа:'}</div>
-          <div class="font-extrabold text-sm">${_isTooSel ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ИП ZAURBEK (УСН • ҚҚС-сыз)'}</div>
+          <div class="font-extrabold text-sm">${_isTooSel ? (state.lang === 'kk' ? 'ТОО «Electicity SHYM» (ҚҚС 16% • ЭСФ)' : 'ТОО «Electicity SHYM» (НДС 16% • ЭСФ)') : (state.lang === 'kk' ? 'ИП ZAURBEK (УСН • ҚҚС-сыз)' : 'ИП ZAURBEK (УСН • без НДС)')}</div>
           <div class="font-mono text-[11px]">${_isTooSel ? 'БИН 231240012624 • БЦК • KZ74 8562 2031 3488 6649' : 'ИИН 991227301723 • Kaspi Bank • KZ87 722S 0000 5866 6592'}</div>
         </div>
 
@@ -2971,7 +2971,7 @@ function renderCheckoutSheet() {
           <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('delivery')}</span><span class="tabular-nums font-semibold">${checkoutDraft.deliveryType === 'pickup' ? t('free') : fmt(deliveryFee)}</span></div>
           ${_isTooSel
             ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${state.lang === 'kk' ? 'ҚҚС-сыз сома' : 'Сумма без НДС'}</span><span class="tabular-nums font-semibold">${fmt(baseTotal)}</span></div>
-               <div class="flex justify-between text-blue-600 font-bold"><span>+ ҚҚС (16%):</span><span class="tabular-nums">+${fmt(vatAmount)}</span></div>`
+               <div class="flex justify-between text-blue-600 font-bold"><span>+ ${state.lang === 'kk' ? 'ҚҚС (16%)' : 'НДС (16%)'}:</span><span class="tabular-nums">+${fmt(vatAmount)}</span></div>`
             : `<div class="flex justify-between text-amber-600 font-semibold"><span>${state.lang === 'kk' ? 'Салық режимі:' : 'Налог:'}</span><span>${state.lang === 'kk' ? 'ҚҚС-сыз (УСН)' : 'Без НДС (УСН)'}</span></div>`}
           <div class="pt-1.5 border-t border-[var(--border)] flex justify-between text-sm font-extrabold"><span>${t('total')}</span><span class="tabular-nums">${fmt(total)}</span></div>
         </div>
