@@ -1468,13 +1468,28 @@ const server = http.createServer(async (req, res) => {
         } catch {}
       }
 
-      // Free Telegram Login flow: /start login_<token> -> request_contact -> verify session
+      // Free Telegram Login flow: /start login_<token> (or plain /start) -> request_contact -> verify session
       if (msg?.chat?.id && TELEGRAM_BOT_TOKEN) {
         const text = String(msg.text || '').trim();
-        const startMatch = text.match(/^\/start\s+login_(tg_[0-9a-f]+)$/i);
+        const startMatch = text.match(/^\/start(?:\s+login_(tg_[0-9a-f]+))?$/i);
         if (startMatch) {
-          const loginTok = startMatch[1];
-          const entry = tgLoginTokens.get(loginTok);
+          let loginTok = startMatch[1] || '';
+          let entry = loginTok ? tgLoginTokens.get(loginTok) : null;
+          // If Telegram stripped the start payload (plain /start), attach to the most recent pending login (<3 min)
+          if (!entry && !loginTok) {
+            let newestTok = '';
+            let newestAt = 0;
+            for (const [k, v] of tgLoginTokens.entries()) {
+              if (v.status === 'pending' && v.expiresAt >= Date.now() && Date.now() - v.createdAt < 180000 && v.createdAt > newestAt) {
+                newestTok = k;
+                newestAt = v.createdAt;
+              }
+            }
+            if (newestTok) {
+              loginTok = newestTok;
+              entry = tgLoginTokens.get(newestTok);
+            }
+          }
           if (entry && entry.expiresAt >= Date.now() && entry.status === 'pending') {
             tgChatToLoginToken.set(String(msg.chat.id), loginTok);
             await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -1498,7 +1513,8 @@ const server = http.createServer(async (req, res) => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 chat_id: msg.chat.id,
-                text: '⏳ Сілтеме мерзімі бітті. Сайттан/қосымшадан «Telegram арқылы кіру» батырмасын қайта басыңыз.',
+                text: '👋 <b>Zaurbek.kz дүкеніне қош келдіңіз!</b>\n\nКіру үшін сайтта немесе қосымшада «Telegram арқылы кіру» батырмасын басыңыз.\n<i>Для входа нажмите «Войти через Telegram» на сайте или в приложении.</i>',
+                parse_mode: 'HTML',
               }),
               signal: AbortSignal.timeout(8000),
             }).catch(() => {});
@@ -1587,4 +1603,20 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Zaurbek Backend running on http://0.0.0.0:${PORT} (db=${store.mode}, tg=${tg.configured ? 'on' : 'off'}, auth=${SELLER_API_KEY ? 'on' : 'unset'})`);
+  if (TELEGRAM_BOT_TOKEN) {
+    const pubBase = String(process.env.PUBLIC_BASE_URL || 'https://api.zaurbek.kz').replace(/\/+$/, '');
+    const whPayload = {
+      url: `${pubBase}/api/telegram/webhook`,
+      allowed_updates: ['message', 'callback_query'],
+    };
+    if (TELEGRAM_WEBHOOK_SECRET) whPayload.secret_token = TELEGRAM_WEBHOOK_SECRET;
+    fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(whPayload),
+      signal: AbortSignal.timeout(8000),
+    }).then(r => r.json()).then(j => {
+      console.log('[telegram] setWebhook:', j?.ok ? 'OK' : (j?.description || 'err'));
+    }).catch(() => {});
+  }
 });
