@@ -598,20 +598,57 @@ function zbPrintInvoicePdf(inv) {
   zbDownloadInvoiceFile(inv);
 }
 
+function zbLoadHtml2Pdf() {
+  if (window.html2pdf) return Promise.resolve(window.html2pdf);
+  return new Promise(function(resolve, reject) {
+    var existing = document.querySelector('script[data-zb-html2pdf="1"]');
+    if (existing) {
+      existing.addEventListener('load', function() { window.html2pdf ? resolve(window.html2pdf) : reject(new Error('html2pdf')); });
+      existing.addEventListener('error', function() { reject(new Error('html2pdf load error')); });
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+    s.dataset.zbHtml2pdf = '1';
+    s.onload = function() { window.html2pdf ? resolve(window.html2pdf) : reject(new Error('html2pdf')); };
+    s.onerror = function() { reject(new Error('html2pdf load error')); };
+    document.head.appendChild(s);
+  });
+}
+
 function zbDownloadInvoiceFile(inv) {
+  var notify = typeof toast === 'function' ? toast : (typeof showToast === 'function' ? showToast : function() {});
+  var isRu = (typeof state !== 'undefined' && state && state.lang === 'ru');
+  var fname = 'Schet_' + (inv.id || 'Zaurbek') + '.pdf';
   var html = zbBuildKzInvoiceHtml(inv);
-  try {
-    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'Schet_' + (inv.id || 'Zaurbek') + '.html';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    if (typeof showToast === 'function') showToast('Шот файлы жүктелді (браузерден PDF етіп сақтауға болады)');
-  } catch (e) {
-    if (typeof showToast === 'function') showToast('PDF ашу үшін браузерден ашыңыз');
-  }
+  notify(isRu ? '⏳ Формируем PDF-файл…' : '⏳ PDF файл дайындалуда…');
+  zbLoadHtml2Pdf().then(function(html2pdf) {
+    var styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+    var bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#111111;padding:10px;z-index:-1;font-family:Arial,"DejaVu Sans",sans-serif;font-size:11.5px;line-height:1.35;';
+    host.innerHTML = (styleMatch ? '<style>' + styleMatch[1].replace(/\bbody\b/g, '.zb-pdf-root') + '</style>' : '')
+      + '<div class="zb-pdf-root">' + (bodyMatch ? bodyMatch[1] : html) + '</div>';
+    var noPrint = host.querySelectorAll('.no-print');
+    for (var i = 0; i < noPrint.length; i++) noPrint[i].remove();
+    document.body.appendChild(host);
+    var target = host.querySelector('.zb-pdf-root') || host;
+    return html2pdf().set({
+      margin: [8, 8, 8, 8],
+      filename: fname,
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, windowWidth: 794 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(target).save().then(function() {
+      host.remove();
+      notify(isRu ? '✓ PDF-счёт загружен: ' + fname : '✓ PDF шот жүктелді: ' + fname);
+    }, function(err) {
+      host.remove();
+      throw err;
+    });
+  }).catch(function() {
+    zbPrintInvoicePdf(inv);
+  });
 }
 
   </script>
@@ -1135,24 +1172,44 @@ function siteFmtCardExp(el) {
   el.value = d;
   checkout.cardExp = d;
 }
-function siteValidateKzIin(raw) {
+function siteValidateKzBinIin(raw, mode) {
   const s = String(raw || '').replace(/\D/g, '');
-  if (s.length !== 12) return { ok: false, reasonKk: '12 таңбалы ЖСН енгізіңіз', reasonRu: 'Введите 12-значный ИИН' };
-  const mm = Number(s.slice(2, 4)), dd = Number(s.slice(4, 6)), c = Number(s[6]);
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || c < 1 || c > 6) {
-    return { ok: false, reasonKk: 'ЖСН туған күн / ғасыр коды дұрыс емес', reasonRu: 'Некорректная дата рождения или код века в ИИН' };
+  const m = mode || 'any';
+  if (s.length !== 12) {
+    return {
+      ok: false,
+      reasonKk: m === 'bin' ? '12 таңбалы БСН (БИН) енгізіңіз' : (m === 'iin' ? '12 таңбалы ЖСН (ИИН) енгізіңіз' : '12 таңбалы БСН / ЖСН енгізіңіз'),
+      reasonRu: m === 'bin' ? 'Введите 12-значный БИН' : (m === 'iin' ? 'Введите 12-значный ИИН' : 'Введите 12-значный БИН / ИИН')
+    };
+  }
+  const mm = Number(s.slice(2, 4)), dd = Number(s.slice(4, 6)), p4 = Number(s[4]), p6 = Number(s[6]);
+  const isIinFmt = mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && p6 >= 1 && p6 <= 6;
+  const isBinFmt = mm >= 1 && mm <= 12 && (p4 === 4 || p4 === 5 || p4 === 6);
+  if (m === 'iin' && !isIinFmt) {
+    return { ok: false, reasonKk: 'ИП / жеке тұлға үшін ЖСН (ИИН) форматы дұрыс емес', reasonRu: 'Некорректный формат ИИН для ИП / физлица' };
+  }
+  if (m === 'bin' && !isBinFmt) {
+    return { ok: false, reasonKk: 'ТОО үшін БСН (БИН) форматы дұрыс емес (5-ші сан 4, 5 немесе 6 болуы тиіс)', reasonRu: 'Некорректный формат БИН для ТОО (5-я цифра должна быть 4, 5 или 6)' };
+  }
+  if (m === 'any' && !isIinFmt && !isBinFmt) {
+    return { ok: false, reasonKk: 'БСН / ЖСН форматы дұрыс емес', reasonRu: 'Некорректный формат БИН / ИИН' };
   }
   const d = s.split('').map(Number);
   const w1 = [1,2,3,4,5,6,7,8,9,10,11], w2 = [3,4,5,6,7,8,9,10,11,1,2];
   let sum = 0; for (let i = 0; i < 11; i++) sum += d[i] * w1[i];
   let chk = sum % 11;
   if (chk === 10) { sum = 0; for (let i = 0; i < 11; i++) sum += d[i] * w2[i]; chk = sum % 11; }
-  if (chk === 10 || chk !== d[11]) return { ok: false, reasonKk: 'ЖСН бақылау саны дұрыс емес — тексеріп қайта жазыңыз', reasonRu: 'Неверная контрольная цифра ИИН — проверьте номер' };
-  return { ok: true, iin: s };
+  if (chk === 10 || chk !== d[11]) {
+    const lblKk = m === 'bin' ? 'БСН (БИН)' : (m === 'iin' ? 'ЖСН (ИИН)' : 'БСН / ЖСН');
+    const lblRu = m === 'bin' ? 'БИН' : (m === 'iin' ? 'ИИН' : 'БИН / ИИН');
+    return { ok: false, reasonKk: lblKk + ' бақылау саны дұрыс емес — тексеріп қайта жазыңыз', reasonRu: 'Неверная контрольная цифра ' + lblRu + ' — проверьте номер' };
+  }
+  return { ok: true, iin: s, value: s, kind: isBinFmt ? 'bin' : 'iin' };
 }
+function siteValidateKzIin(raw) { return siteValidateKzBinIin(raw, 'iin'); }
 let authDraft = {
   step: 1, channel: 'whatsapp', accountType: 'individual', phone: '+7 (7', email: '', name: '',
-  companyName: 'ТОО «Оңтүстік Құрылыс»', companyBin: '200540012345', companyIban: '', companyContact: '', otpCode: '1234', demoHint: '', waLink: ''
+  companyName: '', companyBin: '', companyIban: '', companyContact: '', otpCode: '1234', demoHint: '', waLink: ''
 };
 function normEmailSite(v) {
   const e = String(v || '').trim().toLowerCase();
@@ -2067,10 +2124,10 @@ function renderAuthModal() {
             </div></div>`
           }
           ${isComp ? `
-            <div><label class="font-bold text-slate-600 block mb-1">${L('Компания атауы (ТОО / ИП) *', 'Название компании (ТОО / ИП) *')}</label><input oninput="authDraft.companyName=this.value" value="${authDraft.companyName}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
-            <div><label class="font-bold text-slate-600 block mb-1">${L('БСН / ИИН (12 сан) *', 'БИН / ИИН (12 цифр) *')}</label><input maxlength="12" oninput="authDraft.companyBin=this.value.replace(/\D/g,'')" value="${authDraft.companyBin}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>
-            <div><label class="font-bold text-slate-600 block mb-1">${L('Компания шоты (ИИК, міндетті емес)', 'Счёт компании (ИИК, необязательно)')}</label><input oninput="authDraft.companyIban=this.value" value="${authDraft.companyIban}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs" /></div>
-            <div><label class="font-bold text-slate-600 block mb-1">Email / WhatsApp</label><input oninput="authDraft.companyContact=this.value" value="${authDraft.companyContact}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${_bt==='too' ? L('Компания атауы (ТОО) *', 'Название компании (ТОО) *') : L('ИП атауы *', 'Название ИП *')}</label><input oninput="authDraft.companyName=this.value" value="${escHtmlAuth(authDraft.companyName || '')}" placeholder="${_bt==='too' ? L('Мысалы: ТОО «Оңтүстік Құрылыс»', 'Например: ТОО «Оңтүстік Құрылыс»') : L('Мысалы: ИП Серіков', 'Например: ИП Сериков')}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${_bt==='too' ? L('БСН / БИН (12 сан) *', 'БИН ТОО (12 цифр) *') : L('ЖСН / ИИН (12 сан) *', 'ИИН для ИП (12 цифр) *')}</label><input maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; authDraft.companyBin=v;" value="${escHtmlAuth(authDraft.companyBin || '')}" placeholder="${_bt==='too' ? '231240012624' : '991227301723'}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Компания шоты (ИИК, міндетті емес)', 'Счёт компании (ИИК, необязательно)')}</label><input oninput="authDraft.companyIban=this.value" value="${escHtmlAuth(authDraft.companyIban || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">Email / WhatsApp</label><input oninput="authDraft.companyContact=this.value" value="${escHtmlAuth(authDraft.companyContact || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" /></div>
           ` : `
             <div><label class="font-bold text-slate-600 block mb-1">${L('Аты-жөніңіз *', 'Ваше имя *')}</label><input oninput="authDraft.name=this.value" value="${escHtmlAuth(authDraft.name || '')}" placeholder="${L('Мысалы: Арман Серікұлы', 'Например: Арман Сериков')}" autocomplete="name" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
           `}
@@ -2110,9 +2167,12 @@ async function siteReqOtp() {
     authDraft.phone = phone;
     payload.phone = phone;
   }
-  if (['ip', 'too', 'company'].includes(authDraft.accountType)) {
-    if (!authDraft.companyName.trim()) { toast(L('Компания атауын жазыңыз', 'Укажите название компании')); return; }
-    if (authDraft.companyBin.replace(/\D/g,'').length !== 12) { toast(L('БСН 12 сан болуы тиіс', 'БИН/ИИН должен содержать 12 цифр')); return; }
+  const _btReq = normBT(authDraft.accountType);
+  if (_btReq === 'ip' || _btReq === 'too') {
+    if (!String(authDraft.companyName || '').trim()) { toast(L('Компания атауын жазыңыз', 'Укажите название компании')); return; }
+    const binRes = siteValidateKzBinIin(authDraft.companyBin, _btReq === 'too' ? 'bin' : 'iin');
+    if (!binRes.ok) { toast(state.lang === 'ru' ? binRes.reasonRu : binRes.reasonKk); return; }
+    authDraft.companyBin = binRes.value;
   } else {
     if (String(authDraft.name || '').trim().length < 2) { toast(L('Аты-жөніңізді жазыңыз', 'Укажите ваше имя')); return; }
   }
@@ -2345,7 +2405,7 @@ function openCheckoutModal() {
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">${L('ЖСН / ИИН (12 сан)', 'ИИН (12 цифр)')} <span class="text-red-600">*</span></label>
-            <input id="siteChkIinInput" oninput="checkout.iin=this.value.replace(/\\D/g,'').slice(0,12); this.value=checkout.iin; clearSiteChkErr();" value="${escHtmlAuth(checkout.iin || '')}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-sm" />
+            <input id="siteChkIinInput" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkout.iin=v; clearSiteChkErr();" value="${escHtmlAuth(checkout.iin || '')}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-sm" />
           </div>
           <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between">
             <div>
@@ -2366,10 +2426,10 @@ function openCheckoutModal() {
       ${isInv ? `
         <div class="${isTooSel ? 'bg-blue-50 border-blue-200' : 'bg-amber-50 border-amber-200'} border rounded-2xl p-3.5 space-y-2">
           <div class="font-extrabold ${isTooSel ? 'text-blue-800' : 'text-amber-800'}">${isTooSel ? L('ТОО «Electicity SHYM» • ҚҚС 16% • ЭСФ', 'ТОО «Electicity SHYM» • НДС 16% • ЭСФ') : L('ИП ZAURBEK • ҚҚС-сыз (УСН) • Kaspi Bank', 'ИП ZAURBEK • без НДС (УСН) • Kaspi Bank')}</div>
-          <input maxlength="12" oninput="checkout.companyBin=this.value.replace(/\D/g,'')" value="${checkout.companyBin}" placeholder="${L('БСН / ИИН (12 сан)', 'БИН / ИИН (12 цифр)')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-sm" />
-          <input oninput="checkout.companyName=this.value" value="${checkout.companyName}" placeholder="${L('ТОО / ИП атауы', 'Название ТОО / ИП')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-sm" />
-          <input oninput="checkout.companyIban=this.value" value="${checkout.companyIban}" placeholder="${L('Компания шоты (ИИК, міндетті емес)', 'Счёт компании (ИИК, необязательно)')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-xs" />
-          <input oninput="checkout.companyContact=this.value" value="${checkout.companyContact}" placeholder="Email / WhatsApp" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs" />
+          <input id="siteChkBinInput" maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkout.companyBin=v; clearSiteChkErr();" value="${escHtmlAuth(checkout.companyBin || '')}" placeholder="${L('БСН / ЖСН (12 сан)', 'БИН / ИИН (12 цифр)')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-sm" />
+          <input oninput="checkout.companyName=this.value" value="${escHtmlAuth(checkout.companyName || '')}" placeholder="${L('ТОО / ИП атауы', 'Название ТОО / ИП')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-sm" />
+          <input oninput="checkout.companyIban=this.value" value="${escHtmlAuth(checkout.companyIban || '')}" placeholder="${L('Компания шоты (ИИК, міндетті емес)', 'Счёт компании (ИИК, необязательно)')}" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 font-mono text-xs" />
+          <input oninput="checkout.companyContact=this.value" value="${escHtmlAuth(checkout.companyContact || '')}" placeholder="Email / WhatsApp" class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs" />
           <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 font-semibold">${L('Тапсырыс ақша түскен соң сатушы «✓ Ақша түсті» басқанда ғана жіберіледі.', 'Заказ отправляется после поступления оплаты и подтверждения продавцом.')}</div>
         </div>` : ''}
       <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-1">
@@ -2389,7 +2449,7 @@ function openCheckoutModal() {
 function clearSiteChkErr() {
   const err = document.getElementById('siteChkErr');
   if (err) err.style.display = 'none';
-  for (const id of ['siteChkNameInput', 'siteChkPhoneWrap', 'siteChkAddrInput', 'siteCardNumInput', 'siteCardExpInput', 'siteCardCvvInput', 'siteChkIinInput']) {
+  for (const id of ['siteChkNameInput', 'siteChkPhoneWrap', 'siteChkAddrInput', 'siteCardNumInput', 'siteCardExpInput', 'siteCardCvvInput', 'siteChkIinInput', 'siteChkBinInput']) {
     const el = document.getElementById(id);
     if (el) el.style.borderColor = '';
   }
@@ -2452,7 +2512,13 @@ async function submitSiteOrder() {
   const isInstallKaspi = pmNow === 'installment' && instBankObj.id === 'kaspi';
   const isKaspiOrQr = pmNow === 'kaspi' || pmNow === 'qr' || isInstallKaspi;
   const isLiveGw = (isKaspiOrQr && sitePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && sitePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && sitePayStatus.freedomPayEnabled);
-  if (isInv && checkout.companyBin.replace(/\D/g,'').length !== 12) { showSiteChkErr(L('БСН / ИИН 12 сан болуы тиіс', 'БИН / ИИН должен содержать 12 цифр')); return; }
+  if (isInv) {
+    const _invBt = normBT((state.user && state.user.accountType) || state.mode);
+    const binMode = _invBt === 'too' ? 'bin' : (_invBt === 'ip' ? 'iin' : 'any');
+    const invBinRes = siteValidateKzBinIin(checkout.companyBin, binMode);
+    if (!invBinRes.ok) { showSiteChkErr(state.lang === 'ru' ? invBinRes.reasonRu : invBinRes.reasonKk, 'siteChkBinInput', 'siteChkBinInput'); return; }
+    checkout.companyBin = invBinRes.value;
+  }
   const id = 'ZB-' + Math.floor(48500 + Math.random() * 50000);
   const now = new Date();
   const dateStr = `${String(now.getDate()).padStart(2,'0')}.${String(now.getMonth()+1).padStart(2,'0')}.${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -2694,8 +2760,8 @@ function openSiteInvoice(id) {
         ${qr ? `<a href="${vUrl}" target="_blank" class="w-24 p-1.5 bg-white border border-slate-200 rounded-xl text-center shrink-0">${qr}<div class="text-[9px] font-bold mt-0.5">${L('QR тексеру', 'Проверка QR')}</div></a>` : ''}
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="zbPrintInvoicePdf(siteInvObj(state.orders.find(x=>x.id==='${o.id}')))" class="py-3 rounded-xl bg-blue-600 text-white font-extrabold">${L('PDF / Басып шығару', 'PDF / Печать')}</button>
-        <button onclick="zbDownloadInvoiceFile(siteInvObj(state.orders.find(x=>x.id==='${o.id}')))" class="py-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold">${L('Файлды жүктеу', 'Скачать файл')}</button>
+        <button onclick="zbPrintInvoicePdf(siteInvObj(state.orders.find(x=>x.id==='${o.id}')))" class="py-3 rounded-xl bg-blue-600 text-white font-extrabold">${L('Басып шығару', 'Печать')}</button>
+        <button onclick="zbDownloadInvoiceFile(siteInvObj(state.orders.find(x=>x.id==='${o.id}')))" class="py-3 rounded-xl border border-slate-200 bg-slate-50 font-extrabold">📥 ${L('PDF жүктеу', 'Скачать PDF')}</button>
       </div>
     </div>`);
 }

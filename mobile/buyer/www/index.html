@@ -2895,7 +2895,7 @@ function renderCheckoutSheet() {
             </div>
             <div>
               <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('iinLabel')} <span style="color:#dc2626">*</span></label>
-              <input id="chkIinInput" oninput="checkoutDraft.iin=this.value.replace(/\\D/g,'').slice(0,12); clearAppChkErr();" value="${checkoutDraft.iin}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <input id="chkIinInput" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.iin=v; clearAppChkErr();" value="${checkoutDraft.iin}" maxlength="12" inputmode="numeric" placeholder="940512300412" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 flex items-center justify-between text-xs">
               <div>
@@ -2924,7 +2924,7 @@ function renderCheckoutSheet() {
             <div class="text-[var(--muted-foreground)]">${_isTooSel ? 'БИН 231240012624 • АО «БанкЦентрКредит» • КБе 17 • КНП 710' : 'ИИН/БИН 991227301723 • АО "Kaspi Bank" • КБе 19 • КНП 710'}</div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания БСН / ИИН (12 сан)' : 'БИН / ИИН компании (12 цифр)'}</label>
-              <input oninput="checkoutDraft.companyBin=this.value.replace(/\D/g,'').slice(0,12)" value="${checkoutDraft.companyBin}" maxlength="12" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <input inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; checkoutDraft.companyBin=v;" value="${checkoutDraft.companyBin}" maxlength="12" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div>
               <label class="font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Компания атауы' : 'Название компании'}</label>
@@ -3132,31 +3132,37 @@ async function launchOnlineGatewayPayment(order, provider) {
   return j;
 }
 
-function validateKzIin(raw) {
+function validateKzBinIin(raw, mode) {
   const s = String(raw || '').replace(/\D/g, '');
-  if (s.length !== 12) return { ok: false, reasonKk: '12 таңбалы ЖСН енгізіңіз', reasonRu: 'Введите 12-значный ИИН' };
-  const mm = Number(s.slice(2, 4));
-  const dd = Number(s.slice(4, 6));
-  const c = Number(s[6]);
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || c < 1 || c > 6) {
-    return { ok: false, reasonKk: 'ЖСН туған күн / ғасыр коды дұрыс емес', reasonRu: 'Некорректная дата рождения или код века в ИИН' };
+  const m = mode || 'any';
+  if (s.length !== 12) {
+    return {
+      ok: false,
+      reasonKk: m === 'bin' ? '12 таңбалы БСН (БИН) енгізіңіз' : (m === 'iin' ? '12 таңбалы ЖСН (ИИН) енгізіңіз' : '12 таңбалы БСН / ЖСН енгізіңіз'),
+      reasonRu: m === 'bin' ? 'Введите 12-значный БИН' : (m === 'iin' ? 'Введите 12-значный ИИН' : 'Введите 12-значный БИН / ИИН')
+    };
   }
+  const mm = Number(s.slice(2, 4)), dd = Number(s.slice(4, 6)), p4 = Number(s[4]), p6 = Number(s[6]);
+  const isIinFmt = mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && p6 >= 1 && p6 <= 6;
+  const isBinFmt = mm >= 1 && mm <= 12 && (p4 === 4 || p4 === 5 || p4 === 6);
+  if (m === 'iin' && !isIinFmt) return { ok: false, reasonKk: 'ЖСН (ИИН) форматы дұрыс емес', reasonRu: 'Некорректный формат ИИН' };
+  if (m === 'bin' && !isBinFmt) return { ok: false, reasonKk: 'ТОО БСН (БИН) форматы дұрыс емес (5-ші сан 4, 5 немесе 6 болуы тиіс)', reasonRu: 'Некорректный формат БИН ТОО (5-я цифра должна быть 4, 5 или 6)' };
+  if (m === 'any' && !isIinFmt && !isBinFmt) return { ok: false, reasonKk: 'БСН / ЖСН форматы дұрыс емес', reasonRu: 'Некорректный формат БИН / ИИН' };
   const d = s.split('').map(Number);
-  const w1 = [1,2,3,4,5,6,7,8,9,10,11];
-  const w2 = [3,4,5,6,7,8,9,10,11,1,2];
-  let sum = 0;
-  for (let i = 0; i < 11; i++) sum += d[i] * w1[i];
+  const w1 = [1,2,3,4,5,6,7,8,9,10,11], w2 = [3,4,5,6,7,8,9,10,11,1,2];
+  let sum = 0; for (let i = 0; i < 11; i++) sum += d[i] * w1[i];
   let chk = sum % 11;
-  if (chk === 10) {
-    sum = 0;
-    for (let i = 0; i < 11; i++) sum += d[i] * w2[i];
-    chk = sum % 11;
-  }
+  if (chk === 10) { sum = 0; for (let i = 0; i < 11; i++) sum += d[i] * w2[i]; chk = sum % 11; }
   if (chk === 10 || chk !== d[11]) {
-    return { ok: false, reasonKk: 'ЖСН бақылау саны дұрыс емес — тексеріп қайта жазыңыз', reasonRu: 'Неверная контрольная цифра ИИН — проверьте номер' };
+    return {
+      ok: false,
+      reasonKk: (m === 'bin' ? 'БСН (БИН)' : (m === 'iin' ? 'ЖСН (ИИН)' : 'БСН / ЖСН')) + ' бақылау саны дұрыс емес — тексеріп қайта жазыңыз',
+      reasonRu: 'Неверная контрольная цифра ' + (m === 'bin' ? 'БИН' : (m === 'iin' ? 'ИИН' : 'БИН / ИИН')) + ' — проверьте номер'
+    };
   }
-  return { ok: true, iin: s };
+  return { ok: true, iin: s, value: s, kind: isBinFmt ? 'bin' : 'iin' };
 }
+function validateKzIin(raw) { return validateKzBinIin(raw, 'iin'); }
 
 function clearAppChkErr() {
   const err = document.getElementById('chkFormErr');
@@ -3224,9 +3230,14 @@ function submitCheckout() {
       return;
     }
   }
-  if (checkoutDraft.payMethod === 'invoice' && checkoutDraft.companyBin.replace(/\D/g, '').length !== 12) {
-    showAppChkErr(state.lang === 'kk' ? '12 таңбалы БСН енгізіңіз' : 'Введите корректный БИН (12 цифр)');
-    return;
+  if (checkoutDraft.payMethod === 'invoice') {
+    const _abt = normBuyerType(state.user && state.user.accountType);
+    const binRes = validateKzBinIin(checkoutDraft.companyBin, _abt === 'too' ? 'bin' : (_abt === 'ip' ? 'iin' : 'any'));
+    if (!binRes.ok) {
+      showAppChkErr(state.lang === 'kk' ? binRes.reasonKk : binRes.reasonRu);
+      return;
+    }
+    checkoutDraft.companyBin = binRes.value;
   }
   processPayment();
 }
@@ -3827,8 +3838,8 @@ function renderAuthModal() {
               <input oninput="authDraft.companyName=this.value" value="${authDraft.companyName}" placeholder="ТОО «Мысал Құрылыс»" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
             </div>
             <div>
-              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'БСН / ИИН (12 сан) *' : 'БИН / ИИН (12 цифр) *'}</label>
-              <input maxlength="12" inputmode="numeric" oninput="authDraft.companyBin=this.value.replace(/\\D/g,'')" value="${authDraft.companyBin}" placeholder="200540012345" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
+              <label class="font-bold text-[var(--muted-foreground)] block mb-1">${normBuyerType(authDraft.accountType)==='too' ? (isKk ? 'БСН / БИН (12 сан) *' : 'БИН ТОО (12 цифр) *') : (isKk ? 'ЖСН / ИИН (12 сан) *' : 'ИИН для ИП (12 цифр) *')}</label>
+              <input maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; authDraft.companyBin=v;" value="${authDraft.companyBin}" placeholder="${normBuyerType(authDraft.accountType)==='too' ? '231240012624' : '991227301723'}" class="w-full px-3 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] font-mono text-sm" />
             </div>
             <div>
               <label class="font-bold text-[var(--muted-foreground)] block mb-1">${isKk ? 'Компания шоты (ИИК, міндетті емес)' : 'Счёт компании (ИИК, необяз.)'}</label>
@@ -3903,9 +3914,12 @@ async function requestAuthOtp() {
     authDraft.phone = phone;
     payload.phone = phone;
   }
-  if (['ip', 'too', 'company'].includes(authDraft.accountType)) {
-    if (!authDraft.companyName.trim()) { showToast(state.lang === 'kk' ? 'Компания атауын енгізіңіз' : 'Введите название компании', '!'); return; }
-    if (String(authDraft.companyBin || '').replace(/\D/g, '').length !== 12) { showToast(state.lang === 'kk' ? 'БСН 12 сан болуы тиіс' : 'БИН должен содержать 12 цифр', '!'); return; }
+  const _btApp = normBuyerType(authDraft.accountType);
+  if (_btApp === 'ip' || _btApp === 'too') {
+    if (!String(authDraft.companyName || '').trim()) { showToast(state.lang === 'kk' ? 'Компания атауын енгізіңіз' : 'Введите название компании', '!'); return; }
+    const binRes = validateKzBinIin(authDraft.companyBin, _btApp === 'too' ? 'bin' : 'iin');
+    if (!binRes.ok) { showToast(state.lang === 'kk' ? binRes.reasonKk : binRes.reasonRu, '!'); return; }
+    authDraft.companyBin = binRes.value;
   }
   authDraft.demoHint = '1234';
   authDraft.waLink = !isEm ? 'https://wa.me/77022100532?text=' + encodeURIComponent('Zaurbek.kz тіркелуді растаймын. Код: 1234') : '';
@@ -7052,20 +7066,57 @@ function zbPrintInvoicePdf(inv) {
   zbDownloadInvoiceFile(inv);
 }
 
+function zbLoadHtml2Pdf() {
+  if (window.html2pdf) return Promise.resolve(window.html2pdf);
+  return new Promise(function(resolve, reject) {
+    var existing = document.querySelector('script[data-zb-html2pdf="1"]');
+    if (existing) {
+      existing.addEventListener('load', function() { window.html2pdf ? resolve(window.html2pdf) : reject(new Error('html2pdf')); });
+      existing.addEventListener('error', function() { reject(new Error('html2pdf load error')); });
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+    s.dataset.zbHtml2pdf = '1';
+    s.onload = function() { window.html2pdf ? resolve(window.html2pdf) : reject(new Error('html2pdf')); };
+    s.onerror = function() { reject(new Error('html2pdf load error')); };
+    document.head.appendChild(s);
+  });
+}
+
 function zbDownloadInvoiceFile(inv) {
+  var notify = typeof showToast === 'function' ? showToast : (typeof toast === 'function' ? toast : function() {});
+  var isRu = (typeof state !== 'undefined' && state && state.lang === 'ru');
+  var fname = 'Schet_' + (inv.id || 'Zaurbek') + '.pdf';
   var html = zbBuildKzInvoiceHtml(inv);
-  try {
-    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'Schet_' + (inv.id || 'Zaurbek') + '.html';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    if (typeof showToast === 'function') showToast('Шот файлы жүктелді (браузерден PDF етіп сақтауға болады)');
-  } catch (e) {
-    if (typeof showToast === 'function') showToast('PDF ашу үшін браузерден ашыңыз');
-  }
+  notify(isRu ? '⏳ Формируем PDF-файл…' : '⏳ PDF файл дайындалуда…');
+  zbLoadHtml2Pdf().then(function(html2pdf) {
+    var styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+    var bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#111111;padding:10px;z-index:-1;font-family:Arial,"DejaVu Sans",sans-serif;font-size:11.5px;line-height:1.35;';
+    host.innerHTML = (styleMatch ? '<style>' + styleMatch[1].replace(/\bbody\b/g, '.zb-pdf-root') + '</style>' : '')
+      + '<div class="zb-pdf-root">' + (bodyMatch ? bodyMatch[1] : html) + '</div>';
+    var noPrint = host.querySelectorAll('.no-print');
+    for (var i = 0; i < noPrint.length; i++) noPrint[i].remove();
+    document.body.appendChild(host);
+    var target = host.querySelector('.zb-pdf-root') || host;
+    return html2pdf().set({
+      margin: [8, 8, 8, 8],
+      filename: fname,
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, windowWidth: 794 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(target).save().then(function() {
+      host.remove();
+      notify(isRu ? '✓ PDF-счёт загружен: ' + fname : '✓ PDF шот жүктелді: ' + fname);
+    }, function(err) {
+      host.remove();
+      throw err;
+    });
+  }).catch(function() {
+    zbPrintInvoicePdf(inv);
+  });
 }
 
 </script>

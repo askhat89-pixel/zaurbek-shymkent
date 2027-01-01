@@ -254,7 +254,7 @@
           </div>
           <div>
             <label for="clientBin">БСН / ИИН (міндетті емес)</label>
-            <input type="text" id="clientBin" placeholder="12 сан" maxlength="12" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12);renderKP()" />
+            <input type="text" id="clientBin" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" placeholder="12 сан" maxlength="12" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12);renderKP()" />
           </div>
         </div>
         <div class="row2">
@@ -386,7 +386,7 @@
 
         <div class="io-field" id="ioBinWrap" style="display:none">
           <label for="ioBin">БСН / ИИН (12 сан — шот үшін) *</label>
-          <input type="text" id="ioBin" maxlength="12" placeholder="12 сан" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)" />
+          <input type="text" id="ioBin" maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" placeholder="12 сан" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)" />
         </div>
 
         <label>Төлем тәсілі:</label>
