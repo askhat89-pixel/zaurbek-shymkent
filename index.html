@@ -2175,7 +2175,7 @@ function openCheckoutModal() {
       </div>
       <div id="siteChkErr" style="display:none" class="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-700 font-bold text-xs"></div>
       <div class="space-y-2">
-        ${checkout.deliveryType==='pickup' ? `
+        ${!state.user ? `
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Аты-жөніңіз <span class="text-red-600">*</span></label>
           <input id="siteChkNameInput" oninput="checkout.pickupName=this.value; clearSiteChkErr();" value="${escHtmlAuth(checkout.pickupName || '')}" placeholder="Атыңыз (тапсырысты алушы)" autocomplete="name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
@@ -2203,13 +2203,24 @@ function openCheckoutModal() {
           </div>
         </div>` : `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">Сатушы: ИП ZAURBEK (жеке тұлғаларға тек ИП-дан • ҚҚС-сыз)</div>`}
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'border-[#FF8C00] bg-red-50 text-[#b91c1c]':'border-slate-200'}">
-          <div>🟥 Бірыңғай QR / Kaspi Pay <span class="text-[10px] font-extrabold ${sitePayStatus.kaspiPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.kaspiPayEnabled?'• LIVE':'• демо'}</span></div>
+        <button onclick="checkout.payMethod='kaspi'; openCheckoutModal();" style="grid-column:1 / -1;${checkout.payMethod==='kaspi'?'border-color:#F14635;background:#fff5f5':''}" class="p-3 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='kaspi'?'':'border-slate-200'}">
+          <div class="flex items-center justify-between gap-2">
+            <span style="color:#b91c1c;font-weight:700">🔴 Kaspi Pay / Kaspi.kz</span>
+            <span style="background:${sitePayStatus.kaspiPayEnabled?'#F14635':'#94a3b8'};color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px">${sitePayStatus.kaspiPayEnabled?'KASPI LIVE':'демо'}</span>
+          </div>
+          <div class="text-[10.5px] font-normal text-slate-600 mt-0.5">Kaspi қосымшасы және Kaspi QR • ИП ZAURBEK</div>
+        </button>
+        <button onclick="checkout.payMethod='qr'; openCheckoutModal();" style="grid-column:1 / -1" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='qr'?'border-[#FF8C00] bg-amber-50':'border-slate-200'}">
+          <div class="flex items-center justify-between gap-2">
+            <span>📱 Бірыңғай QR (ҚР банктері)</span>
+            <span style="background:${sitePayStatus.kaspiPayEnabled?'#059669':'#94a3b8'};color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px">${sitePayStatus.kaspiPayEnabled?'QR LIVE':'демо'}</span>
+          </div>
           <div class="text-[10.5px] font-normal text-slate-600 mt-0.5">Kaspi.kz • Halyk • Freedom • БЦК • Forte • Bereke • Home.kz • RBK • Altyn • Alatau City • Еуразиялық • Нұрбанк</div>
         </button>
         <button onclick="checkout.payMethod='halyk'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='halyk'?'border-emerald-600 bg-emerald-50 text-emerald-700':'border-slate-200'}">🟩 Halyk ePay <span class="text-[10px] font-extrabold ${sitePayStatus.halykPayEnabled?'text-emerald-600':'text-slate-400'}">${sitePayStatus.halykPayEnabled?(sitePayStatus.halykTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
         <button onclick="checkout.payMethod='freedompay'; openCheckoutModal();" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='freedompay'?'border-blue-600 bg-blue-50 text-blue-700':'border-slate-200'}">🟦 Freedom Pay <span class="text-[10px] font-extrabold ${sitePayStatus.freedomPayEnabled?'text-blue-600':'text-slate-400'}">${sitePayStatus.freedomPayEnabled?(sitePayStatus.freedomTestMode?'• TEST':'• LIVE'):'• демо'}</span></button>
-        ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" class="col-span-2 p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ТОО • ҚҚС 16%)':'(ИП • ҚҚС-сыз)'}</button>` : ''}
+        ${canChoose ? `<button onclick="checkout.payMethod='invoice'; openCheckoutModal();" style="grid-column:1 / -1" class="p-2.5 rounded-xl border-2 font-bold text-left ${isInv?'border-blue-600 bg-blue-50 text-blue-800':'border-slate-200'}">📄 Счет на оплату ${isTooSel?'(ТОО • ҚҚС 16%)':'(ИП • ҚҚС-сыз)'}</button>` : ''}
+        <button onclick="checkout.payMethod='cod'; openCheckoutModal();" style="grid-column:1 / -1" class="p-2.5 rounded-xl border-2 font-bold text-left ${checkout.payMethod==='cod'?'border-slate-900 bg-slate-100':'border-slate-200'}">💵 Қолма-қол / алғанда (қоймада немесе курьерге)</button>
       </div>
       ${isInv ? `
         <div class="${isTooSel ? 'bg-blue-50 border-blue-200' : 'bg-amber-50 border-amber-200'} border rounded-2xl p-3.5 space-y-2">
@@ -2253,8 +2264,8 @@ function showSiteChkErr(msg, focusId, borderId) {
 
 async function submitSiteOrder() {
   clearSiteChkErr();
-  if (checkout.deliveryType === 'pickup' && String(checkout.pickupName || '').trim().length < 2) {
-    showSiteChkErr('Дүкеннен алып кету үшін атыңызды жазыңыз', 'siteChkNameInput', 'siteChkNameInput');
+  if (!state.user && String(checkout.pickupName || '').trim().length < 2) {
+    showSiteChkErr('Тапсырыс беру үшін атыңызды жазыңыз', 'siteChkNameInput', 'siteChkNameInput');
     return;
   }
   if (extractKzTailDigits(checkout.phone).length !== 9) {
@@ -2267,7 +2278,8 @@ async function submitSiteOrder() {
   }
   const pmNow = checkout.payMethod;
   const isInv = pmNow === 'invoice';
-  const isLiveGw = (pmNow === 'kaspi' && sitePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && sitePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && sitePayStatus.freedomPayEnabled);
+  const isKaspiOrQr = pmNow === 'kaspi' || pmNow === 'qr';
+  const isLiveGw = (isKaspiOrQr && sitePayStatus.kaspiPayEnabled) || (pmNow === 'halyk' && sitePayStatus.halykPayEnabled) || (pmNow === 'freedompay' && sitePayStatus.freedomPayEnabled);
   if (isInv && checkout.companyBin.replace(/\D/g,'').length !== 12) { showSiteChkErr('БСН / ИИН 12 сан болуы тиіс'); return; }
   const t = cartTotals();
   const id = 'ZB-' + Math.floor(48500 + Math.random() * 50000);
@@ -2280,11 +2292,11 @@ async function submitSiteOrder() {
   const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   const order = {
     id, idempotencyKey, date: dateStr, buyerType: normBT((state.user && state.user.accountType) || state.mode), sellerId: isBizMode() ? (checkout.sellerId === 'too' ? 'too' : 'ip') : 'ip',
-    buyer: checkout.deliveryType === 'pickup' ? String(checkout.pickupName || '').trim() : String((state.user && state.user.name) || '').trim(),
+    buyer: state.user ? String(state.user.name || state.user.companyName || '').trim() : String(checkout.pickupName || '').trim(),
     statusIndex: -1,
     paymentStatus: 'awaiting_payment',
     payMethod: pmNow,
-    payLabel: isInv ? `Шот / ЭСФ (${checkout.companyBin})` : (pmNow === 'kaspi' ? 'Бірыңғай QR / Kaspi Pay' : pmNow === 'halyk' ? 'Halyk ePay' : pmNow === 'freedompay' ? 'Freedom Pay' : pmNow.toUpperCase()),
+    payLabel: isInv ? `Шот / ЭСФ (${checkout.companyBin})` : (pmNow === 'kaspi' ? 'Kaspi Pay / Kaspi QR' : pmNow === 'qr' ? 'Бірыңғай QR (ҚР банктері)' : pmNow === 'halyk' ? 'Halyk ePay' : pmNow === 'freedompay' ? 'Freedom Pay' : pmNow === 'cod' ? 'Қолма-қол / алғанда' : pmNow.toUpperCase()),
     deliveryType: checkout.deliveryType, address: checkout.deliveryType === 'pickup' ? 'Шымкент, Арғынбеков көш., 5/7' : checkout.address.trim(),
     phone: formatKzPhone(checkout.phone), companyName: isInv ? checkout.companyName : '', companyBin: isInv ? checkout.companyBin : '',
     companyIban: isInv ? checkout.companyIban : '', companyContact: isInv ? checkout.companyContact : '',
@@ -2313,17 +2325,18 @@ async function submitSiteOrder() {
   if (isInv) { openSiteInvoice(order.id); return; }
   if (isLiveGw) {
     let pj = null;
+    const apiProvider = isKaspiOrQr ? 'kaspi' : pmNow;
     if (base && order.accessToken) {
       try {
         const pr = await fetch(base + '/api/payments/init', {
           method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ orderId: order.id, accessToken: order.accessToken, provider: pmNow, lang: 'kk' })
+          body: JSON.stringify({ orderId: order.id, accessToken: order.accessToken, provider: apiProvider, lang: 'kk' })
         });
         const j = await pr.json().catch(() => ({}));
         if (pr.ok && j.ok) pj = j;
       } catch (e) {}
     }
-    if (!pj && pmNow === 'kaspi' && (sitePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK)) {
+    if (!pj && isKaspiOrQr && (sitePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK)) {
       pj = { ok: true, provider: 'kaspi', mode: 'link', redirectUrl: sitePayStatus.kaspiPayLink || DEFAULT_KASPI_PAY_LINK, awaitManualConfirm: true };
     }
     if (pj && pj.ok) {
@@ -2334,9 +2347,9 @@ async function submitSiteOrder() {
         }
         const payUrl = pj.redirectUrl || '';
         const bg = pmNow === 'halyk' ? 'bg-emerald-600' : pmNow === 'freedompay' ? 'bg-blue-600' : 'bg-red-600';
-        const btnStyle = pmNow === 'kaspi' ? 'style="background:#F14635"' : '';
-        const bApp = pmNow === 'kaspi' ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
-        const isKaspi = pmNow === 'kaspi';
+        const btnStyle = isKaspiOrQr ? 'style="background:#F14635"' : '';
+        const bApp = isKaspiOrQr ? 'Kaspi.kz' : (pmNow === 'halyk' ? 'Halyk' : 'Freedom Pay');
+        const isKaspi = isKaspiOrQr;
         const qrTop = isKaspi
           ? `<div class="inline-flex bg-white p-2 rounded-2xl border border-slate-200 shadow-sm"><img src="images/zaurbek-kaspi-qr.png" alt="ИП ZAURBEK QR" width="176" height="176" style="width:176px;height:176px;display:block;border-radius:10px" /></div>`
           : `<div class="text-4xl">${pmNow==='halyk'?'🟩':'🟦'}</div>`;

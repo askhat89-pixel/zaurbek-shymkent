@@ -2686,6 +2686,11 @@ function renderCheckoutSheet() {
 
         ${checkoutDraft.deliveryType === 'courier' ? `
           <div class="space-y-2.5 bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3">
+            ${!state.user ? `
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Аты-жөніңіз' : 'Ваше имя'} <span style="color:#dc2626">*</span></label>
+              <input id="chkPickupNameInput" oninput="checkoutDraft.pickupName=this.value; clearAppChkErr();" value="${escHtmlAuth(checkoutDraft.pickupName || '')}" placeholder="${state.lang === 'kk' ? 'Атыңыз (тапсырысты алушы)' : 'Имя получателя (обязательно)'}" type="text" autocomplete="name" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+            </div>` : ''}
             <div>
               <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('district')}</label>
               <select onchange="checkoutDraft.districtId=this.value; state.districtId=this.value; renderCheckoutSheet();" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm font-semibold">
@@ -2723,10 +2728,11 @@ function renderCheckoutSheet() {
               <div class="text-xs brand-green-text font-bold pt-0.5">${t('pickupAddress')}</div>
             </div>
             <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+              ${!state.user ? `
               <div>
                 <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Аты-жөніңіз' : 'Ваше имя'} <span style="color:#dc2626">*</span></label>
                 <input id="chkPickupNameInput" oninput="checkoutDraft.pickupName=this.value; clearAppChkErr();" value="${escHtmlAuth(checkoutDraft.pickupName || '')}" placeholder="${state.lang === 'kk' ? 'Атыңыз (тапсырысты алушы)' : 'Имя получателя (обязательно)'}" type="text" autocomplete="name" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
-              </div>
+              </div>` : ''}
               <div>
                 <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')} <span style="color:#dc2626">*</span></label>
                 <div id="chkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
@@ -2765,7 +2771,7 @@ function renderCheckoutSheet() {
           <div class="text-xs font-extrabold text-[var(--muted-foreground)] uppercase">${t('paymentMethod')}</div>
           <div class="space-y-2">
             ${[
-              { id: 'kaspi', title: 'Kaspi Pay / QR', sub: (state.lang === 'kk' ? 'Kaspi.kz және Бірыңғай QR • ИП ZAURBEK' : 'Kaspi.kz и Единый QR • ИП ZAURBEK'), badge: (_livePayStatus.kaspiPayEnabled ? 'LIVE' : 'KASPI') },
+              { id: 'kaspi', title: '🔴 Kaspi Pay (Kaspi.kz)', sub: (state.lang === 'kk' ? 'Kaspi қосымшасы / Kaspi QR • ИП ZAURBEK' : 'Приложение Kaspi / Kaspi QR • ИП ZAURBEK'), badge: (_livePayStatus.kaspiPayEnabled ? 'KASPI LIVE' : 'KASPI') },
               { id: 'qr', title: t('payQr'), sub: t('payQrSub'), badge: 'QR РК' },
               { id: 'halyk', title: 'Halyk ePay', sub: (state.lang === 'kk' ? 'Halyk Bank • Visa / MasterCard / QR' : 'Halyk Bank • Карта / QR'), badge: (_livePayStatus.halykPayEnabled ? (_livePayStatus.halykTestMode ? 'TEST' : 'LIVE') : 'HALYK') },
               { id: 'freedompay', title: 'Freedom Pay', sub: (state.lang === 'kk' ? 'Кез келген банк картасы (PayBox)' : 'Любая карта банка (PayBox)'), badge: (_livePayStatus.freedomPayEnabled ? (_livePayStatus.freedomTestMode ? 'TEST' : 'LIVE') : 'FREEDOM') },
@@ -2785,7 +2791,7 @@ function renderCheckoutSheet() {
                       <div class="text-xs text-[var(--muted-foreground)] truncate">${pm.sub}</div>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'installment' || pm.id === 'kaspi' ? 'kaspi-badge' : pm.id === 'halyk' || pm.id === 'qr' ? 'bg-emerald-600 text-white' : pm.id === 'freedompay' ? 'bg-blue-600 text-white' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
+                  <span ${pm.id === 'kaspi' ? 'style="background:#F14635;color:#fff"' : ''} class="px-2 py-0.5 rounded-md text-xs font-extrabold shrink-0 ${pm.id === 'kaspi' ? '' : pm.id === 'installment' ? 'kaspi-badge' : pm.id === 'halyk' || pm.id === 'qr' ? 'bg-emerald-600 text-white' : pm.id === 'freedompay' ? 'bg-blue-600 text-white' : 'bg-[var(--card)] border border-[var(--border)]'}">${pm.badge}</span>
                 </button>
               `;
             }).join('')}
@@ -3177,9 +3183,9 @@ function showAppChkErr(msg, focusId, borderId) {
 
 function submitCheckout() {
   clearAppChkErr();
-  if (checkoutDraft.deliveryType === 'pickup' && String(checkoutDraft.pickupName || '').trim().length < 2) {
+  if (!state.user && String(checkoutDraft.pickupName || '').trim().length < 2) {
     showAppChkErr(
-      state.lang === 'kk' ? 'Дүкеннен алып кету үшін атыңызды жазыңыз' : 'Укажите ваше имя для самовывоза',
+      state.lang === 'kk' ? 'Тапсырыс беру үшін атыңызды жазыңыз' : 'Укажите ваше имя для оформления заказа',
       'chkPickupNameInput', 'chkPickupNameInput'
     );
     return;
@@ -3289,7 +3295,7 @@ function processPayment() {
     const primarySeller = isBusinessUser() ? (checkoutDraft.sellerId === 'too' ? 'too' : 'ip') : 'ip';
     const order = {
       id, idempotencyKey, sellerId: primarySeller, date: dateStr,
-      buyer: checkoutDraft.deliveryType === 'pickup' ? String(checkoutDraft.pickupName || '').trim() : String((state.user && state.user.name) || checkoutDraft.pickupName || '').trim(),
+      buyer: state.user ? String(state.user.name || state.user.companyName || '').trim() : String(checkoutDraft.pickupName || '').trim(),
       deliveryMode, weightKg, volumeM3,
       statusIndex: -1,
       paymentStatus: 'awaiting_payment',
