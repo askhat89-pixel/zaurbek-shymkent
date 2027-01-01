@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2027-01-01T20:20:37Z",
-  "version": "1.3.9",
-  "commit": "v1.3.9-i18n-security-polish",
+  "updatedAt": "2027-01-01T20:56:25Z",
+  "version": "1.4.0",
+  "commit": "v1.4.0-waha-telegram-password-auth",
   "apps": {
     "buyer": {
-      "version": "1.3.9",
-      "versionCode": 23,
+      "version": "1.4.0",
+      "versionCode": 24,
       "file": "zaurbek-buyer.apk",
-      "size": 5819659,
-      "sha256": "90632c63e4c0ab9d65a208c3437778e235546aaeefb50a66011b7f898e5baee1",
-      "caption": "Заурбек v1.3.9 (жаңартылған) • Қатаң Face ID / Саусақ ізі, PIN, толық ҚАЗ/РУС аударма"
+      "size": 5821582,
+      "sha256": "0a5e68680c89b672c1eb828ac6e39bcc39b638661c6218c3806a6d4bd2a6733d",
+      "caption": "📱 Заурбек v1.4.0 • Тегін Telegram кіру, Нөмір+Құпиясөзбен тіркелу, WAHA WhatsApp қолдауы"
     },
     "seller": {
       "version": "1.3.9",
@@ -22,12 +22,12 @@
   },
   "bundles": {
     "buyer": {
-      "version": "1.3.9",
-      "versionCode": 23,
+      "version": "1.4.0",
+      "versionCode": 24,
       "file": "zaurbek-buyer-release.aab",
-      "size": 5614139,
-      "sha256": "a5a201d31b5f49ccfeaeabc690c2ff53a74d8610d506d1a0afdf3d5a4cf39ac1",
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.9)"
+      "size": 5616069,
+      "sha256": "9bc39b061a38be9524e10bbc854f32f307aa71f23cb4aa6ada1203a826b321e2",
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.4.0)"
     },
     "seller": {
       "version": "1.3.9",
@@ -41,11 +41,11 @@
   "files": [
     {
       "name": "zaurbek-buyer.apk",
-      "version": "1.3.9",
-      "versionCode": 23,
-      "size": 5819659,
-      "sha256": "90632c63e4c0ab9d65a208c3437778e235546aaeefb50a66011b7f898e5baee1",
-      "caption": "📱 Заурбек v1.3.9 (Сатып алушы) • Қатаң Face ID / Саусақ ізі, PIN, толық ҚАЗ/РУС аударма"
+      "version": "1.4.0",
+      "versionCode": 24,
+      "size": 5821582,
+      "sha256": "0a5e68680c89b672c1eb828ac6e39bcc39b638661c6218c3806a6d4bd2a6733d",
+      "caption": "📱 Заурбек v1.4.0 (Сатып алушы) • Тегін Telegram кіру, Нөмір+Құпиясөзбен тіркелу, WAHA WhatsApp"
     },
     {
       "name": "zaurbek-seller.apk",

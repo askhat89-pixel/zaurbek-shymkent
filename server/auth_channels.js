@@ -10,6 +10,9 @@ export function createAuthChannels({
   brevoApiKey = '',
   emailWebhookUrl = '',
   emailWebhookToken = '',
+  wahaUrl = '',
+  wahaApiKey = '',
+  wahaSession = 'default',
   whatsappCloudToken = '',
   whatsappPhoneId = '',
   greenApiInstanceId = '',
@@ -22,9 +25,11 @@ export function createAuthChannels({
 } = {}) {
   const emailProvider = resendApiKey ? 'resend' : (brevoApiKey ? 'brevo' : (emailWebhookUrl ? 'webhook' : 'demo'));
   const hasRealEmail = emailProvider !== 'demo';
-  const waProvider = (whatsappCloudToken && whatsappPhoneId)
-    ? 'meta_cloud'
-    : ((greenApiInstanceId && greenApiToken) ? 'green_api' : (whatsappWebhookUrl ? 'webhook' : 'demo'));
+  const waProvider = wahaUrl
+    ? 'waha'
+    : ((whatsappCloudToken && whatsappPhoneId)
+      ? 'meta_cloud'
+      : ((greenApiInstanceId && greenApiToken) ? 'green_api' : (whatsappWebhookUrl ? 'webhook' : 'demo')));
   const hasRealWa = waProvider !== 'demo';
   const forceDemo = demoModeEnv === '1';
 
@@ -150,6 +155,27 @@ export function createAuthChannels({
           return { sent: false, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false, error: j.error?.message || `HTTP ${r.status}`, waLink };
         }
         return { sent: true, channel: 'whatsapp', provider: 'meta_cloud', demoMode: false, waLink };
+      }
+
+      if (waProvider === 'waha') {
+        const base = String(wahaUrl).replace(/\/+$/, '');
+        const headers = { 'Content-Type': 'application/json' };
+        if (wahaApiKey) headers['X-Api-Key'] = wahaApiKey;
+        const r = await fetch(`${base}/api/sendText`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            session: wahaSession || 'default',
+            chatId: `${kzDigits}@c.us`,
+            text: bodyText,
+          }),
+          signal: AbortSignal.timeout(12000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          return { sent: false, channel: 'whatsapp', provider: 'waha', demoMode: false, error: j.message || j.error || `HTTP ${r.status}`, waLink };
+        }
+        return { sent: true, channel: 'whatsapp', provider: 'waha', demoMode: false, idMessage: j.id || j._data?.id?.id || null, waLink };
       }
 
       if (waProvider === 'green_api') {

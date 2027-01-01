@@ -285,12 +285,17 @@ const sms = createSmsSender({
   webhookToken: process.env.SMS_WEBHOOK_TOKEN || '',
   demoModeEnv: process.env.SMS_DEMO_MODE || '',
 });
+const tgLoginTokens = new Map();
+const tgChatToLoginToken = new Map();
 const authChannels = createAuthChannels({
   emailFrom: process.env.EMAIL_FROM || 'Zaurbek.kz <noreply@zaurbek.kz>',
   resendApiKey: process.env.RESEND_API_KEY || '',
   brevoApiKey: process.env.BREVO_API_KEY || '',
   emailWebhookUrl: process.env.EMAIL_WEBHOOK_URL || '',
   emailWebhookToken: process.env.EMAIL_WEBHOOK_TOKEN || '',
+  wahaUrl: process.env.WAHA_URL || '',
+  wahaApiKey: process.env.WAHA_API_KEY || '',
+  wahaSession: process.env.WAHA_SESSION || 'default',
   whatsappCloudToken: process.env.WHATSAPP_CLOUD_TOKEN || '',
   whatsappPhoneId: process.env.WHATSAPP_PHONE_ID || '',
   greenApiInstanceId: process.env.GREEN_API_INSTANCE_ID || '',
@@ -588,6 +593,73 @@ const server = http.createServer(async (req, res) => {
       }
       clearSellerLoginFail(rlKey);
       return sendJson(res, 200, result);
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth/register-password') {
+      const body = await readJson(req);
+      const phone = normPhone(body.phone || body.login || '');
+      const password = String(body.password || '').trim();
+      const name = String(body.name || body.profile?.name || '').trim();
+      if (!phone) return sendJson(res, 400, { error: 'Телефон нөмірін +7 (7XX) XXX-XX-XX форматында енгізіңіз' });
+      if (password.length < 4) return sendJson(res, 400, { error: 'Құпиясөз кемі 4 таңба болуы тиіс' });
+      const rlKey = 'reg:' + phone;
+      const waitSec = checkSellerRateLimit(rlKey);
+      if (waitSec > 0) return sendJson(res, 429, { error: `Тым көп әрекет! ${waitSec} секунд күтіңіз.` });
+      const result = await store.registerUserWithPassword({
+        phone,
+        name,
+        password,
+        profile: {
+          accountType: body.accountType || body.profile?.accountType || 'individual',
+          name,
+          email: body.email ? normEmail(body.email) : '',
+          companyName: String(body.companyName || body.profile?.companyName || '').trim(),
+          companyBin: String(body.companyBin || body.profile?.companyBin || '').replace(/\D/g, '').slice(0, 12),
+          companyIban: String(body.companyIban || body.profile?.companyIban || '').trim(),
+          companyContact: String(body.companyContact || body.profile?.companyContact || '').trim(),
+        },
+      });
+      return sendJson(res, 200, { ok: true, ...result });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/auth/telegram/start') {
+      if (!TELEGRAM_BOT_TOKEN) {
+        return sendJson(res, 503, { error: 'Telegram бот серверде бапталмаған' });
+      }
+      const body = await readJson(req).catch(() => ({}));
+      const now = Date.now();
+      for (const [k, v] of tgLoginTokens.entries()) {
+        if (v.expiresAt < now) tgLoginTokens.delete(k);
+      }
+      const token = 'tg_' + crypto.randomBytes(12).toString('hex');
+      const botUsername = String(process.env.TELEGRAM_BOT_USERNAME || 'zaurbek_shym_bot').replace(/^@+/, '');
+      tgLoginTokens.set(token, {
+        status: 'pending',
+        createdAt: now,
+        expiresAt: now + 10 * 60 * 1000,
+        profile: body.profile && typeof body.profile === 'object' ? body.profile : {},
+      });
+      return sendJson(res, 200, {
+        ok: true,
+        token,
+        botUsername,
+        deepLink: `https://t.me/${botUsername}?start=login_${token}`,
+        expiresInSec: 600,
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/auth/telegram/poll') {
+      const token = String(url.searchParams.get('token') || '').trim();
+      const entry = tgLoginTokens.get(token);
+      if (!entry || entry.expiresAt < Date.now()) {
+        if (entry) tgLoginTokens.delete(token);
+        return sendJson(res, 200, { ok: false, status: 'expired' });
+      }
+      if (entry.status !== 'verified') {
+        return sendJson(res, 200, { ok: true, status: 'pending' });
+      }
+      tgLoginTokens.delete(token);
+      return sendJson(res, 200, { ok: true, status: 'verified', user: entry.user, sessionToken: entry.sessionToken });
     }
 
     if (req.method === 'GET' && pathname === '/api/auth/cashback') {
@@ -1394,6 +1466,76 @@ const server = http.createServer(async (req, res) => {
             }
           }
         } catch {}
+      }
+
+      // Free Telegram Login flow: /start login_<token> -> request_contact -> verify session
+      if (msg?.chat?.id && TELEGRAM_BOT_TOKEN) {
+        const text = String(msg.text || '').trim();
+        const startMatch = text.match(/^\/start\s+login_(tg_[0-9a-f]+)$/i);
+        if (startMatch) {
+          const loginTok = startMatch[1];
+          const entry = tgLoginTokens.get(loginTok);
+          if (entry && entry.expiresAt >= Date.now() && entry.status === 'pending') {
+            tgChatToLoginToken.set(String(msg.chat.id), loginTok);
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: msg.chat.id,
+                text: '📱 <b>Zaurbek.kz жүйесіне кіру</b>\n\nНөміріңізді растау үшін төмендегі батырманы басыңыз.\n<i>Нажмите кнопку ниже, чтобы подтвердить номер для входа.</i>',
+                parse_mode: 'HTML',
+                reply_markup: {
+                  keyboard: [[{ text: '📱 Нөмірді растау / Подтвердить номер', request_contact: true }]],
+                  resize_keyboard: true,
+                  one_time_keyboard: true,
+                },
+              }),
+              signal: AbortSignal.timeout(8000),
+            }).catch(() => {});
+          } else {
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: msg.chat.id,
+                text: '⏳ Сілтеме мерзімі бітті. Сайттан/қосымшадан «Telegram арқылы кіру» батырмасын қайта басыңыз.',
+              }),
+              signal: AbortSignal.timeout(8000),
+            }).catch(() => {});
+          }
+          return sendJson(res, 200, { ok: true });
+        }
+
+        if (msg.contact && msg.contact.phone_number) {
+          const loginTok = tgChatToLoginToken.get(String(msg.chat.id));
+          const entry = loginTok ? tgLoginTokens.get(loginTok) : null;
+          const ownContact = !msg.contact.user_id || !msg.from?.id || Number(msg.contact.user_id) === Number(msg.from.id);
+          if (entry && entry.expiresAt >= Date.now() && entry.status === 'pending' && ownContact) {
+            const cleanPhone = normPhone(msg.contact.phone_number);
+            if (cleanPhone) {
+              const tgName = [msg.contact.first_name || msg.from?.first_name || '', msg.contact.last_name || msg.from?.last_name || ''].filter(Boolean).join(' ').trim();
+              const loginRes = await store.loginOrCreateUserByPhone(cleanPhone, { name: tgName, profile: entry.profile || {} });
+              if (loginRes) {
+                entry.status = 'verified';
+                entry.user = loginRes.user;
+                entry.sessionToken = loginRes.sessionToken;
+                tgChatToLoginToken.delete(String(msg.chat.id));
+                await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    chat_id: msg.chat.id,
+                    text: '✅ <b>Сәтті расталды!</b>\nЕнді сайтқа немесе қосымшаға оралыңыз — кіру автоматты аяқталады.\n\n<i>Успешно подтверждено! Вернитесь на сайт или в приложение.</i>',
+                    parse_mode: 'HTML',
+                    reply_markup: { remove_keyboard: true },
+                  }),
+                  signal: AbortSignal.timeout(8000),
+                }).catch(() => {});
+              }
+            }
+          }
+          return sendJson(res, 200, { ok: true });
+        }
       }
 
       const cb = update.callback_query;

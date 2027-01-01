@@ -697,6 +697,89 @@ class SqliteStore {
     return { user: mapUserRow(row), sessionToken };
   }
 
+  async registerUserWithPassword({ phone, name = '', password, profile = {} }) {
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) throw Object.assign(new Error('Телефон нөмірі қажет'), { status: 400 });
+    if (!password || String(password).length < 4) {
+      throw Object.assign(new Error('Құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    const existing = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(cleanPhone);
+    if (existing && existing.password_hash) {
+      throw Object.assign(new Error('Бұл нөмір бұрын тіркелген. Құпиясөзбен кіріңіз'), { status: 409 });
+    }
+    const now = nowIso();
+    const accType = ['individual', 'ip', 'too'].includes(profile.accountType) ? profile.accountType : 'individual';
+    const pwHash = hashPassword(String(password));
+    let user = existing;
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(6).toString('hex');
+      this.db.prepare(`
+        INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, password_hash, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+      `).run(
+        uid, cleanPhone, profile.email || null, accType,
+        String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '',
+        profile.companyIban || '', profile.companyContact || '', pwHash, now, now
+      );
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
+    } else {
+      this.db.prepare(`
+        UPDATE users SET
+          password_hash = ?,
+          account_type = COALESCE(NULLIF(?, ''), account_type),
+          name = COALESCE(NULLIF(?, ''), name),
+          company_name = COALESCE(NULLIF(?, ''), company_name),
+          company_bin = COALESCE(NULLIF(?, ''), company_bin),
+          company_iban = COALESCE(NULLIF(?, ''), company_iban),
+          updated_at = ?
+        WHERE id = ?
+      `).run(pwHash, accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', now, user.id);
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    this.db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(sha256(sessionToken), user.id, now, sessExp);
+    return { user: mapUserRow(user), sessionToken };
+  }
+
+  async loginOrCreateUserByPhone(phone, { name = '', profile = {} } = {}) {
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) return null;
+    const now = nowIso();
+    let user = this.db.prepare('SELECT * FROM users WHERE phone = ?').get(cleanPhone);
+    const accType = ['individual', 'ip', 'too'].includes(profile.accountType) ? profile.accountType : (user?.account_type || 'individual');
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(6).toString('hex');
+      this.db.prepare(`
+        INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact, bonus, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      `).run(
+        uid, cleanPhone, profile.email || null, accType,
+        String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '',
+        profile.companyIban || '', profile.companyContact || '', now, now
+      );
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(uid);
+    } else if (name || profile.name || profile.companyName || profile.companyBin) {
+      this.db.prepare(`
+        UPDATE users SET
+          account_type = ?,
+          name = COALESCE(NULLIF(?, ''), name),
+          company_name = COALESCE(NULLIF(?, ''), company_name),
+          company_bin = COALESCE(NULLIF(?, ''), company_bin),
+          company_iban = COALESCE(NULLIF(?, ''), company_iban),
+          updated_at = ?
+        WHERE id = ?
+      `).run(accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', now, user.id);
+      user = this.db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    this.db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .run(sha256(sessionToken), user.id, now, sessExp);
+    return { user: mapUserRow(user), sessionToken };
+  }
+
   async getSessionUser(token) {
     if (!token) return null;
     const row = this.db.prepare(`
@@ -1264,6 +1347,68 @@ class PostgresStore {
     const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
     await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), row.id, sessExp]);
     return { user: mapUserRow(row), sessionToken };
+  }
+
+  async registerUserWithPassword({ phone, name = '', password, profile = {} }) {
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) throw Object.assign(new Error('Телефон нөмірі қажет'), { status: 400 });
+    if (!password || String(password).length < 4) {
+      throw Object.assign(new Error('Құпиясөз кемі 4 таңба болуы тиіс'), { status: 400 });
+    }
+    const cur = await this.pool.query('SELECT * FROM users WHERE phone=$1 LIMIT 1', [cleanPhone]);
+    const existing = cur.rows[0];
+    if (existing && existing.password_hash) {
+      throw Object.assign(new Error('Бұл нөмір бұрын тіркелген. Құпиясөзбен кіріңіз'), { status: 409 });
+    }
+    const accType = ['individual', 'ip', 'too'].includes(profile.accountType) ? profile.accountType : 'individual';
+    const pwHash = hashPassword(String(password));
+    let user = existing;
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(6).toString('hex');
+      const ins = await this.pool.query(
+        `INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact, password_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+        [uid, cleanPhone, profile.email || null, accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '', pwHash]
+      );
+      user = ins.rows[0];
+    } else {
+      const upd = await this.pool.query(
+        `UPDATE users SET password_hash=$1, account_type=$2, name=COALESCE(NULLIF($3,''), name), company_name=COALESCE(NULLIF($4,''), company_name), company_bin=COALESCE(NULLIF($5,''), company_bin), company_iban=COALESCE(NULLIF($6,''), company_iban), updated_at=NOW() WHERE id=$7 RETURNING *`,
+        [pwHash, accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', user.id]
+      );
+      user = upd.rows[0];
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), user.id, sessExp]);
+    return { user: mapUserRow(user), sessionToken };
+  }
+
+  async loginOrCreateUserByPhone(phone, { name = '', profile = {} } = {}) {
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) return null;
+    const cur = await this.pool.query('SELECT * FROM users WHERE phone=$1 LIMIT 1', [cleanPhone]);
+    let user = cur.rows[0];
+    const accType = ['individual', 'ip', 'too'].includes(profile.accountType) ? profile.accountType : (user?.account_type || 'individual');
+    if (!user) {
+      const uid = 'u_' + crypto.randomBytes(6).toString('hex');
+      const ins = await this.pool.query(
+        `INSERT INTO users (id, phone, email, account_type, name, company_name, company_bin, company_iban, company_contact)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [uid, cleanPhone, profile.email || null, accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', profile.companyContact || '']
+      );
+      user = ins.rows[0];
+    } else if (name || profile.name || profile.companyName || profile.companyBin) {
+      const upd = await this.pool.query(
+        `UPDATE users SET account_type=$1, name=COALESCE(NULLIF($2,''), name), company_name=COALESCE(NULLIF($3,''), company_name), company_bin=COALESCE(NULLIF($4,''), company_bin), company_iban=COALESCE(NULLIF($5,''), company_iban), updated_at=NOW() WHERE id=$6 RETURNING *`,
+        [accType, String(name || profile.name || '').trim(), profile.companyName || '', profile.companyBin || '', profile.companyIban || '', user.id]
+      );
+      user = upd.rows[0];
+    }
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const sessExp = new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString();
+    await this.pool.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)', [sha256(sessionToken), user.id, sessExp]);
+    return { user: mapUserRow(user), sessionToken };
   }
 
   async getSessionUser(token) {

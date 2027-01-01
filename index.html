@@ -2111,19 +2111,43 @@ function renderAuthModal() {
             <div class="text-lg">🏢</div><div class="font-semibold text-xs mt-1 text-slate-900">ТОО</div><div class="text-[10.5px] text-slate-500">${L('ИП / ТОО (16%)', 'ИП / ТОО (НДС 16%)')}</div>
           </button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="authDraft.channel='whatsapp'; renderAuthModal();" class="py-2.5 px-3 rounded-xl border-2 font-extrabold text-xs flex items-center justify-center gap-1.5 ${authDraft.channel!=='email' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-600'}">💬 ${L('WhatsApp арқылы', 'Через WhatsApp')}</button>
-          <button onclick="authDraft.channel='email'; renderAuthModal();" class="py-2.5 px-3 rounded-xl border-2 font-extrabold text-xs flex items-center justify-center gap-1.5 ${authDraft.channel==='email' ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600'}">📧 ${L('Email арқылы', 'Через Email')}</button>
+        <div class="space-y-1.5">
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="authDraft.channel='password'; renderAuthModal();" class="py-2.5 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel==='password' ? 'border-[#FF8C00] bg-orange-50 text-[#0B2239]' : 'border-slate-200 text-slate-600'}">🔑 ${L('Кіру', 'Вход')}</button>
+            <button onclick="authDraft.channel='register'; renderAuthModal();" class="py-2.5 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel==='register' ? 'border-[#FF8C00] bg-orange-50 text-[#0B2239]' : 'border-slate-200 text-slate-600'}">📝 ${L('Тіркелу', 'Регистрация')}</button>
+            <button onclick="authDraft.channel='telegram'; renderAuthModal();" class="py-2.5 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel==='telegram' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600'}">✈️ Telegram</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="authDraft.channel='whatsapp'; renderAuthModal();" class="py-2 px-2 rounded-xl border-2 font-extrabold text-xs ${(!authDraft.channel || authDraft.channel==='whatsapp') ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-600'}">💬 WhatsApp</button>
+            <button onclick="authDraft.channel='email'; renderAuthModal();" class="py-2 px-2 rounded-xl border-2 font-extrabold text-xs ${authDraft.channel==='email' ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600'}">📧 Email</button>
+          </div>
         </div>
         <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          ${authDraft.channel==='email'
+          ${authDraft.channel==='password' ? `
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Телефон нөмірі немесе Email *', 'Номер телефона или Email *')}</label><input id="siteLoginId" oninput="authDraft.loginId=this.value" value="${escHtmlAuth(authDraft.loginId || '')}" placeholder="+7 (7XX) XXX-XX-XX / email" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Құпиясөз *', 'Пароль *')}</label><input id="siteLoginPass" type="password" oninput="authDraft.password=this.value" value="${escHtmlAuth(authDraft.password || '')}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
+          ` : authDraft.channel==='register' ? `
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Телефон нөмірі *', 'Номер телефона *')}</label><div class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
+              <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(authDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(authDraft.phone)}</span></div>
+              <input id="siteRegPhone" data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(authDraft.phone)}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+            </div></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Құпиясөз ойлап табыңыз (кемі 4 таңба) *', 'Придумайте пароль (мин. 4 символа) *')}</label><input id="siteRegPass1" type="password" oninput="authDraft.regPass1=this.value" value="${escHtmlAuth(authDraft.regPass1 || '')}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
+            <div><label class="font-bold text-slate-600 block mb-1">${L('Құпиясөзді қайталаңыз *', 'Повторите пароль *')}</label><input id="siteRegPass2" type="password" oninput="authDraft.regPass2=this.value" value="${escHtmlAuth(authDraft.regPass2 || '')}" placeholder="••••••" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
+          ` : authDraft.channel==='telegram' ? `
+            <div class="text-center space-y-2 py-1">
+              <div class="text-2xl">✈️</div>
+              <div class="font-extrabold text-sm text-slate-900">${L('Telegram-бот арқылы 100% тегін кіру', 'Бесплатный вход через Telegram-бот')}</div>
+              <div class="text-[11px] text-slate-500">${L('Төмендегі батырманы басып, @zaurbek_shym_bot ішінде нөміріңізді растаңыз — кіру автоматты аяқталады.', 'Нажмите кнопку ниже и подтвердите номер в @zaurbek_shym_bot — вход завершится автоматически.')}</div>
+              <div id="siteTgStatusBox" class="hidden text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-700"></div>
+            </div>
+          ` : authDraft.channel==='email'
             ? `<div><label class="font-bold text-slate-600 block mb-1">${L('Email пошта *', 'Email почта *')}</label><input type="email" oninput="authDraft.email=this.value" value="${escHtmlAuth(authDraft.email && authDraft.email !== 'undefined' ? authDraft.email : '')}" placeholder="name@mail.kz" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>`
             : `<div><label class="font-bold text-slate-600 block mb-1">${L('WhatsApp нөмірі *', 'Номер WhatsApp *')}</label><div class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
               <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(authDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(authDraft.phone)}</span></div>
               <input data-kz-phone="1" type="tel" inputmode="numeric" maxlength="18" oninput="authDraft.phone=this.value; syncKzPhoneGhost(this);" value="${formatKzPhone(authDraft.phone)}" style="position:relative;background:transparent;width:100%;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
             </div></div>`
           }
-          ${isComp ? `
+          ${(authDraft.channel==='password' || authDraft.channel==='telegram') ? '' : isComp ? `
             <div><label class="font-bold text-slate-600 block mb-1">${_bt==='too' ? L('Компания атауы (ТОО) *', 'Название компании (ТОО) *') : L('ИП атауы *', 'Название ИП *')}</label><input oninput="authDraft.companyName=this.value" value="${escHtmlAuth(authDraft.companyName || '')}" placeholder="${_bt==='too' ? L('Мысалы: ТОО «Оңтүстік Құрылыс»', 'Например: ТОО «Оңтүстік Құрылыс»') : L('Мысалы: ИП Серіков', 'Например: ИП Сериков')}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
             <div><label class="font-bold text-slate-600 block mb-1">${_bt==='too' ? L('БСН / БИН (12 сан) *', 'БИН ТОО (12 цифр) *') : L('ЖСН / ИИН (12 сан) *', 'ИИН для ИП (12 цифр) *')}</label><input maxlength="12" inputmode="numeric" pattern="[0-9]*" onkeypress="return /[0-9]/.test(event.key)" oninput="const v=this.value.replace(/\\D/g,'').slice(0,12); this.value=v; authDraft.companyBin=v;" value="${escHtmlAuth(authDraft.companyBin || '')}" placeholder="000000000000" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 font-mono text-sm" /></div>
             <div><label class="font-bold text-slate-600 block mb-1">${L('Компания шоты (ИИК, міндетті емес)', 'Счёт компании (ИИК, необязательно)')}</label><input oninput="authDraft.companyIban=this.value" value="${escHtmlAuth(authDraft.companyIban || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs" /></div>
@@ -2132,8 +2156,15 @@ function renderAuthModal() {
             <div><label class="font-bold text-slate-600 block mb-1">${L('Аты-жөніңіз *', 'Ваше имя *')}</label><input oninput="authDraft.name=this.value" value="${escHtmlAuth(authDraft.name || '')}" placeholder="${L('Мысалы: Арман Серікұлы', 'Например: Арман Сериков')}" autocomplete="name" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm" /></div>
           `}
         </div>
-        <button onclick="siteReqOtp()" class="w-full py-3.5 rounded-xl ${authDraft.channel==='email' ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-extrabold text-sm">${authDraft.channel==='email' ? L('📧 Email-ге код алу →', '📧 Получить код на Email →') : L('💬 WhatsApp код алу →', '💬 Получить код в WhatsApp →')}</button>
-        <div class="text-[11px] text-center text-slate-500">${L('SMS-ке ақша кетпейді — WhatsApp немесе Email арқылы тегін тіркелу', 'Без платы за SMS — бесплатная регистрация через WhatsApp или Email')}</div>
+        ${authDraft.channel==='password'
+          ? `<button onclick="siteLoginPassword()" class="w-full py-3.5 rounded-xl bg-[#0B2239] text-white font-extrabold text-sm">🔑 ${L('Құпиясөзбен кіру', 'Войти по паролю')}</button>`
+          : authDraft.channel==='register'
+          ? `<button onclick="siteRegisterPassword()" class="w-full py-3.5 rounded-xl bg-[#FF8C00] text-white font-extrabold text-sm">📝 ${L('Тіркелу және бірден кіру', 'Зарегистрироваться и войти')}</button>`
+          : authDraft.channel==='telegram'
+          ? `<button onclick="siteStartTelegramLogin()" class="w-full py-3.5 rounded-xl bg-sky-500 text-white font-extrabold text-sm">✈️ ${L('Telegram арқылы кіру →', 'Войти через Telegram →')}</button>`
+          : `<button onclick="siteReqOtp()" class="w-full py-3.5 rounded-xl ${authDraft.channel==='email' ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-extrabold text-sm">${authDraft.channel==='email' ? L('📧 Email-ге код алу →', '📧 Получить код на Email →') : L('💬 WhatsApp код алу →', '💬 Получить код в WhatsApp →')}</button>`
+        }
+        <div class="text-[11px] text-center text-slate-500">${L('Тегін тіркелу: Құпиясөз, Telegram, WhatsApp немесе Email арқылы', 'Бесплатно: Пароль, Telegram, WhatsApp или Email')}</div>
         ${state.user ? `<button onclick="siteLogout()" class="w-full py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600">${L('Аккаунттан шығу', 'Выйти из аккаунта')}</button>` : ''}
       </div>`, { modalId: 'auth' });
   } else {
@@ -2151,6 +2182,98 @@ function renderAuthModal() {
         </div>
       </div>`, { modalId: 'auth' });
   }
+}
+
+async function siteLoginPassword() {
+  const rawLogin = String(document.getElementById('siteLoginId')?.value || authDraft.loginId || '').trim();
+  const password = String(document.getElementById('siteLoginPass')?.value || authDraft.password || '');
+  if (!rawLogin || !password) { toast(L('Телефон/Email және құпиясөзді енгізіңіз', 'Введите телефон/Email и пароль')); return; }
+  const base = getApiBase();
+  if (!base) { toast(L('Сервер қосылмаған', 'Сервер не подключён')); return; }
+  try {
+    const r = await fetch(base + '/api/auth/login-password', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ login: rawLogin, password }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.sessionToken) { toast(state.lang === 'ru' ? 'Неверный логин или пароль' : (j.error || 'Логин немесе құпиясөз қате')); return; }
+    localStorage.setItem('zaurbek_auth_token', j.sessionToken);
+    state.user = j.user;
+    state.mode = j.user.accountType || 'individual';
+    checkout.phone = realUserPhone(j.user) || checkout.phone;
+    save(); closeModal(); renderAll();
+    toast(L('✓ Сәтті кірдіңіз!', '✓ Вы вошли!'));
+  } catch (e) { toast(L('Сервермен байланыс қатесі', 'Ошибка соединения с сервером')); }
+}
+
+async function siteRegisterPassword() {
+  const phone = normPhone(document.getElementById('siteRegPhone')?.value || authDraft.phone);
+  if (!phone) { toast(L('Телефонды +7 (7XX) XXX-XX-XX етіп жазыңыз', 'Введите номер в формате +7 (7XX) XXX-XX-XX')); return; }
+  const p1 = String(document.getElementById('siteRegPass1')?.value || authDraft.regPass1 || '').trim();
+  const p2 = String(document.getElementById('siteRegPass2')?.value || authDraft.regPass2 || '').trim();
+  if (p1.length < 4) { toast(L('Құпиясөз кемі 4 таңба болуы тиіс', 'Пароль — минимум 4 символа')); return; }
+  if (p1 !== p2) { toast(L('Құпиясөздер сәйкес емес', 'Пароли не совпадают')); return; }
+  const _btReq = normBT(authDraft.accountType);
+  if (_btReq === 'ip' || _btReq === 'too') {
+    if (!String(authDraft.companyName || '').trim()) { toast(L('Компания атауын жазыңыз', 'Укажите название компании')); return; }
+    const binRes = siteValidateKzBinIin(authDraft.companyBin, _btReq === 'too' ? 'bin' : 'iin');
+    if (!binRes.ok) { toast(state.lang === 'ru' ? binRes.reasonRu : binRes.reasonKk); return; }
+    authDraft.companyBin = binRes.value;
+  } else if (String(authDraft.name || '').trim().length < 2) {
+    toast(L('Аты-жөніңізді жазыңыз', 'Укажите ваше имя')); return;
+  }
+  const base = getApiBase();
+  if (!base) { toast(L('Сервер қосылмаған', 'Сервер не подключён')); return; }
+  try {
+    const r = await fetch(base + '/api/auth/register-password', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ phone, name: String(authDraft.name || '').trim(), password: p1, accountType: _btReq, companyName: authDraft.companyName || '', companyBin: authDraft.companyBin || '', companyIban: authDraft.companyIban || '', companyContact: authDraft.companyContact || '' })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.sessionToken) { toast(r.status === 409 ? L('Бұл нөмір тіркелген — «Кіру» арқылы кіріңіз', 'Этот номер уже зарегистрирован — войдите по паролю') : (j.error || L('Тіркелу қатесі', 'Ошибка регистрации'))); return; }
+    localStorage.setItem('zaurbek_auth_token', j.sessionToken);
+    state.user = j.user;
+    state.mode = j.user.accountType || 'individual';
+    checkout.phone = realUserPhone(j.user) || phone;
+    save(); closeModal(); renderAll();
+    toast(L('✓ Сәтті тіркелдіңіз!', '✓ Регистрация завершена!'));
+  } catch (e) { toast(L('Сервермен байланыс қатесі', 'Ошибка соединения с сервером')); }
+}
+
+let _siteTgPollTimer = null;
+async function siteStartTelegramLogin() {
+  const base = getApiBase();
+  if (!base) { toast(L('Сервер қосылмаған', 'Сервер не подключён')); return; }
+  if (_siteTgPollTimer) { clearInterval(_siteTgPollTimer); _siteTgPollTimer = null; }
+  const box = document.getElementById('siteTgStatusBox');
+  if (box) { box.classList.remove('hidden'); box.textContent = L('Telegram сілтемесі дайындалуда...', 'Подготовка ссылки Telegram...'); }
+  try {
+    const r = await fetch(base + '/api/auth/telegram/start', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ profile: { accountType: normBT(authDraft.accountType) } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token || !j.deepLink) { toast(j.error || L('Telegram бот қолжетімсіз', 'Telegram-бот недоступен')); return; }
+    window.open(j.deepLink, '_blank', 'noopener');
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = `${L('⏳ Telegram-да «Start» → «Нөмірді растау» басыңыз...', '⏳ В Telegram нажмите «Start» → «Подтвердить номер»...')} <a href="${j.deepLink}" target="_blank" rel="noopener" class="underline font-extrabold">${L('Ашу →', 'Открыть →')}</a>`;
+    }
+    let tries = 0;
+    _siteTgPollTimer = setInterval(async () => {
+      tries++;
+      if (tries > 150) { clearInterval(_siteTgPollTimer); _siteTgPollTimer = null; return; }
+      try {
+        const pr = await fetch(base + '/api/auth/telegram/poll?token=' + encodeURIComponent(j.token));
+        const pj = await pr.json().catch(() => ({}));
+        if (pj.status === 'expired') { clearInterval(_siteTgPollTimer); _siteTgPollTimer = null; return; }
+        if (pj.status === 'verified' && pj.sessionToken && pj.user) {
+          clearInterval(_siteTgPollTimer);
+          _siteTgPollTimer = null;
+          localStorage.setItem('zaurbek_auth_token', pj.sessionToken);
+          state.user = pj.user;
+          state.mode = pj.user.accountType || 'individual';
+          checkout.phone = realUserPhone(pj.user) || checkout.phone;
+          save(); closeModal(); renderAll();
+          toast(L('✓ Telegram арқылы сәтті кірдіңіз!', '✓ Успешный вход через Telegram!'));
+        }
+      } catch (e) {}
+    }, 2000);
+  } catch (e) { toast(L('Сервермен байланыс қатесі', 'Ошибка соединения с сервером')); }
 }
 
 async function siteReqOtp() {
@@ -2183,12 +2306,19 @@ async function siteReqOtp() {
     try {
       const r = await fetch(base + '/api/auth/request-otp', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        authDraft.demoHint = j.demoCode || '';
-        authDraft.waLink = j.waLink || '';
-        if (j.demoCode) authDraft.otpCode = j.demoCode;
-        else authDraft.otpCode = '';
+      if (!r.ok) {
+        const errTxt = String(j.error || '');
+        if (/466/.test(errTxt)) {
+          toast(L('WhatsApp лимиті толы — «✈️ Telegram» немесе «📝 Тіркелу» арқылы тегін кіріңіз!', 'Лимит WhatsApp заполнен — войдите бесплатно через «✈️ Telegram» или «📝 Регистрация»!'));
+          return;
+        }
+        toast(errTxt || L('Код жіберу қатесі', 'Ошибка отправки кода'));
+        return;
       }
+      authDraft.demoHint = j.demoCode || '';
+      authDraft.waLink = j.waLink || '';
+      if (j.demoCode) authDraft.otpCode = j.demoCode;
+      else authDraft.otpCode = '';
     } catch (e) {}
   }
   authDraft.step = 2;
