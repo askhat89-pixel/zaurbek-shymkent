@@ -28,6 +28,8 @@
 	<string>Есептер мен чек суреттерін сақтау үшін рұқсат қажет.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Тауар суреттерін галереядан таңдау үшін рұқсат қажет.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Заурбек Бизнес қосымшасына Face ID арқылы жылдам әрі қауіпсіз кіру үшін.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
