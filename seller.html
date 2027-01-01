@@ -2126,14 +2126,13 @@ function renderFinance() {
         <div class="rounded-2xl p-3.5 text-white space-y-2.5" style="background:linear-gradient(135deg,#0B2239 0%,#163a5f 100%);border:1px solid #FF8C00">
           <div class="text-xs font-extrabold" style="color:#fed7aa">📊 ${state.lang === 'kk' ? 'Таза пайда және өзіндік құн (Сервер)' : 'Чистая прибыль и себестоимость'}</div>
           <div class="text-2xl font-black tabular-nums">${window._sellerFinSummary.profitReady ? fmt(window._sellerFinSummary.netProfit) : '<span style="color:#fde68a;font-size:17px">Есептелмеді (1С сатып алу бағасы жоқ)</span>'}</div>
-          ${!window._sellerFinSummary.profitReady ? `<div class="text-[11px] rounded-xl p-2" style="background:rgba(245,158,11,.18);border:1px solid rgba(251,191,36,.45);color:#fef3c7">⚠️ Өзіндік құн (<b>COGS</b>) мен операциялық шығындар 1С-тен немесе «Қойма → + Өзіндік құн» арқылы енгізілмеген. ${window._sellerFinSummary.missingCostItemsCount || 0} тауар позициясында сатып алу бағасы жоқ — сондықтан таза пайда жалған көрсетілмейді.</div>` : `<div class="text-[10.5px]" style="color:#cbd5e1">* Тауар маржасы − 2% кэшбек (жалақы/жалға алу/салық бөлек шегеріледі)</div>`}
+          ${!window._sellerFinSummary.profitReady ? `<div class="text-[11px] rounded-xl p-2" style="background:rgba(245,158,11,.18);border:1px solid rgba(251,191,36,.45);color:#fef3c7">⚠️ Өзіндік құн (<b>COGS</b>) мен операциялық шығындар 1С-тен немесе «Қойма → + Өзіндік құн» арқылы енгізілмеген. ${window._sellerFinSummary.missingCostItemsCount || 0} тауар позициясында сатып алу бағасы жоқ — сондықтан таза пайда жалған көрсетілмейді.</div>` : `<div class="text-[10.5px]" style="color:#cbd5e1">* Тауар маржасы (жалақы/жалға алу/салық бөлек шегеріледі)</div>`}
           <div class="grid grid-cols-2 gap-2 text-[11px]">
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Тауар түсімі</div><div class="font-extrabold">${fmt(window._sellerFinSummary.goodsRevenue || 0)}</div></div>
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Өзіндік құн (COGS)</div><div class="font-extrabold">${fmt(window._sellerFinSummary.cogs || 0)}</div></div>
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Жеткізу түсімі</div><div class="font-extrabold">${fmt(window._sellerFinSummary.deliveryRevenue || 0)}</div></div>
             <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Қойма құны</div><div class="font-extrabold">${fmt(window._sellerFinSummary.stockValue || 0)}</div></div>
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Кэшбек 2%</div><div class="font-extrabold" style="color:#fdba74">${fmt(window._sellerFinSummary.cashbackAccrued || 0)}</div></div>
-            <div class="rounded-xl p-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Қайтарым (${window._sellerFinSummary.refundedCount || 0})</div><div class="font-extrabold" style="color:#fca5a5">${fmt(window._sellerFinSummary.refundedTotal || 0)}</div></div>
+            <div class="rounded-xl p-2 col-span-2" style="background:rgba(255,255,255,.08)"><div style="color:#cbd5e1">Қайтарым (${window._sellerFinSummary.refundedCount || 0})</div><div class="font-extrabold" style="color:#fca5a5">${fmt(window._sellerFinSummary.refundedTotal || 0)}</div></div>
           </div>
         </div>
       ` : ''}
@@ -6671,7 +6670,7 @@ async function notifyReadyPickup(id) {
 }
 
 async function refundSellerOrder(id) {
-  if (!confirm('#' + id + ' тапсырысын ҚАЙТАРУ (Refund) ретінде белгілейсіз бе? 2% кэшбек автоматты кері алынады.')) return;
+  if (!confirm('#' + id + ' тапсырысын ҚАЙТАРУ (Refund) ретінде белгілейсіз бе?')) return;
   const reason = prompt('Қайтару себебі:', 'Клиент бас тартты') || '';
   const base = getSellerApiBase();
   if (!base || !hasSellerServerAuth()) return;
@@ -6686,7 +6685,7 @@ async function refundSellerOrder(id) {
     if (o) { o.paymentStatus = 'refunded'; o.statusIndex = -1; saveSeller(); }
     fetchSellerFinanceSummary(false);
     render();
-    showToast('↩ Қайтарым орындалды, 2% кэшбек кері алынды');
+    showToast('↩ Қайтарым сәтті орындалды');
   } catch (e) { showToast('Серверге байланыс жоқ'); }
 }
 

@@ -9,7 +9,8 @@
  *     Base Gazelle/Porter 4 500 ₸ + 1 500 ₸ per extra 300 kg over 100 kg + 1 000 ₸ per extra 1 m³ over 1 m³
  */
 
-export const CASHBACK_RATE = 0.02;
+export const CASHBACK_ENABLED = String(process.env.CASHBACK_ENABLED || 'false') === 'true';
+export const CASHBACK_RATE = CASHBACK_ENABLED ? 0.02 : 0;
 export const LIGHT_DELIVERY_FEE = 2000;
 export const HEAVY_BASE_FEE = 4500;
 export const HEAVY_WEIGHT_STEP_KG = 300;

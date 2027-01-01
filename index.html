@@ -246,8 +246,8 @@
 
       <div class="grid grid-cols-2 gap-3 text-xs">
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur">
-          <div class="text-2xl font-black">2% кэшбек</div>
-          <div class="text-slate-200 mt-1">Сатылған тауарға • Жеңіл жеткізу 2 000 ₸</div>
+          <div class="text-2xl font-black">3 500+ тауар</div>
+          <div class="text-slate-200 mt-1">Қоймада дайын • Жеңіл жеткізу 2 000 ₸</div>
         </div>
         <div class="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur">
           <div class="text-2xl font-black">ҚҚС 16%</div>
@@ -353,7 +353,7 @@
       <div class="space-y-2">
         <div class="font-bold text-white mb-2">Прораб &amp; Электриктерге</div>
         <div><a href="smeta.html" class="inline-block px-3 py-2 rounded-lg font-extrabold text-xs text-white" style="background:#FF8C00">📋 Excel смета / Авто-КП →</a></div>
-        <div class="text-[11px] text-slate-400 pt-1">Жеңіл жеткізу: <b>2 000 ₸</b> (барлық аудан)<br/>Ауыр жүк: салмақ және көлеммен<br/>Кэшбек: <b>2%</b> тауар сомасына</div>
+        <div class="text-[11px] text-slate-400 pt-1">Жеңіл жеткізу: <b>2 000 ₸</b> (барлық аудан)<br/>Ауыр жүк: салмақ және көлеммен<br/>Дүкеннен алып кету: <b>тегін</b></div>
       </div>
     </div>
     <div class="border-t border-slate-800 py-4 text-center text-slate-500">© 2026 «Заурбек» (Шымкент) • ИП ZAURBEK / ТОО «Electicity SHYM». Барлық құқықтар қорғалған.</div>
@@ -613,6 +613,7 @@ function zbDownloadInvoiceFile(inv) {
 
   </script>
   <script>
+const CASHBACK_ENABLED = false; // Кейін керек болса true етіп қосуға болады
 const STORE = {
   name: 'Заурбек',
   phone: '+7 (702) 210-05-32',
@@ -626,7 +627,7 @@ const STORE = {
   twoGis: 'https://2gis.kz/shymkent/firm/70000001028157334',
   wholesaleMin: 999999,
   wholesalePct: 0,
-  cashbackRate: 0.02,
+  cashbackRate: CASHBACK_ENABLED ? 0.02 : 0,
   lightDeliveryFee: 2000
 };
 
@@ -1096,13 +1097,14 @@ let state = loadSiteState();
 let checkout = {
   deliveryType: 'delivery',
   districtId: 'abay',
-  address: 'Нұрсат ш/а, 22-үй, 15-пәтер',
-  phone: '+7 (701) 555-01-42',
-  payMethod: 'qr',
-  companyName: 'ТОО «Оңтүстік Құрылыс»',
-  companyBin: '200540012345',
+  address: '',
+  pickupName: '',
+  phone: '',
+  payMethod: 'kaspi',
+  companyName: '',
+  companyBin: '',
   companyIban: '',
-  companyContact: 'buh@ontustik-stroy.kz',
+  companyContact: '',
   sellerId: 'ip'
 };
 let authDraft = {
@@ -1773,7 +1775,7 @@ function cartTotals() {
   const wholesaleDiscount = 0;
   const ship = calcSiteShipping(state.cart, checkout.deliveryType);
   const deliveryFee = subtotal === 0 ? 0 : ship.fee;
-  const cashbackEarned = Math.round(subtotal * 0.02);
+  const cashbackEarned = CASHBACK_ENABLED ? Math.round(subtotal * STORE.cashbackRate) : 0;
   const baseTotal = Math.max(0, subtotal + deliveryFee);
   const isTooNow = isBizMode() && checkout.sellerId === 'too';
   const vat16 = isTooNow ? Math.round(baseTotal * 0.16) : 0;
@@ -1832,7 +1834,7 @@ function renderCartDrawer() {
   foot.innerHTML = `
     <div class="text-xs space-y-1.5">
       <div class="flex justify-between"><span class="text-slate-500">Тауарлар (${t.qtyAll} дана)</span><span class="font-bold">${fmt(t.subtotal)}</span></div>
-      <div class="flex justify-between font-bold" style="color:#c2410c"><span>🎁 Кэшбек 2% (төлем расталған соң)</span><span>+${fmt(t.cashbackEarned)}</span></div>
+      ${CASHBACK_ENABLED ? `<div class="flex justify-between font-bold" style="color:#c2410c"><span>🎁 Кэшбек 2% (төлем расталған соң)</span><span>+${fmt(t.cashbackEarned)}</span></div>` : ''}
       <div class="flex justify-between"><span class="text-slate-500">${t.deliveryLabel}</span><span class="font-bold">${checkout.deliveryType === 'pickup' ? '0 ₸' : fmt(t.deliveryFee)}</span></div>
       ${isComp ? `<div class="flex justify-between text-blue-600 font-bold"><span>ҚҚС 16% (ішінде)</span><span>${fmt(t.vat16)}</span></div>` : ''}
       <div class="flex justify-between text-base font-black pt-2 border-t border-slate-200"><span>Барлығы</span><span>${fmt(t.total)}</span></div>
@@ -1872,7 +1874,7 @@ function updateProductSeo(p) {
     const url = location.origin + location.pathname + '?product=' + encodeURIComponent(p.id);
     if (history && history.replaceState) history.replaceState(null, '', '?product=' + encodeURIComponent(p.id));
     let meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.content = `${pTitle(p)} — ${fmt(p.price)}. Шымкент, Заурбек. 2% кэшбек, жеткізу 2 000 ₸.`;
+    if (meta) meta.content = `${pTitle(p)} — ${fmt(p.price)}. Шымкент, Заурбек. Жеткізу 2 000 ₸, дүкеннен алып кету тегін.`;
     let ld = document.getElementById('zbProductLd');
     if (!ld) { ld = document.createElement('script'); ld.id = 'zbProductLd'; ld.type = 'application/ld+json'; document.head.appendChild(ld); }
     ld.textContent = JSON.stringify({
@@ -2103,6 +2105,8 @@ function loadSitePayScript(src) {
 
 function openCheckoutModal() {
   if (!state.cart.length) { toast('Себет бос'); return; }
+  if (!checkout.pickupName && state.user && state.user.name) checkout.pickupName = state.user.name;
+  if (!checkout.phone && state.user && state.user.phone) checkout.phone = state.user.phone;
   const t = cartTotals();
   const canChoose = isBizMode();
   if (checkout.payMethod === 'cod' || checkout.payMethod === 'qr') checkout.payMethod = 'kaspi';
@@ -2130,6 +2134,11 @@ function openCheckoutModal() {
       </div>
       <div id="siteChkErr" style="display:none" class="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-700 font-bold text-xs"></div>
       <div class="space-y-2">
+        ${checkout.deliveryType==='pickup' ? `
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Аты-жөніңіз <span class="text-red-600">*</span></label>
+          <input id="siteChkNameInput" oninput="checkout.pickupName=this.value; clearSiteChkErr();" value="${escHtmlAuth(checkout.pickupName || '')}" placeholder="Атыңыз (тапсырысты алушы)" autocomplete="name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>` : ''}
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Телефон нөмірі <span class="text-red-600">*</span></label>
           <div id="siteChkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-white border border-slate-200">
@@ -2186,10 +2195,10 @@ function openCheckoutModal() {
 function clearSiteChkErr() {
   const err = document.getElementById('siteChkErr');
   if (err) err.style.display = 'none';
-  const pw = document.getElementById('siteChkPhoneWrap');
-  if (pw) pw.style.borderColor = '';
-  const ad = document.getElementById('siteChkAddrInput');
-  if (ad) ad.style.borderColor = '';
+  for (const id of ['siteChkNameInput', 'siteChkPhoneWrap', 'siteChkAddrInput']) {
+    const el = document.getElementById(id);
+    if (el) el.style.borderColor = '';
+  }
 }
 function showSiteChkErr(msg, focusId, borderId) {
   const err = document.getElementById('siteChkErr');
@@ -2203,6 +2212,10 @@ function showSiteChkErr(msg, focusId, borderId) {
 
 async function submitSiteOrder() {
   clearSiteChkErr();
+  if (checkout.deliveryType === 'pickup' && String(checkout.pickupName || '').trim().length < 2) {
+    showSiteChkErr('Дүкеннен алып кету үшін атыңызды жазыңыз', 'siteChkNameInput', 'siteChkNameInput');
+    return;
+  }
   if (extractKzTailDigits(checkout.phone).length !== 9) {
     showSiteChkErr('Телефон нөмірін толық енгізіңіз (+7 7XX XXX-XX-XX)', 'siteChkPhoneInput', 'siteChkPhoneWrap');
     return;
@@ -2226,6 +2239,7 @@ async function submitSiteOrder() {
   const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   const order = {
     id, idempotencyKey, date: dateStr, buyerType: normBT((state.user && state.user.accountType) || state.mode), sellerId: isBizMode() ? (checkout.sellerId === 'too' ? 'too' : 'ip') : 'ip',
+    buyer: checkout.deliveryType === 'pickup' ? String(checkout.pickupName || '').trim() : String((state.user && state.user.name) || '').trim(),
     statusIndex: -1,
     paymentStatus: 'awaiting_payment',
     payMethod: pmNow,

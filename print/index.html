@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="../icons/favicon.png" />
+  <title>Баспа материалдары (Визитка &amp; Плакат) — Заурбек</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #f1f5f9; color: #0b2239; padding: 24px 16px 60px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #0b2239; font-weight: 900; font-size: 18px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; background: #fff; padding: 3px; border: 1px solid #cbd5e1; object-fit: contain; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 22px; color: #475569; font-size: 14px; }
+    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 22px; margin-bottom: 20px; box-shadow: 0 8px 24px rgba(15,23,42,.05); }
+    .box h2 { margin: 0 0 6px; font-size: 20px; }
+    .meta { color: #64748b; font-size: 13px; margin: 0 0 16px; }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .preview-grid img, .poster-img { width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; box-shadow: 0 4px 14px rgba(15,23,42,.08); display: block; }
+    .poster-img { max-width: 460px; margin: 0 auto 16px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 18px; border-radius: 12px; font-weight: 800; font-size: 13.5px; text-decoration: none; }
+    .btn-primary { background: #0b2239; color: #fff; }
+    .btn-orange { background: #ff8c00; color: #fff; }
+    .btn-outline { background: #f8fafc; color: #0b2239; border: 1px solid #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="../"><img src="../icons/zaurbek-mark.png" alt="Zaurbek" /><span>ЗАУРБЕК • Баспа материалдары</span></a>
+      <a class="btn btn-outline" href="../download/">← Қосымшалар беті</a>
+    </div>
+    <h1>Визитка және Дүкен плакаты (баспаға дайын)</h1>
+    <p class="sub">Барлық QR-кодтар тексерілген (Android APK, iPhone Safari, zaurbek.kz сайты). Типографияға PDF файлын тікелей жіберіңіз.</p>
+
+    <section class="box">
+      <h2>1. Визитка (90 × 50 мм, екі жақты)</h2>
+      <p class="meta">Бет жағы: лого, телефон, мекенжай, ИП/ТОО. Артқы жағы: Android (APK) және iPhone (iOS) QR-кодтары. Ұсынылатын қағаз: 300–350 г/м² матты ламинация.</p>
+      <div class="preview-grid">
+        <img src="./zaurbek-vizitka-front.png" alt="Визитка бет жағы" />
+        <img src="./zaurbek-vizitka-back.png" alt="Визитка артқы жағы" />
+      </div>
+      <div class="btns">
+        <a class="btn btn-primary" href="./zaurbek-vizitka-print-90x50mm.pdf" download>⬇ Типографияға PDF (90×50 мм, 2 бет)</a>
+        <a class="btn btn-orange" href="./zaurbek-vizitka-A4-sheet.pdf" download>⬇ А4 парақ PDF (10 дана, қию сызығымен)</a>
+        <a class="btn btn-outline" href="./zaurbek-vizitka-front.png" download>PNG Бет жағы (300 DPI)</a>
+        <a class="btn btn-outline" href="./zaurbek-vizitka-back.png" download>PNG Артқы жағы (300 DPI)</a>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>2. Дуалға ілетін плакат (A3: 297 × 420 мм, векторлық PDF)</h2>
+      <p class="meta">Дүкен қабырғасына немесе касса жанына ілуге арналған. Векторлық PDF кез келген өлшемге (A4, A3, A2, A1) сапасын жоғалтпай басылады.</p>
+      <img class="poster-img" src="./zaurbek-plakat-A3.png" alt="Заурбек A3 плакаты" />
+      <div class="btns">
+        <a class="btn btn-primary" href="./zaurbek-plakat-A3.pdf" download>⬇ Плакат PDF (A3 векторлық — баспаға)</a>
+        <a class="btn btn-outline" href="./zaurbek-plakat-A3.png" download>⬇ Плакат PNG (жоғары сапа)</a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

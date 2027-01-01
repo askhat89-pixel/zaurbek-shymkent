@@ -395,10 +395,10 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 card-shadow">
         <div class="text-xs font-semibold flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span>Төлем және кэшбек</span>
+          <span>Төлем және жеткізу</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-          Төлем расталған соң ғана тапсырыс жинауға жіберіледі. <b>2% кэшбек</b> сатылған тауар сомасына. Жеңіл жеткізу — <b>2 000 ₸</b>.
+          Төлем расталған соң ғана тапсырыс жинауға жіберіледі. Жеңіл жеткізу — <b>2 000 ₸</b>, дүкеннен алып кету — <b>тегін</b>.
         </p>
         <div class="flex gap-1.5 pt-1">
           <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">2ГИС карта</a>
@@ -505,6 +505,7 @@
 <script>
 // ===================== STORE INFO & LOCALIZATION =====================
 
+const CASHBACK_ENABLED = false; // Кейін керек болса true етіп қосуға болады
 const STORE = {
   name: 'Заурбек',
   phone: '+7 (702) 210-05-32',
@@ -518,7 +519,7 @@ const STORE = {
   twoGis: 'https://2gis.kz/shymkent/firm/70000001028157334',
   wholesaleMin: 999999,
   wholesalePct: 0,
-  cashbackRate: 0.02,
+  cashbackRate: CASHBACK_ENABLED ? 0.02 : 0,
   lightDeliveryFee: 2000
 };
 
@@ -1031,6 +1032,7 @@ let checkoutDraft = {
   speed: 'standard',
   districtId: state.districtId,
   address: '',
+  pickupName: '',
   phone: '',
   payMethod: 'kaspi',
   cardNum: '',
@@ -1064,6 +1066,12 @@ function loadState() {
   try {
     const raw = localStorage.getItem('zaurbek_ecosystem_v1');
     if (raw) st = { ...st, ...JSON.parse(raw) };
+    // Қосымша ашылған сайын әрдайым бірден Басты бетті көрсету
+    st.tab = 'home';
+    st.search = '';
+    st.selectedCat = 'all';
+    st.selectedSub = 'all';
+    st.group = 'all';
     st.promoCode = '';
     st.bonus = 0;
     const sRaw = localStorage.getItem('zaurbek_seller_orders_v1');
@@ -1158,7 +1166,7 @@ function cartTotals() {
   const discount = 0;
   const ship = calcCartShipping(state.cart, checkoutDraft.deliveryType);
   const deliveryFee = subtotal === 0 ? 0 : ship.fee;
-  const cashbackEarned = Math.round(subtotal * 0.02);
+  const cashbackEarned = CASHBACK_ENABLED ? Math.round(subtotal * STORE.cashbackRate) : 0;
   const baseTotal = Math.max(0, subtotal + deliveryFee);
   const _activeSeller = (typeof isBusinessUser === 'function' && isBusinessUser() && checkoutDraft.sellerId === 'too') ? 'too' : 'ip';
   const vatAmount = _activeSeller === 'too' ? Math.round(baseTotal * 0.16) : 0;
@@ -2037,11 +2045,12 @@ function renderCart() {
         }).join('')}
       </div>
 
+      ${CASHBACK_ENABLED ? `
       <!-- Cashback 2% + Delivery info -->
       <div class="px-3 py-2.5 rounded-xl text-xs flex items-center justify-between gap-2" style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412">
         <span>🎁 ${state.lang === 'kk' ? 'Кэшбек 2% (тауар сомасынан, төлем расталған соң)' : 'Кэшбек 2% (от суммы товаров после оплаты)'}</span>
         <span class="font-extrabold tabular-nums shrink-0">+${fmt(cartTotals().cashbackEarned)}</span>
-      </div>
+      </div>` : ''}
 
       <!-- Summary -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2 text-xs">
@@ -2257,10 +2266,11 @@ function renderProfile() {
           <span class="text-sm font-extrabold" style="color:#0B2239">📋 ${state.lang === 'kk' ? 'Excel смета / КП жасау' : 'Excel смета и КП'}</span>
           <span class="text-xs font-extrabold" style="color:#E07000">→</span>
         </a>
+        ${CASHBACK_ENABLED ? `
         <div class="px-4 py-3 flex items-center justify-between text-xs" style="background:#f8fafc">
           <span class="font-bold text-[var(--muted-foreground)]">🎁 ${state.lang === 'kk' ? 'Кэшбек балансы (2%)' : 'Баланс кэшбека (2%)'}</span>
           <span class="font-extrabold tabular-nums" style="color:#c2410c">${fmt(Number((state.user && state.user.bonus) || state.bonus || 0))}</span>
-        </div>
+        </div>` : ''}
         <a href="./" target="_blank" rel="noopener" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition">
           <span class="text-sm font-semibold">💻 ${state.lang === 'kk' ? 'Толық веб-сайтты ашу' : 'Открыть веб-сайт'}</span>
           <span class="text-xs text-[var(--muted-foreground)] font-bold">→</span>
@@ -2521,7 +2531,7 @@ function renderProductSheet() {
               <span class="text-2xl font-extrabold tabular-nums">${fmt(p.price)}</span>
               ${p.oldPrice ? `<span class="text-sm text-[var(--muted-foreground)] line-through tabular-nums">${fmt(p.oldPrice)}</span>` : ''}
             </div>
-            <div class="text-xs font-semibold" style="color:#c2410c">${t('wholesaleHint')}: <b class="tabular-nums">+${fmt(optPrice)}</b> / ${state.lang === 'kk' ? (p.unit || 'дана') : (p.unit || 'шт')}</div>
+            ${CASHBACK_ENABLED ? `<div class="text-xs font-semibold" style="color:#c2410c">${t('wholesaleHint')}: <b class="tabular-nums">+${fmt(optPrice)}</b> / ${state.lang === 'kk' ? (p.unit || 'дана') : (p.unit || 'шт')}</div>` : ''}
           ` : `
             <div class="text-xl font-extrabold text-amber-600 pt-1">${state.lang === 'kk' ? 'Бағасы нақтыланады' : 'Цена по запросу'}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${state.lang === 'kk' ? '1С базасындағы тауар — нақты бағасы мен қалдығын WhatsApp арқылы тез білуге болады' : 'Товар из базы 1С — уточните актуальную цену и наличие в WhatsApp'}</div>
@@ -2620,6 +2630,8 @@ function renderProductSheet() {
 function openCheckout() {
   if (state.cart.length === 0) return;
   checkoutDraft.districtId = state.districtId;
+  if (!checkoutDraft.pickupName && state.user && state.user.name) checkoutDraft.pickupName = state.user.name;
+  if (!checkoutDraft.phone && state.user && state.user.phone) checkoutDraft.phone = state.user.phone;
   renderCheckoutSheet();
 }
 
@@ -2705,11 +2717,17 @@ function renderCheckoutSheet() {
               <div class="text-xs text-[var(--muted-foreground)]">${STORE.hours} • ${STORE.phone}</div>
               <div class="text-xs brand-green-text font-bold pt-0.5">${t('pickupAddress')}</div>
             </div>
-            <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3">
-              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')} <span style="color:#dc2626">*</span></label>
-              <div id="chkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
-                <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkoutDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkoutDraft.phone)}</span></div>
-                <input id="chkPhoneInput" data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this); clearAppChkErr();" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+            <div class="bg-[var(--content)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+              <div>
+                <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${state.lang === 'kk' ? 'Аты-жөніңіз' : 'Ваше имя'} <span style="color:#dc2626">*</span></label>
+                <input id="chkPickupNameInput" oninput="checkoutDraft.pickupName=this.value; clearAppChkErr();" value="${escHtmlAuth(checkoutDraft.pickupName || '')}" placeholder="${state.lang === 'kk' ? 'Атыңыз (тапсырысты алушы)' : 'Имя получателя (обязательно)'}" type="text" autocomplete="name" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">${t('phoneLabel')} <span style="color:#dc2626">*</span></label>
+                <div id="chkPhoneWrap" class="kz-phone-wrap relative rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;white-space:pre;overflow:hidden"><span class="kz-ghost-lead" style="color:transparent">${formatKzPhone(checkoutDraft.phone)}</span><span class="kz-ghost-tail" style="color:rgba(100,116,139,0.34)">${kzPhoneGhostTail(checkoutDraft.phone)}</span></div>
+                  <input id="chkPhoneInput" data-kz-phone="1" inputmode="numeric" maxlength="18" oninput="checkoutDraft.phone=this.value; syncKzPhoneGhost(this); clearAppChkErr();" value="${formatKzPhone(checkoutDraft.phone)}" type="tel" style="position:relative;background:transparent;width:100%;padding:8px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;outline:none" />
+                </div>
               </div>
             </div>
           </div>
@@ -3132,7 +3150,7 @@ function validateKzIin(raw) {
 function clearAppChkErr() {
   const err = document.getElementById('chkFormErr');
   if (err) err.style.display = 'none';
-  for (const id of ['chkAddrInput', 'chkPhoneWrap', 'chkIinInput']) {
+  for (const id of ['chkPickupNameInput', 'chkAddrInput', 'chkPhoneWrap', 'chkIinInput']) {
     const el = document.getElementById(id);
     if (el) el.style.borderColor = '';
   }
@@ -3154,6 +3172,13 @@ function showAppChkErr(msg, focusId, borderId) {
 
 function submitCheckout() {
   clearAppChkErr();
+  if (checkoutDraft.deliveryType === 'pickup' && String(checkoutDraft.pickupName || '').trim().length < 2) {
+    showAppChkErr(
+      state.lang === 'kk' ? 'Дүкеннен алып кету үшін атыңызды жазыңыз' : 'Укажите ваше имя для самовывоза',
+      'chkPickupNameInput', 'chkPickupNameInput'
+    );
+    return;
+  }
   if (checkoutDraft.deliveryType === 'courier' && String(checkoutDraft.address || '').trim().length < 5) {
     showAppChkErr(
       state.lang === 'kk' ? 'Курьермен жеткізу үшін мекенжайды толық жазыңыз (көше, үй)' : 'Укажите адрес доставки (улица, дом)',
@@ -3233,7 +3258,7 @@ function processPayment() {
 
   setTimeout(async () => {
     const { subtotal, wholesaleDiscount, discount, deliveryFee, deliveryMode, weightKg, volumeM3, cashbackEarned, baseTotal, vatAmount, total } = cartTotals();
-    const bonusEarned = cashbackEarned;
+    const bonusEarned = CASHBACK_ENABLED ? cashbackEarned : 0;
     const idempotencyKey = 'zb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     const id = 'ZB-' + Math.floor(48200 + Math.random() * 51000);
     const last4 = checkoutDraft.cardNum.replace(/\D/g, '').slice(-4) || '4821';
@@ -3259,6 +3284,7 @@ function processPayment() {
     const primarySeller = isBusinessUser() ? (checkoutDraft.sellerId === 'too' ? 'too' : 'ip') : 'ip';
     const order = {
       id, idempotencyKey, sellerId: primarySeller, date: dateStr,
+      buyer: checkoutDraft.deliveryType === 'pickup' ? String(checkoutDraft.pickupName || '').trim() : String((state.user && state.user.name) || checkoutDraft.pickupName || '').trim(),
       deliveryMode, weightKg, volumeM3,
       statusIndex: -1,
       paymentStatus: 'awaiting_payment',
@@ -4022,6 +4048,7 @@ function reorderOrder(orderId) {
 }
 
 async function fetchBuyerCashback() {
+  if (!CASHBACK_ENABLED) return;
   const base = getBuyerApiBase();
   const tok = state.user && state.user.sessionToken;
   if (!base || !tok) return;
@@ -7448,7 +7475,7 @@ async function saveQuickPin() {
 
 async function deleteMyBuyerAccount() {
   const isKk = state.lang !== 'ru';
-  if (!confirm(isKk ? 'Аккаунтыңыз бен кэшбек деректеріңіз біржола өшіріледі. Растайсыз ба?' : 'Ваш аккаунт и данные кэшбека будут удалены безвозвратно. Подтвердить?')) return;
+  if (!confirm(isKk ? 'Аккаунтыңыз бен сақталған деректеріңіз біржола өшіріледі. Растайсыз ба?' : 'Ваш аккаунт и сохранённые данные будут удалены безвозвратно. Подтвердить?')) return;
   const base = getBuyerApiBase();
   const tok = state.user && state.user.sessionToken;
   if (base && tok) {
