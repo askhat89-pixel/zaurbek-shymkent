@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T20:56:25Z",
+  "updatedAt": "2027-01-01T21:07:02Z",
   "version": "1.4.0",
   "commit": "v1.4.0-waha-telegram-password-auth",
   "apps": {
@@ -7,8 +7,8 @@
       "version": "1.4.0",
       "versionCode": 24,
       "file": "zaurbek-buyer.apk",
-      "size": 5821582,
-      "sha256": "0a5e68680c89b672c1eb828ac6e39bcc39b638661c6218c3806a6d4bd2a6733d",
+      "size": 5821615,
+      "sha256": "2f2a91b2a9916ee4e67be391c6cc3acd660f4bf1613fba6d5b3f037dd36ce992",
       "caption": "📱 Заурбек v1.4.0 • Тегін Telegram кіру, Нөмір+Құпиясөзбен тіркелу, WAHA WhatsApp қолдауы"
     },
     "seller": {
@@ -25,8 +25,8 @@
       "version": "1.4.0",
       "versionCode": 24,
       "file": "zaurbek-buyer-release.aab",
-      "size": 5616069,
-      "sha256": "9bc39b061a38be9524e10bbc854f32f307aa71f23cb4aa6ada1203a826b321e2",
+      "size": 5616096,
+      "sha256": "2e7a67fda9cb9d6d0c968427a87160cc0d12f3f28c8d421a6c87da2cc1f23959",
       "caption": "Google Play Bundle — kz.zaurbek.shop (v1.4.0)"
     },
     "seller": {
@@ -43,8 +43,8 @@
       "name": "zaurbek-buyer.apk",
       "version": "1.4.0",
       "versionCode": 24,
-      "size": 5821582,
-      "sha256": "0a5e68680c89b672c1eb828ac6e39bcc39b638661c6218c3806a6d4bd2a6733d",
+      "size": 5821615,
+      "sha256": "2f2a91b2a9916ee4e67be391c6cc3acd660f4bf1613fba6d5b3f037dd36ce992",
       "caption": "📱 Заурбек v1.4.0 (Сатып алушы) • Тегін Telegram кіру, Нөмір+Құпиясөзбен тіркелу, WAHA WhatsApp"
     },
     {

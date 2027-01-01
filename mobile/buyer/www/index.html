@@ -3940,7 +3940,7 @@ function renderAuthModal() {
         <div class="text-[11px] text-center text-[var(--muted-foreground)]">${isKk ? 'Тегін тіркелу: Құпиясөз, Telegram, WhatsApp немесе Email арқылы' : 'Бесплатно: Пароль, Telegram, WhatsApp или Email'}</div>
         <div class="h-6"></div>
       </div>
-    `, true);
+    `, true, { sheetId: 'auth' });
   } else {
     const isEm = authDraft.channel === 'email';
     showSheet(`
@@ -3953,12 +3953,12 @@ function renderAuthModal() {
         ${(!isEm && authDraft.waLink) ? `<a href="${authDraft.waLink}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">💬 ${isKk ? 'WhatsApp-тан растау' : 'Подтвердить в WhatsApp'}</a>` : ''}
         <input id="authOtpInput" maxlength="4" inputmode="numeric" value="${authDraft.otpCode}" oninput="authDraft.otpCode=this.value.replace(/\\D/g,'')" class="w-40 mx-auto block text-center text-2xl tracking-[0.4em] font-mono font-extrabold py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] focus:outline-none focus:border-[#FF8C00]" />
         <div class="flex gap-2">
-          <button onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${isKk ? 'Артқа' : 'Назад'}</button>
-          <button onclick="verifyAuthOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-extrabold">${isKk ? 'Растау және кіру' : 'Войти'}</button>
+          <button type="button" onclick="authDraft.step=1; renderAuthModal();" class="flex-1 py-3 rounded-xl border border-[var(--border)] text-xs font-bold">${isKk ? 'Артқа' : 'Назад'}</button>
+          <button type="button" onclick="verifyAuthOtp()" class="flex-1 py-3 rounded-xl ${isEm ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-extrabold">${isKk ? 'Растау және кіру' : 'Войти'}</button>
         </div>
         <div class="h-4"></div>
       </div>
-    `);
+    `, false, { sheetId: 'auth' });
   }
 }
 
