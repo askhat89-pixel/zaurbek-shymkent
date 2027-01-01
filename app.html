@@ -383,7 +383,7 @@
           </div>
         </div>
         <div class="pt-2 border-t border-[var(--border)]">
-          <a href="smeta.html" class="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#0B2239;border:1px solid #FF8C00">📋 Excel смета / КП</a>
+          <a href="smeta.html" class="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#0B2239;border:1px solid #FF8C00">🤖 AI-Сметашы (Фото / Excel)</a>
         </div>
       </div>
 
@@ -402,7 +402,7 @@
         </p>
         <div class="flex gap-1.5 pt-1">
           <a href="https://2gis.kz/shymkent/firm/70000001028157334" target="_blank" rel="noopener" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">2ГИС карта</a>
-          <a href="smeta.html" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">📋 Смета / КП</a>
+          <a href="smeta.html" class="flex-1 text-center py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-semibold transition">🤖 AI-Смета</a>
         </div>
       </div>
     </aside>
@@ -1545,12 +1545,12 @@ function renderHome() {
           </div>
         </div>
 
-        <!-- Killer Feature: Excel Smeta / KP -->
+        <!-- Killer Feature: AI-Smeta / Photo / Excel / 1-Click Order -->
         <div class="px-3.5">
           <a href="smeta.html" class="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-white no-underline" style="background:linear-gradient(135deg,#0B2239 0%,#163a5f 100%);border:1px solid #FF8C00;text-decoration:none">
             <div class="min-w-0">
-              <div class="text-xs font-extrabold" style="color:#fed7aa">📋 ${state.lang === 'kk' ? 'Электрик • Прораб • ТОО' : 'Электрик • Прораб • ТОО'}</div>
-              <div class="text-sm font-extrabold truncate">${state.lang === 'kk' ? 'Excel смета → Авто-КП & Себет' : 'Excel смета → Авто-КП и Корзина'}</div>
+              <div class="text-xs font-extrabold" style="color:#fed7aa">🤖 ${state.lang === 'kk' ? 'AI-Сметашы • Фото / Қолжазба / Excel' : 'AI-Сметчик • Фото / Рукопись / Excel'}</div>
+              <div class="text-sm font-extrabold truncate">${state.lang === 'kk' ? 'Фото → Баға & Балама → Тапсырыс' : 'Фото → Цены & Аналоги → Заказ'}</div>
             </div>
             <span class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0" style="background:#FF8C00;color:#fff">${state.lang === 'kk' ? 'Ашу →' : 'Открыть →'}</span>
           </a>
@@ -2263,7 +2263,7 @@ function renderProfile() {
           <span class="text-xs text-[var(--muted-foreground)] truncate max-w-[160px]">${distName(dist)} →</span>
         </button>
         <a href="smeta.html" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--content)] transition" style="background:#fff7ed">
-          <span class="text-sm font-extrabold" style="color:#0B2239">📋 ${state.lang === 'kk' ? 'Excel смета / КП жасау' : 'Excel смета и КП'}</span>
+          <span class="text-sm font-extrabold" style="color:#0B2239">🤖 ${state.lang === 'kk' ? 'AI-Сметашы (Фото / Қолжазба / Excel)' : 'AI-Сметчик (Фото / Рукопись / Excel)'}</span>
           <span class="text-xs font-extrabold" style="color:#E07000">→</span>
         </a>
         ${CASHBACK_ENABLED ? `

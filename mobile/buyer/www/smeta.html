@@ -53,6 +53,49 @@
     .btn-sm { padding: 7px 11px; font-size: 12px; }
     .file-drop { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 12px; text-align: center; background: #f8fafc; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
     .file-drop input { display: none; }
+    .ai-zone { background: linear-gradient(135deg, #fff7ed 0%, #eff6ff 100%); border: 2px dashed #fb923c; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .ai-zone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .ai-zone-title { font-size: 13px; font-weight: 900; color: var(--navy); }
+    .ai-status-pill { font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .ai-status-pill.live { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .ai-btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .ai-btn-row input { display: none; }
+    .ai-preview { display: none; margin-top: 10px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; align-items: center; gap: 10px; }
+    .ai-preview img { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+    .ai-key-notice { display: none; margin-top: 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45; }
+    .alt-box { margin-top: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 6px 8px; }
+    .alt-title { font-size: 10.5px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+    .alt-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 7px; border-radius: 7px; background: #fff; border: 1px solid #e2e8f0; margin-top: 4px; font-size: 11px; }
+    .alt-chip:first-of-type { margin-top: 0; }
+    .alt-chip-info { min-width: 0; flex: 1; }
+    .alt-chip-name { font-weight: 700; color: var(--navy); line-height: 1.25; }
+    .alt-chip-meta { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+    .alt-price { font-weight: 800; color: var(--green); font-size: 11px; }
+    .alt-diff { display: inline-block; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .alt-diff.same { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .btn-alt-pick { border: 0; background: var(--navy); color: #fff; border-radius: 7px; padding: 5px 9px; font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .btn-alt-pick:hover { background: var(--orange); }
+    .match-alt { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+    .btn-order-hero { background: linear-gradient(135deg, #FF8C00 0%, #ea580c 100%); color: #fff; box-shadow: 0 6px 18px rgba(234,88,12,.28); }
+    .btn-order-hero:hover { filter: brightness(1.06); }
+    .io-backdrop { display: none; position: fixed; inset: 0; background: rgba(11,34,57,.62); z-index: 120; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
+    .io-backdrop.open { display: flex; }
+    .io-modal { background: #fff; border-radius: 18px; max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.28); position: relative; }
+    .io-modal h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
+    .io-close { position: absolute; top: 14px; right: 14px; border: 0; background: #f1f5f9; color: var(--navy); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-weight: 900; cursor: pointer; }
+    .io-summary { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin: 10px 0 12px; }
+    .io-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; font-weight: 700; margin-bottom: 10px; }
+    .io-err { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .io-field { margin-bottom: 10px; }
+    .io-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 460px) { .io-pay-grid { grid-template-columns: 1fr; } }
+    .io-pay-opt { border: 2px solid var(--border); border-radius: 11px; padding: 9px 10px; background: #fff; cursor: pointer; text-align: left; }
+    .io-pay-opt.active { border-color: var(--orange); background: #fff7ed; }
+    .io-pay-opt b { display: block; font-size: 12.5px; color: var(--navy); }
+    .io-pay-opt span { font-size: 10.5px; color: var(--muted); }
+    .io-success { text-align: center; padding: 6px 0; }
+    .io-qr-card { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; margin: 12px 0; text-align: center; }
+    .io-qr-card img { width: 190px; height: 190px; object-fit: contain; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid #e2e8f0; }
     .toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .toggle-opt { border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; background: #fff; text-align: left; }
     .toggle-opt.active { border-color: var(--orange); background: #fff7ed; }
@@ -82,9 +125,9 @@
     .sum-table tr.grand td { border-top: 2px solid var(--navy); border-bottom: 0; font-size: 16px; font-weight: 900; color: var(--navy); padding-top: 8px; }
     .sum-cb { background: #fff7ed; color: #9a3412; font-weight: 800; }
     .sign-row { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 20px; font-size: 12px; flex-wrap: wrap; color: #334155; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 12.5px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 99; display: none; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 12.5px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,.22); z-index: 150; display: none; }
     @media print {
-      header, .no-print, .hero, .grid { display: none !important; }
+      header, .no-print, .hero, .grid, .alt-box, .io-backdrop { display: none !important; }
       body { background: #fff; }
       main { margin: 0; padding: 0; max-width: none; }
       .kp-sheet { border: 0; box-shadow: none; padding: 0; }
@@ -99,8 +142,8 @@
       <a class="brand" href="./">
         <img src="icons/zaurbek-mark.png" alt="ZAURBEK" />
         <div>
-          <div class="brand-title">ZAURBEK • Смета &amp; КП</div>
-          <div class="brand-sub">Электрик • Прораб • Құрылыс компанияларына</div>
+          <div class="brand-title">ZAURBEK • 🤖 AI-Сметашы &amp; КП</div>
+          <div class="brand-sub">Фото • Қолжазба • Excel → Дайын тапсырыс</div>
         </div>
       </a>
       <nav class="nav-links">
@@ -114,11 +157,12 @@
   <main>
     <section class="hero">
       <div>
-        <h1>📋 Excel-ден автоматты смета және коммерциялық ұсыныс (КП)</h1>
-        <p>Материалдар тізімін Excel / Google Sheets / WhatsApp-тан қойыңыз немесе CSV жүктеңіз. Жүйе тауарларды бренд, марка, LS, ампер, қима және артикул бойынша дәл сәйкестендіріп, ИП / ТОО (ҚҚС 16%) және жеткізу есебімен дайын A4 КП шығарады.</p>
+        <h1>🤖 ZAURBEK AI-Сметашы — Фото / Қолжазба / Excel → 1 батырмамен тапсырыс</h1>
+        <p>Қолмен жазылған қағаздың фотосын, смета скриншотын, Excel (.xlsx) немесе WhatsApp тізімін жүктеңіз. Жүйе тауарларды бренд, марка, LS, ампер, қима және артикул бойынша дәл тауып, нақты баламаларын көрсетеді және бір батырмамен тапсырысқа айналдырады.</p>
         <div class="hero-badges">
-          <span class="pill">✓ Қатаң тексеріс: бренд • марка • LS • қима • ампер</span>
-          <span class="pill">🚚 Жеңіл: 2 000 ₸ • Ауыр: салмақ/көлеммен</span>
+          <span class="pill" id="aiVisionPill">🤖 AI-Сметашы: Мәтін &amp; Excel белсенді</span>
+          <span class="pill">✓ Қатаң тексеріс + ашық баламалар</span>
+          <span class="pill">🚀 1 батырмамен тапсырыс + WhatsApp чек</span>
           <span class="pill">🧾 ИП ZAURBEK / ТОО «Electicity SHYM» (ҚҚС 16%)</span>
         </div>
       </div>
@@ -131,14 +175,38 @@
 
     <div class="grid no-print">
       <div class="card">
-        <h2>1️⃣ Материалдар тізімін енгізу (Excel / CSV / WhatsApp)</h2>
+        <h2>1️⃣ Сметаны жүктеу (Фото / Қолжазба / Excel / WhatsApp)</h2>
+
+        <div class="ai-zone" id="aiPhotoZone">
+          <div class="ai-zone-head">
+            <span class="ai-zone-title">📸 AI-сканер: Қолмен жазылған тізім / Смета фотосы</span>
+            <span class="ai-status-pill" id="aiZoneBadge">AI-талдау</span>
+          </div>
+          <div style="font-size:11.5px;color:#475569">Қағазға жазылған тізімді, накладной немесе WhatsApp скриншотын түсіріңіз — AI барлық тауар мен санын өзі оқып шығады.</div>
+          <div class="ai-btn-row">
+            <input type="file" id="aiCamInput" accept="image/*" capture="environment" onchange="handlePhotoUpload(this.files[0]);this.value=''" />
+            <input type="file" id="aiPhotoInput" accept="image/*" onchange="handlePhotoUpload(this.files[0]);this.value=''" />
+            <button type="button" class="btn btn-orange btn-sm" onclick="document.getElementById('aiCamInput').click()">📷 Фотоға түсіру</button>
+            <button type="button" class="btn btn-navy btn-sm" onclick="document.getElementById('aiPhotoInput').click()">🖼️ Галереядан фото таңдау</button>
+          </div>
+          <div class="ai-preview" id="aiPreview">
+            <img id="aiPreviewImg" alt="Смета фотосы" />
+            <div style="flex:1;min-width:0">
+              <div id="aiPreviewStatus" style="font-size:12px;font-weight:800;color:var(--navy)">🔍 AI суретті оқып жатыр...</div>
+              <div id="aiPreviewMeta" style="font-size:11px;color:var(--muted)"></div>
+            </div>
+          </div>
+          <div class="ai-key-notice" id="aiKeyNotice"></div>
+        </div>
+
         <div class="file-drop" onclick="document.getElementById('csvFile').click()" style="cursor:pointer">
           <input type="file" id="csvFile" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,*/*" onchange="handleFileUpload(this.files[0])" />
           <div style="font-weight:800;color:var(--navy)">📂 Excel (.xlsx) немесе CSV файл таңдау (басыңыз)</div>
-          <div><b>.xlsx</b> (Excel / 1С) және <b>.csv / .tsv / .txt</b> файлдары тікелей қабылданады немесе кестеден көшіріп қойыңыз</div>
+          <div><b>.xlsx</b> (Excel / 1С) және <b>.csv / .tsv / .txt</b> файлдары тікелей қабылданады</div>
         </div>
-        <label for="rawInput">Немесе Excel / WhatsApp тізімін осында қойыңыз (Атауы / Артикул; Саны; Өлшем):</label>
-        <textarea id="rawInput" placeholder="Кабель ВВГнг-LS 3x2.5; 4; бухта&#10;Автомат Easy9 C16; 12; дана&#10;Цемент М400; 20; қап&#10;Гипсокартон Knauf 12.5; 15; лист"></textarea>
+
+        <label for="rawInput">Немесе WhatsApp / қолжазба мәтінін еркін түрде қойыңыз:</label>
+        <textarea id="rawInput" placeholder="Мысалы:&#10;1) ВВГнг-LS 3x2.5 - 100м&#10;2) Автомат Easy9 C16 12 шт&#10;3) Цемент М400 20 қап&#10;4) Гипсокартон Knauf 12.5 15 лист"></textarea>
         <div class="btn-row">
           <button type="button" class="btn btn-orange" onclick="parseAndMatch()">⚡ Сметаны есептеу</button>
           <button type="button" class="btn btn-light btn-sm" onclick="loadSample()">Мысал жүктеу</button>
@@ -148,7 +216,7 @@
       </div>
 
       <div class="card">
-        <h2>2️⃣ Сатушы, клиент және жеткізу баптаулары</h2>
+        <h2>2️⃣ Сатушы, клиент және 1 батырмамен тапсырыс</h2>
         <label>Сатушы заңды тұлға:</label>
         <div class="toggle-group">
           <button type="button" class="toggle-opt active" id="optIp" onclick="setSeller('ip')">
@@ -195,9 +263,10 @@
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn btn-navy" id="btnPrintKp" onclick="printKpSafe()">🖨 КП басып шығару / PDF</button>
+          <button type="button" class="btn btn-order-hero" id="btnInstantOrderTop" onclick="openInstantOrder()">🚀 1 батырмамен тапсырыс беру</button>
           <button type="button" class="btn btn-green" id="btnCartKp" onclick="addAllToCart()">🛒 Себетке қосу</button>
-          <button type="button" class="btn btn-light" onclick="exportCsv()">⬇ CSV экспорт</button>
+          <button type="button" class="btn btn-navy btn-sm" id="btnPrintKp" onclick="printKpSafe()">🖨 КП / PDF</button>
+          <button type="button" class="btn btn-light btn-sm" onclick="exportCsv()">⬇ CSV</button>
         </div>
       </div>
     </div>
@@ -232,7 +301,7 @@
           <thead>
             <tr>
               <th style="width:32px">#</th>
-              <th>Сметадағы атауы</th>
+              <th>Сметадағы атауы және баламалар</th>
               <th>Каталогтан сәйкестік (ауыстыруға болады)</th>
               <th style="width:72px">Өлшем</th>
               <th style="width:76px">Саны</th>
@@ -250,6 +319,12 @@
         <table class="sum-table" id="sumTable"></table>
       </div>
 
+      <div class="no-print" style="margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;align-items:center">
+        <span id="kpOrderHint" style="font-size:12px;color:#475569;font-weight:700"></span>
+        <button type="button" class="btn btn-order-hero" id="btnInstantOrderBottom" onclick="openInstantOrder()">🚀 1 батырмамен тапсырыс беру</button>
+        <button type="button" class="btn btn-green" onclick="addAllToCart()">🛒 Себетке салу</button>
+      </div>
+
       <div class="sign-row">
         <div>
           <b id="signSellerTitle">ИП ZAURBEK</b><br/>
@@ -263,6 +338,76 @@
       </div>
     </section>
   </main>
+
+  <!-- 1-CLICK INSTANT ORDER MODAL -->
+  <div class="io-backdrop" id="instantOrderModal" onclick="if(event.target===this)closeInstantOrder()">
+    <div class="io-modal">
+      <button type="button" class="io-close" onclick="closeInstantOrder()" aria-label="Жабу">✕</button>
+      <div id="ioFormView">
+        <h3>🚀 Сметаны 1 батырмамен тапсырысқа айналдыру</h3>
+        <div style="font-size:12px;color:var(--muted)">Тапсырыс бірден ZAURBEK қоймасына түсіп, WhatsApp-қа чек жіберіледі.</div>
+        <div class="io-summary" id="ioSummary"></div>
+        <div class="io-warn" id="ioWarn" style="display:none"></div>
+        <div class="io-err" id="ioErr"></div>
+
+        <label>Жеткізу түрі:</label>
+        <div class="toggle-group" style="margin-bottom:10px">
+          <button type="button" class="toggle-opt active" id="ioOptDeliv" onclick="setDelivery('delivery');refreshInstantOrderModal()">
+            <b>🚚 Курьермен жеткізу</b>
+            <span>Шымкент • мекенжай бойынша</span>
+          </button>
+          <button type="button" class="toggle-opt" id="ioOptPickup" onclick="setDelivery('pickup');refreshInstantOrderModal()">
+            <b>🏪 Дүкеннен алып кету</b>
+            <span>Арғынбеков 5/7 • 0 ₸</span>
+          </button>
+        </div>
+
+        <div class="row2">
+          <div class="io-field">
+            <label for="ioName">Аты-жөніңіз / Компания *</label>
+            <input type="text" id="ioName" placeholder="Мысалы: Асхат / ТОО Құрылыс" />
+          </div>
+          <div class="io-field">
+            <label for="ioPhone">Телефон / WhatsApp *</label>
+            <input type="text" id="ioPhone" inputmode="tel" placeholder="+7 (7__) ___-__-__" oninput="formatKzPhone(this)" />
+          </div>
+        </div>
+
+        <div class="io-field" id="ioAddrWrap">
+          <label for="ioAddress">Жеткізу мекенжайы (Шымкент) *</label>
+          <input type="text" id="ioAddress" placeholder="Көше, үй / объект атауы" />
+        </div>
+
+        <div class="io-field" id="ioBinWrap" style="display:none">
+          <label for="ioBin">БСН / ИИН (12 сан — шот үшін) *</label>
+          <input type="text" id="ioBin" maxlength="12" placeholder="12 сан" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)" />
+        </div>
+
+        <label>Төлем тәсілі:</label>
+        <div class="io-pay-grid">
+          <button type="button" class="io-pay-opt active" id="ioPayQr" onclick="setIoPay('qr')">
+            <b>📱 Kaspi Pay / Бірыңғай QR</b>
+            <span>Бірден төлем сілтемесі + QR</span>
+          </button>
+          <button type="button" class="io-pay-opt" id="ioPayInvoice" onclick="setIoPay('invoice')">
+            <b>🧾 Шот (Счет на оплату)</b>
+            <span>ИП / ТОО (ҚҚС 16%, ЭСФ)</span>
+          </button>
+          <button type="button" class="io-pay-opt" id="ioPayCod" onclick="setIoPay('cod')">
+            <b>💵 Қолма-қол / алғанда</b>
+            <span>Қоймада немесе курьерге</span>
+          </button>
+        </div>
+
+        <div class="btn-row" style="justify-content:flex-end">
+          <button type="button" class="btn btn-light" onclick="closeInstantOrder()">Бас тарту</button>
+          <button type="button" class="btn btn-order-hero" id="ioSubmitBtn" onclick="submitInstantOrder()">✅ Тапсырысты рәсімдеу</button>
+        </div>
+      </div>
+
+      <div id="ioSuccessView" class="io-success" style="display:none"></div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -663,18 +808,36 @@
       return { qty: Math.max(1, Math.round(q)), unit: info.unit || rawUnitNorm || 'дана', convNote: '' };
     }
 
+    function detectKind(s) {
+      if (/кабел|сым|ввг|аввг|пвс|шввп|сип|апв|ппв|кввг|кпс|utp|ftp|rg6/.test(s)) return 'cable';
+      if (/дифавтомат|узо|автомат|выключ|ажырат|easy9|acti9|ds201|sh201|ва47|ba47/.test(s)) return 'breaker';
+      if (/розетк|выключател|valena|etika|колодк/.test(s)) return 'socket';
+      if (/цемент|шпаклев|шпатл|клей|желим|штукатур|пескобетон|alinex|ceresit/.test(s)) return 'mix';
+      if (/гипсокартон|гкл|knauf/.test(s)) return 'drywall';
+      if (/гофр|труб|кабельканал|лоток/.test(s)) return 'conduit';
+      if (/щит|калкан|бокс|шкаф/.test(s)) return 'panel';
+      if (/ламп|прожектор|светильник|шам|led/.test(s)) return 'lamp';
+      return 'other';
+    }
+
     function matchProduct(rawName, rawUnit) {
       const q = normText(rawName);
-      if (!q) return { product: null, reason: 'Атауы бос' };
+      if (!q) return { product: null, reason: 'Атауы бос', alternatives: [], topIds: [] };
       const reqUnitNorm = normUnit(rawUnit);
       const reqSpec = extractSpecs(rawName);
+      const reqKind = detectKind(q);
 
       // Direct ID or SKU match (still verify strict compatibility!)
       const exactId = CATALOG.find(p => normText(p.id) === q || (p.sku && normText(p.sku) === q));
       if (exactId) {
         const chk = checkStrictCompatibility(reqSpec, getProductPackInfo(exactId).specs, reqUnitNorm, exactId);
-        if (chk.ok) return { product: exactId, score: 100, reason: '' };
-        return { product: null, reason: chk.reason };
+        if (chk.ok) return { product: exactId, score: 100, reason: '', alternatives: [], topIds: [exactId.id] };
+        return {
+          product: null,
+          reason: chk.reason,
+          alternatives: [{ id: exactId.id, title: exactId.titleKk, price: exactId.price, unit: exactId.unit || 'дана', diff: chk.reason, sameSpec: false }],
+          topIds: [exactId.id]
+        };
       }
 
       const stop = new Set(['мм','кг','м','в','а','plus','finish','pvh','пвх','мыс','медь','ақ','белая','белый','финиш','фиништік','финишная']);
@@ -686,6 +849,7 @@
       let bestRejectedScore = 0;
 
       const candidates = [];
+      const rejectedList = [];
       for (const p of CATALOG) {
         const pInfo = getProductPackInfo(p);
         const hay = p._hay || normText(`${p.id} ${p.sku || ''} ${p.brand || ''} ${p.titleKk} ${p.titleRu}`);
@@ -704,17 +868,65 @@
         if (score < 3) continue;
         const chk = checkStrictCompatibility(reqSpec, pInfo.specs, reqUnitNorm, p);
         if (!chk.ok) {
+          const pKind = detectKind(hay);
+          const kindMatch = (reqKind === 'other' || pKind === reqKind);
           if (score > bestRejectedScore) { bestRejectedScore = score; bestRejected = chk.reason; }
+          if (kindMatch) {
+            let altScore = score;
+            if (reqSpec.amps && pInfo.specs.amps === reqSpec.amps) altScore += 4.5;
+            if (reqSpec.section && pInfo.specs.section === reqSpec.section) altScore += 4.5;
+            if (reqSpec.cableMark && pInfo.specs.cableMark === reqSpec.cableMark) altScore += 3.5;
+            if (reqSpec.material && pInfo.specs.material === reqSpec.material) altScore += 2.5;
+            if (reqSpec.series && pInfo.specs.series === reqSpec.series) altScore += 3;
+            if (Number(p.price) > 0) altScore += 3.5;
+            rejectedList.push({ p, s: altScore, diff: chk.reason });
+          }
           continue;
         }
-        const effScore = score + (Number(p.price) > 0 ? 0.5 : 0);
+        const effScore = score + (Number(p.price) > 0 ? 1.5 : 0);
         candidates.push({ p, s: effScore });
         if (effScore > bestScore) { bestScore = effScore; best = p; }
       }
       candidates.sort((a, b) => b.s - a.s);
-      const topIds = candidates.slice(0, 12).map(x => x.p.id);
-      if (best) return { product: best, score: bestScore, reason: '', topIds };
-      return { product: null, score: 0, reason: bestRejected || 'Каталогта дәл сәйкестік жоқ', topIds };
+      rejectedList.sort((a, b) => b.s - a.s);
+
+      const topIds = [
+        ...candidates.slice(0, 8).map(x => x.p.id),
+        ...rejectedList.slice(0, 6).map(x => x.p.id)
+      ];
+
+      if (best) {
+        const sameSpecAlts = candidates
+          .filter(x => x.p.id !== best.id && Number(x.p.price) > 0)
+          .slice(0, 2)
+          .map(x => ({
+            id: x.p.id,
+            title: x.p.titleKk,
+            price: x.p.price,
+            unit: x.p.unit || 'дана',
+            diff: x.p.brand && x.p.brand !== best.brand ? `Бренд: ${x.p.brand}` : 'Басқа нұсқа',
+            sameSpec: true
+          }));
+        return { product: best, score: bestScore, reason: '', alternatives: sameSpecAlts, topIds };
+      }
+
+      const alternatives = [];
+      const seenAlt = new Set();
+      for (const item of rejectedList) {
+        if (seenAlt.has(item.p.id)) continue;
+        seenAlt.add(item.p.id);
+        alternatives.push({
+          id: item.p.id,
+          title: item.p.titleKk,
+          price: item.p.price,
+          unit: item.p.unit || 'дана',
+          diff: item.diff,
+          sameSpec: false
+        });
+        if (alternatives.length >= 3) break;
+      }
+
+      return { product: null, score: 0, reason: bestRejected || 'Каталогта дәл сәйкестік жоқ', alternatives, topIds };
     }
 
     function calcDelivery(items) {
@@ -744,6 +956,37 @@
       };
     }
 
+    function splitMessyLines(text) {
+      let chunks = String(text || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/(?:^|[\s,;:!?.])(\d{1,2})\)\s+/g, '\n')
+        .split(/\n+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      // Single-line comma-separated WhatsApp list: protect decimal commas like 3x2,5
+      if (chunks.length === 1 && chunks[0].includes(',') && !chunks[0].includes(';') && chunks[0].length > 35) {
+        const prot = chunks[0].replace(/(\d),(\d)/g, '$1.$2');
+        const parts = prot.split(/,\s*(?=[а-яәіңғүұқөһa-z0-9])/i).map(s => s.trim()).filter(Boolean);
+        if (parts.length >= 2) chunks = parts;
+      }
+
+      const cleaned = [];
+      for (let l of chunks) {
+        l = l
+          .replace(/^[\d]+[.)\-]\s*/, '')
+          .replace(/^[•\-–—*]\s*/, '')
+          .replace(/[,;]+$/g, '')
+          .replace(/^(сәлеметсіз\s*бе|салем|здравствуйте|привет|добрый\s+день|ассалаумағалейкум)[,!:\s]*/gi, '')
+          .replace(/^(маған\s+керек|мне\s+нужно|керек|нужно|тізім|список|заказ|тапсырыс)[,!:\s]*/gi, '')
+          .trim();
+        if (!l || l.length < 2) continue;
+        if (/^(атауы|наименование|товар|name|№|итого|барлығы|рахмет|спасибо|тел)/i.test(l)) continue;
+        cleaned.push(l);
+      }
+      return cleaned;
+    }
+
     function parseLineSmart(line) {
       let parts = line.split(/[;\t|]/).map(s => s.trim()).filter(Boolean);
       if (parts.length >= 2) {
@@ -754,25 +997,30 @@
         return { rawName, rawQty: isFinite(n) && n > 0 ? n : 1, rawUnit: parts[2] || unitFromQty || '' };
       }
       // Leading quantity: "100 метр кабель ВВГнг-LS 3x2.5"
-      const lead = line.match(/^(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)(?:\s+|-|–|—)+(.+)$/i);
+      const lead = line.match(/^(\d+(?:[.,]\d+)?)\s*(метров|метра|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|мешков|мешка|меш\.?|листов|листа|лист\w*|кг)(?:\s+|-|–|—)+(.+)$/i);
       if (lead) {
         return { rawName: lead[3].trim(), rawQty: parseFloat(lead[1].replace(',', '.')) || 1, rawUnit: lead[2].trim() };
       }
-      // Trailing quantity: "Кабель ВВГнг-LS 3x2.5 - 100 метр" or "Автомат C32 4 шт"
-      const trail = line.match(/^(.*?)[\s\-–—]+(\d+(?:[.,]\d+)?)\s*(метра|метров|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|меш\.?|лист\w*|кг)?\.?$/i);
+      // Trailing quantity: "Кабель ВВГнг-LS 3x2.5 - 100м" or "Автомат C32 4шт"
+      const trail = line.match(/^(.*?)[\s\-–—]+(\d+(?:[.,]\d+)?)\s*(метров|метра|метр|м\.?п\.?|пог\.?\s*м|м|бухты|бухта|бухт|орам|дана|шт\.?|қап|кап|мешков|мешка|меш\.?|листов|листа|лист\w*|кг)?\.?$/i);
       if (trail && trail[1].trim()) {
-        return { rawName: trail[1].trim(), rawQty: parseFloat(trail[2].replace(',', '.')) || 1, rawUnit: (trail[3] || '').trim() };
+        const qtyVal = parseFloat(trail[2].replace(',', '.')) || 1;
+        const uTxt = (trail[3] || '').trim();
+        const guessed = uTxt || (/кабел|сым|ввг|аввг|пвс|шввп|сип|гофр/i.test(trail[1]) && qtyVal >= 10 ? 'метр' : '');
+        return { rawName: trail[1].trim(), rawQty: qtyVal, rawUnit: guessed };
       }
       return { rawName: line, rawQty: 1, rawUnit: '' };
     }
 
-    function parseAndMatch() {
+    let userEditedRows = false;
+
+    function parseAndMatch(silent) {
       const text = document.getElementById('rawInput').value.trim();
-      if (!text) { showToast('Алдымен материалдар тізімін енгізіңіз'); return; }
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!text) { if (!silent) showToast('Алдымен материалдар тізімін енгізіңіз'); return; }
+      userEditedRows = false;
+      const lines = splitMessyLines(text);
       const parsed = [];
       for (const line of lines) {
-        if (/^(атауы|наименование|товар|name|№)/i.test(line)) continue;
         const { rawName, rawQty, rawUnit } = parseLineSmart(line);
         const rawUnitNorm = normUnit(rawUnit);
         const hit = matchProduct(rawName, rawUnitNorm);
@@ -783,22 +1031,50 @@
             rawName, rawQty, rawUnit: rawUnit || conv.unit, rawUnitNorm,
             productId: p.id, name: p.titleKk, unit: conv.unit, convNote: conv.convNote,
             qty: conv.qty, price: p.price, weightKg: p.weightKg || 0, volumeM3: p.volumeM3 || 0,
-            heavy: !!p.heavy, matched: true, missReason: '', topIds: hit.topIds || []
+            heavy: !!p.heavy, matched: true, chosenAlt: false, altDiff: '', missReason: '',
+            alternatives: hit.alternatives || [], topIds: hit.topIds || []
           });
         } else {
           parsed.push({
             rawName, rawQty, rawUnit: rawUnit || 'дана', rawUnitNorm,
             productId: '', name: rawName, unit: rawUnitNorm || rawUnit || 'дана', convNote: '',
             qty: Math.max(1, Math.round(rawQty)), price: 0, weightKg: 0, volumeM3: 0,
-            heavy: HEAVY_REGEX.test(rawName), matched: false, missReason: (hit && hit.reason) || 'Каталогта жоқ', topIds: (hit && hit.topIds) || []
+            heavy: HEAVY_REGEX.test(rawName), matched: false, chosenAlt: false, altDiff: '',
+            missReason: (hit && hit.reason) || 'Каталогта жоқ',
+            alternatives: (hit && hit.alternatives) || [], topIds: (hit && hit.topIds) || []
           });
         }
       }
       rows = parsed;
       renderKP();
-      const okCount = rows.filter(r => r.matched && Number(r.price) > 0).length;
-      const missCount = rows.length - okCount;
-      showToast(`${rows.length} жол • ${okCount} дайын${missCount ? ` • ${missCount} нақтылау қажет` : ''}`);
+      if (!silent) {
+        const okCount = rows.filter(r => r.matched && Number(r.price) > 0).length;
+        const missCount = rows.length - okCount;
+        showToast(`${rows.length} жол • ${okCount} дайын${missCount ? ` • ${missCount} нақтылау / балама таңдау` : ''}`);
+      }
+    }
+
+    function applyAlternative(idx, prodId, diffLabel) {
+      const r = rows[idx]; if (!r) return;
+      const p = CATALOG.find(x => x.id === prodId);
+      if (!p) return;
+      userEditedRows = true;
+      const conv = computeConvertedQty(r.rawQty || r.qty, r.rawUnitNorm || normUnit(r.rawUnit), p);
+      r.productId = p.id;
+      r.name = p.titleKk;
+      r.price = Number(p.price) || 0;
+      r.unit = conv.unit;
+      r.qty = conv.qty;
+      r.convNote = conv.convNote;
+      r.weightKg = p.weightKg || 0;
+      r.volumeM3 = p.volumeM3 || 0;
+      r.heavy = !!p.heavy;
+      r.matched = true;
+      r.chosenAlt = true;
+      r.altDiff = diffLabel || 'Балама';
+      r.missReason = '';
+      renderKP();
+      showToast(`✓ Балама таңдалды: ${p.titleKk}`);
     }
 
     function setSeller(id) {
@@ -817,18 +1093,20 @@
 
     function onRowSelect(idx, prodId) {
       const r = rows[idx]; if (!r) return;
-      if (!prodId) { r.productId = ''; r.matched = false; r.price = 0; r.convNote = ''; r.missReason = 'Қолмен баға енгізу'; renderKP(); return; }
+      userEditedRows = true;
+      if (!prodId) { r.productId = ''; r.matched = false; r.chosenAlt = false; r.altDiff = ''; r.price = 0; r.convNote = ''; r.missReason = 'Қолмен баға енгізу'; renderKP(); return; }
       const p = CATALOG.find(x => x.id === prodId);
       if (p) {
         const conv = computeConvertedQty(r.rawQty || r.qty, r.rawUnitNorm || normUnit(r.rawUnit), p);
         r.productId = p.id; r.name = p.titleKk; r.price = p.price; r.unit = conv.unit; r.qty = conv.qty; r.convNote = conv.convNote;
-        r.weightKg = p.weightKg || 0; r.volumeM3 = p.volumeM3 || 0; r.heavy = !!p.heavy; r.matched = true; r.missReason = '';
+        r.weightKg = p.weightKg || 0; r.volumeM3 = p.volumeM3 || 0; r.heavy = !!p.heavy; r.matched = true; r.chosenAlt = true; r.altDiff = 'Қолмен таңдалды'; r.missReason = '';
       }
       renderKP();
     }
 
     function onRowQty(idx, val) {
       const r = rows[idx]; if (!r) return;
+      userEditedRows = true;
       r.qty = Math.max(1, parseFloat(String(val).replace(',', '.')) || 1);
       r.convNote = '';
       renderKP();
@@ -836,11 +1114,13 @@
 
     function onRowPrice(idx, val) {
       const r = rows[idx]; if (!r) return;
+      userEditedRows = true;
       r.price = Math.max(0, Math.round(Number(val) || 0));
       renderKP();
     }
 
     function removeRow(idx) {
+      userEditedRows = true;
       rows.splice(idx, 1);
       renderKP();
     }
@@ -883,7 +1163,7 @@
         <b class="lbl">Тапсырыс беруші / Заказчик</b>
         <div><b>${esc(cn)}</b>${cb ? ` • БИН/ИИН: ${esc(cb)}` : ''}</div>
         <div>Объект: ${esc(po)}</div>
-        <div>Төлем шарты: ${sellerId === 'too' ? 'Счет на оплату (ҚҚС 16%, ЭСФ)' : 'Kaspi / Halyk / Freedom / Шот (ҚҚС-сыз)'}</div>
+        <div>Төлем шарты: ${sellerId === 'too' ? 'Счет на оплату (ҚҚС 16%, ЭСФ)' : 'Kaspi Pay / Бірыңғай QR / Шот (ҚҚС-сыз)'}</div>
       `;
       document.getElementById('signSellerTitle').textContent = `${ent.name} (${ent.dir})`;
       const vd = document.getElementById('validUntil').value;
@@ -891,7 +1171,7 @@
 
       const tbody = document.getElementById('kpBody');
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Тізім бос — жоғарыда материалдар тізімін қойып <b>«⚡ Сметаны есептеу»</b> батырмасын басыңыз.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px">Тізім бос — жоғарыда фото, Excel немесе WhatsApp тізімін жүктеп <b>«⚡ Сметаны есептеу»</b> батырмасын басыңыз.</td></tr>';
       } else {
         const catalogById = new Map(CATALOG.map(x => [x.id, x]));
         tbody.innerHTML = rows.map((r, i) => {
@@ -908,16 +1188,56 @@
           }).join('');
           const sum = Math.round(r.price * r.qty);
           const badge = r.matched
-            ? (Number(r.price) > 0
-                ? `<span class="match-ok">✓ Дәл сәйкесті</span>`
-                : `<span class="match-ok" style="background:#fffbeb;color:#b45309;border-color:#fde68a">✓ Каталогта бар (бағасы белгісіз)</span>`)
+            ? (r.chosenAlt
+                ? `<span class="match-alt">🔄 Балама таңдалды${r.altDiff ? ` (${esc(r.altDiff)})` : ''}</span>`
+                : (Number(r.price) > 0
+                    ? `<span class="match-ok">✓ Дәл сәйкесті</span>`
+                    : `<span class="match-ok" style="background:#fffbeb;color:#b45309;border-color:#fde68a">✓ Каталогта бар (бағасы белгісіз)</span>`))
             : `<span class="match-miss">! ${esc(r.missReason || 'Табылмады')}</span>`;
           const convHtml = r.convNote
             ? `<div style="margin-top:3px;display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800">🔄 ${esc(r.convNote)}</div>`
             : '';
+
+          // Smart alternatives box (only for unmatched rows OR matched rows with alternative options; hidden in print!)
+          const visibleAlts = (r.alternatives || []).filter(a => a.id !== r.productId);
+          let altHtml = '';
+          if (visibleAlts.length && (!r.matched || Number(r.price) <= 0)) {
+            altHtml = `<div class="alt-box no-print">
+              <div class="alt-title">💡 Ұсынылатын баламалар (өзіңіз таңдаңыз):</div>
+              ${visibleAlts.map(a => `
+                <div class="alt-chip">
+                  <div class="alt-chip-info">
+                    <div class="alt-chip-name">${esc(a.title)}</div>
+                    <div class="alt-chip-meta">
+                      <span class="alt-price">${Number(a.price) > 0 ? `${fmt(a.price)} / ${esc(a.unit)}` : 'Бағасы нақтыланады'}</span>
+                      <span class="alt-diff ${a.sameSpec ? 'same' : ''}">⚠️ ${esc(a.diff)}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-alt-pick" onclick="applyAlternative(${i}, '${esc(a.id)}', '${esc(a.diff)}')">✓ Таңдау</button>
+                </div>
+              `).join('')}
+            </div>`;
+          } else if (visibleAlts.length && r.matched && !r.chosenAlt) {
+            altHtml = `<div class="alt-box no-print" style="background:#f0fdf4;border-color:#bbf7d0">
+              <div class="alt-title" style="color:#166534">↔ Балама нұсқа:</div>
+              ${visibleAlts.slice(0, 1).map(a => `
+                <div class="alt-chip">
+                  <div class="alt-chip-info">
+                    <div class="alt-chip-name">${esc(a.title)}</div>
+                    <div class="alt-chip-meta">
+                      <span class="alt-price">${fmt(a.price)} / ${esc(a.unit)}</span>
+                      <span class="alt-diff same">${esc(a.diff)}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-alt-pick" onclick="applyAlternative(${i}, '${esc(a.id)}', '${esc(a.diff)}')">Ауыстыру</button>
+                </div>
+              `).join('')}
+            </div>`;
+          }
+
           return `<tr style="${(r.matched && Number(r.price) > 0) ? '' : 'background:#fffbfb'}">
             <td class="num">${i + 1}</td>
-            <td><div><b>${esc(r.rawName)}</b></div><div style="margin-top:2px">${badge}</div>${convHtml}</td>
+            <td><div><b>${esc(r.rawName)}</b></div><div style="margin-top:2px">${badge}</div>${convHtml}${altHtml}</td>
             <td><select style="font-size:12px;padding:5px 7px" onchange="onRowSelect(${i}, this.value)">${opts}</select></td>
             <td><b>${esc(r.unit)}</b></td>
             <td><input class="inline-edit" type="text" value="${r.qty}" style="width:62px;padding:5px 6px;text-align:right" onchange="onRowQty(${i}, this.value)" /></td>
@@ -944,7 +1264,7 @@
           const missNames = rows.filter(r => Number(r.price) <= 0).map(r => r.rawName).slice(0, 5).join(', ');
           const waNeed = encodeURIComponent(`Сәлеметсіз бе! Сметада ${st.incompleteCount}/${st.totalRows} позицияның бағасын нақтылап беріңізші:\n` + rows.filter(r => Number(r.price) <= 0).map((r, idx) => `${idx + 1}. ${r.rawName} (${r.qty} ${r.unit})`).join('\n'));
           incBanner.style.display = 'block';
-          incBanner.innerHTML = `⚠️ <b>Смета толық емес:</b> ${st.totalRows} позицияның <b>${st.incompleteCount}-інің бағасы белгісіз немесе дәл сәйкестігі жоқ</b> (${esc(missNames)}${st.incompleteCount > 5 ? '...' : ''}). Толық емес сметаға қорытынды төлем шоты берілмейді! <a href="https://wa.me/77022100532?text=${waNeed}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-size:11.5px">💬 Жетіспейтін позицияларды WhatsApp-та нақтылау →</a>`;
+          incBanner.innerHTML = `⚠️ <b>Смета толық емес:</b> ${st.totalRows} позицияның <b>${st.incompleteCount}-інің бағасы белгісіз немесе дәл сәйкестігі жоқ</b> (${esc(missNames)}${st.incompleteCount > 5 ? '...' : ''}). Төменнен <b>«✓ Таңдау»</b> арқылы баламаны бекітіңіз немесе менеджерден нақтылаңыз. Толық емес сметаға қорытынды төлем шоты берілмейді! <a href="https://wa.me/77022100532?text=${waNeed}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-size:11.5px">💬 Жетіспейтін позицияларды WhatsApp-та нақтылау →</a>`;
         }
       } else {
         if (docTitleEl) docTitleEl.textContent = 'КОММЕРЦИЯЛЫҚ ҰСЫНЫС (КП)';
@@ -967,6 +1287,327 @@
           : `<tr class="grand" style="background:#fff7ed;color:#9a3412"><td>АЛДЫН АЛА СОМА (толық емес • ${st.pricedCount}/${st.totalRows} поз.)</td><td class="num">${fmt(grand)}</td></tr>
              <tr><td colspan="2" style="color:#b91c1c;font-weight:800;font-size:11.5px;padding-top:6px">⛔ Қорытынды шот берілмейді — ${st.incompleteCount} позицияның бағасы нақтыланбаған</td></tr>`}
       `;
+
+      const hintEl = document.getElementById('kpOrderHint');
+      if (hintEl) {
+        hintEl.textContent = st.pricedCount > 0
+          ? `${st.pricedCount} дайын тауар • ${fmt(grand)}`
+          : 'Тапсырыс беру үшін кемінде 1 бағасы бар тауар қажет';
+      }
+    }
+
+    // ============ AI PHOTO / HANDWRITTEN SCAN ============
+    function compressImageToBase64(file, maxEdge = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Сурет оқылмады'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Сурет форматы жарамсыз'));
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxEdge || h > maxEdge) {
+              const scale = maxEdge / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, base64: dataUrl.split(',')[1] || '', width: w, height: h });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoUpload(file) {
+      if (!file) return;
+      const preview = document.getElementById('aiPreview');
+      const prevImg = document.getElementById('aiPreviewImg');
+      const prevStatus = document.getElementById('aiPreviewStatus');
+      const prevMeta = document.getElementById('aiPreviewMeta');
+      const keyNotice = document.getElementById('aiKeyNotice');
+      keyNotice.style.display = 'none';
+      preview.style.display = 'flex';
+      prevStatus.textContent = '⏳ Сурет өңделіп, AI-ға жіберілуде...';
+      prevMeta.textContent = file.name || 'Фото';
+
+      try {
+        const { dataUrl, base64, width, height } = await compressImageToBase64(file);
+        prevImg.src = dataUrl;
+        prevMeta.textContent = `${width}×${height} px • ${Math.round(base64.length * 0.75 / 1024)} КБ`;
+
+        const res = await fetch(`${API_BASE}/api/ai/smeta-parse`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: base64, mimeType: 'image/jpeg' }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (data && data.needsAiKey) {
+          prevStatus.textContent = 'ℹ️ Фото AI кілті серверде әлі қосылмаған';
+          keyNotice.style.display = 'block';
+          keyNotice.innerHTML = `<b>📸 Фото / қолжазбаны автоматты оқу:</b> серверде тегін <code>GEMINI_API_KEY</code> қосылған бойда кез келген қағаздағы жазуды 3 секундта оқиды. Қазір сметаны төменге мәтінмен қоюға немесе WhatsApp менеджерге жіберуге болады:<br/><a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Қолмен жазылған сметаның фотосын жіберемін, есептеп беріңізші:')}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 11px;border-radius:8px;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;font-size:11.5px">💬 Фотоны WhatsApp-пен жіберу →</a>`;
+          return;
+        }
+
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `Сервер қатесі (${res.status})`);
+        }
+
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+          prevStatus.textContent = '⚠️ Суреттен тауар тізімі табылмады — анығырақ түсіріп көріңіз';
+          return;
+        }
+
+        const lines = items.map(it => `${it.name}; ${it.qty}; ${it.unit}`);
+        document.getElementById('rawInput').value = lines.join('\n');
+        prevStatus.textContent = `✅ AI ${items.length} позицияны сәтті оқыды (${data.provider || 'AI'})`;
+        parseAndMatch();
+      } catch (err) {
+        prevStatus.textContent = '⚠️ Фото оқылмады: ' + (err.message || err);
+        keyNotice.style.display = 'block';
+        keyNotice.innerHTML = `Интернетті тексеріңіз немесе смета фотосын тікелей WhatsApp-қа жіберіңіз: <a href="https://wa.me/77022100532?text=${encodeURIComponent('Сәлеметсіз бе! Смета фотосын жіберемін:')}" target="_blank" rel="noopener" style="color:#15803d;font-weight:800">WhatsApp →</a>`;
+      }
+    }
+
+    async function checkAiStatus() {
+      try {
+        const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(5000) });
+        if (!res.ok) return;
+        const j = await res.json();
+        const ai = j && j.aiSmeta;
+        const pill = document.getElementById('aiVisionPill');
+        const badge = document.getElementById('aiZoneBadge');
+        if (ai && ai.visionEnabled) {
+          if (pill) pill.textContent = `🤖 AI Vision белсенді (${ai.provider === 'gemini' ? 'Gemini' : 'OpenAI'})`;
+          if (badge) { badge.textContent = '🟢 AI Фото белсенді'; badge.className = 'ai-status-pill live'; }
+        } else {
+          if (pill) pill.textContent = '🤖 AI-Сметашы: Мәтін & Excel белсенді';
+          if (badge) { badge.textContent = '🟡 Фото AI кілтін күтуде'; badge.className = 'ai-status-pill'; }
+        }
+      } catch {}
+    }
+
+    // ============ 1-CLICK INSTANT ORDER MODAL ============
+    let ioPayMethod = 'qr';
+    let ioOrderKey = '';
+
+    function formatKzPhone(el) {
+      let d = String(el.value || '').replace(/\D/g, '');
+      if (d.startsWith('8')) d = '7' + d.slice(1);
+      if (d && !d.startsWith('7')) d = '7' + d;
+      d = d.slice(0, 11);
+      let out = '';
+      if (d.length > 0) out = '+7';
+      if (d.length > 1) out += ' (' + d.slice(1, 4);
+      if (d.length >= 4) out += ') ' + d.slice(4, 7);
+      if (d.length >= 7) out += '-' + d.slice(7, 9);
+      if (d.length >= 9) out += '-' + d.slice(9, 11);
+      el.value = out;
+    }
+
+    function setIoPay(m) {
+      ioPayMethod = m;
+      ['qr', 'invoice', 'cod'].forEach(k => {
+        const el = document.getElementById('ioPay' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (el) el.className = 'io-pay-opt' + (ioPayMethod === k ? ' active' : '');
+      });
+      const binWrap = document.getElementById('ioBinWrap');
+      if (binWrap) binWrap.style.display = ioPayMethod === 'invoice' ? 'block' : 'none';
+    }
+
+    function refreshInstantOrderModal() {
+      const priced = rows.filter(r => Number(r.price) > 0 && r.qty > 0);
+      const st = getKpCompleteness();
+      const subtotal = priced.reduce((s, r) => s + Math.round(r.price * r.qty), 0);
+      const deliv = calcDelivery(priced);
+      const baseTotal = subtotal + deliv.fee;
+      const vat16 = sellerId === 'too' ? Math.round(baseTotal * 0.16) : 0;
+      const grand = baseTotal + vat16;
+
+      document.getElementById('ioOptDeliv').className = 'toggle-opt' + (deliveryType === 'delivery' ? ' active' : '');
+      document.getElementById('ioOptPickup').className = 'toggle-opt' + (deliveryType === 'pickup' ? ' active' : '');
+      document.getElementById('ioAddrWrap').style.display = deliveryType === 'pickup' ? 'none' : 'block';
+
+      const ent = SELLERS[sellerId];
+      document.getElementById('ioSummary').innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:8px"><span>Сатушы:</span><b>${ent.name}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px"><span>Тауарлар (${priced.length} поз.):</span><b>${fmt(subtotal)}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px"><span>Жеткізу (${deliveryType === 'pickup' ? 'Өзі алып кету' : deliv.mode === 'heavy' ? 'Ауыр жүк' : 'Жеңіл'}):</span><b>${fmt(deliv.fee)}</b></div>
+        ${sellerId === 'too' ? `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px"><span>ҚҚС 16% (ЭСФ):</span><b>${fmt(vat16)}</b></div>` : ''}
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid #cbd5e1;font-size:15px"><b>Барлығы:</b><b style="color:var(--orange2)">${fmt(grand)}</b></div>
+      `;
+
+      const warnEl = document.getElementById('ioWarn');
+      if (st.incompleteCount > 0) {
+        warnEl.style.display = 'block';
+        warnEl.textContent = `⚠️ ${st.incompleteCount} позиция таңдалмаған немесе бағасыз — тапсырысқа тек бағасы бар ${priced.length} позиция кіреді. Қаласаңыз терезені жауып, баламаларды таңдап алыңыз.`;
+      } else {
+        warnEl.style.display = 'none';
+      }
+    }
+
+    function openInstantOrder() {
+      const priced = rows.filter(r => Number(r.price) > 0 && r.qty > 0);
+      if (!priced.length) {
+        showToast('Алдымен кемінде 1 бағасы бар тауарды таңдаңыз');
+        return;
+      }
+      ioOrderKey = `smeta-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      document.getElementById('ioFormView').style.display = 'block';
+      document.getElementById('ioSuccessView').style.display = 'none';
+      document.getElementById('ioErr').style.display = 'none';
+
+      const nameEl = document.getElementById('ioName');
+      const addrEl = document.getElementById('ioAddress');
+      const binEl = document.getElementById('ioBin');
+      if (!nameEl.value.trim()) nameEl.value = document.getElementById('clientName').value.trim();
+      if (!addrEl.value.trim()) addrEl.value = document.getElementById('projectObj').value.trim();
+      if (!binEl.value.trim()) binEl.value = document.getElementById('clientBin').value.trim();
+
+      setIoPay(sellerId === 'too' ? 'invoice' : 'qr');
+      refreshInstantOrderModal();
+      document.getElementById('instantOrderModal').classList.add('open');
+    }
+
+    function closeInstantOrder() {
+      document.getElementById('instantOrderModal').classList.remove('open');
+    }
+
+    async function submitInstantOrder() {
+      const errEl = document.getElementById('ioErr');
+      errEl.style.display = 'none';
+
+      const name = document.getElementById('ioName').value.trim();
+      const phoneRaw = document.getElementById('ioPhone').value.trim();
+      const phoneDigits = phoneRaw.replace(/\D/g, '');
+      const address = document.getElementById('ioAddress').value.trim();
+      const bin = document.getElementById('ioBin').value.trim().replace(/\D/g, '');
+
+      if (name.length < 2) {
+        errEl.textContent = 'Аты-жөніңізді немесе компания атауын жазыңыз.';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (phoneDigits.length < 11) {
+        errEl.textContent = 'Телефон / WhatsApp нөмірін толық енгізіңіз (+7 7XX XXX-XX-XX).';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (deliveryType !== 'pickup' && address.length < 5) {
+        errEl.textContent = 'Курьермен жеткізу үшін мекенжайды толық жазыңыз.';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (ioPayMethod === 'invoice' && bin.length < 12) {
+        errEl.textContent = 'Шот алу үшін 12 таңбалы БСН / ИИН енгізіңіз.';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const priced = rows.filter(r => Number(r.price) > 0 && r.qty > 0);
+      if (!priced.length) return;
+
+      const btn = document.getElementById('ioSubmitBtn');
+      const oldTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Жіберілуде...';
+
+      const payLabel = ioPayMethod === 'qr'
+        ? 'Kaspi Pay / Бірыңғай QR (AI-Смета)'
+        : (ioPayMethod === 'invoice'
+            ? (sellerId === 'too' ? `Шот ТОО / ҚҚС 16% (${bin})` : `Шот ИП / ҚҚС-сыз (${bin})`)
+            : 'Қолма-қол / алғанда (AI-Смета)');
+
+      const payload = {
+        sellerId,
+        buyerType: sellerId === 'too' ? 'too' : (ioPayMethod === 'invoice' ? 'ip' : 'individual'),
+        payMethod: ioPayMethod,
+        payLabel,
+        deliveryType,
+        buyer: name,
+        phone: '+' + phoneDigits,
+        address: deliveryType === 'pickup' ? 'Өзі алып кету: Шымкент, Арғынбеков көш., 5/7' : address,
+        companyBin: ioPayMethod === 'invoice' ? bin : '',
+        companyName: ioPayMethod === 'invoice' ? name : '',
+        idempotencyKey: ioOrderKey,
+        items: priced.map(r => ({
+          id: r.productId || 'custom',
+          title: r.name,
+          price: Math.round(Number(r.price)),
+          qty: Math.max(1, Math.round(Number(r.qty) || 1)),
+          unit: r.unit,
+          weightKg: r.weightKg || 0,
+          volumeM3: r.volumeM3 || 0,
+          heavy: !!r.heavy
+        }))
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': ioOrderKey },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.order) {
+          throw new Error(data.error || `Сервер қатесі (${res.status})`);
+        }
+        const ord = data.order;
+        const kaspiUrl = 'https://pay.kaspi.kz/pay/lknrghn3';
+        const waConfirm = encodeURIComponent(`Сәлеметсіз бе! AI-Смета арқылы тапсырыс бердім: ${ord.id}\nСомасы: ${fmt(ord.total)}\nАты: ${name}`);
+
+        document.getElementById('ioFormView').style.display = 'none';
+        const succ = document.getElementById('ioSuccessView');
+        succ.style.display = 'block';
+        succ.innerHTML = `
+          <div style="font-size:38px;line-height:1">✅</div>
+          <h3 style="margin:8px 0 4px">Тапсырыс қабылданды: ${esc(ord.id)}</h3>
+          <div style="font-size:13px;color:#334155;margin-bottom:8px">
+            Барлығы: <b style="color:var(--orange2);font-size:16px">${fmt(ord.total)}</b> • ${esc(SELLERS[sellerId].name)}
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px">
+            💬 Тапсырыс чегі сіздің WhatsApp нөміріңізге (${esc(phoneRaw)}) жіберілді!
+          </div>
+          ${ioPayMethod === 'qr' ? `
+            <div class="io-qr-card">
+              <div style="font-weight:900;font-size:13px;color:var(--navy);margin-bottom:8px">💳 Kaspi Pay LIVE арқылы бірден төлеу</div>
+              <img src="images/zaurbek-kaspi-qr.png" alt="Kaspi Pay QR" onerror="this.style.display='none'" />
+              <div style="font-size:11.5px;color:#475569;margin:8px 0">Төлем сомасы: <b>${fmt(ord.total)}</b> • Комментарийге <b>${esc(ord.id)}</b> жазыңыз</div>
+              <a href="${kaspiUrl}" target="_blank" rel="noopener" class="btn btn-order-hero" style="width:100%;justify-content:center">📱 Kaspi.kz-те төлеу (${fmt(ord.total)}) →</a>
+            </div>
+          ` : `
+            <div class="io-qr-card" style="text-align:left;font-size:12px">
+              <b>🧾 Төлем реквизиттері (${esc(SELLERS[sellerId].name)}):</b><br/>
+              БИН/ИИН: ${SELLERS[sellerId].bin} • Банк: ${SELLERS[sellerId].bank}<br/>
+              ИИК: <b>${SELLERS[sellerId].iban}</b> • БИК: ${SELLERS[sellerId].bik}
+            </div>
+          `}
+          <div class="btn-row" style="justify-content:center;margin-top:12px">
+            <a href="https://wa.me/77022100532?text=${waConfirm}" target="_blank" rel="noopener" class="btn btn-green btn-sm">💬 Менеджерге WhatsApp</a>
+            <button type="button" class="btn btn-navy btn-sm" onclick="closeInstantOrder()">Дайын</button>
+          </div>
+        `;
+        showToast(`✅ Тапсырыс ${ord.id} қабылданды!`);
+      } catch (err) {
+        errEl.textContent = 'Тапсырыс жіберілмеді: ' + (err.message || err);
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+      }
     }
 
     function loadSample() {
@@ -983,7 +1624,7 @@
         'AlinEX Finish; 6; қап',
         'Гипсокартон Knauf 12.5; 12; лист'
       ].join('\n');
-      parseAndMatch();
+      parseAndMatch(true);
     }
 
     function clearInput() {
@@ -1195,6 +1836,7 @@
         }
         const st = document.getElementById('catalogStatus');
         if (st) st.textContent = `Каталог: ${CATALOG.length} тауар (1С базасы қосылған)`;
+        if (!userEditedRows && rows.length) parseAndMatch(true);
       } catch {}
     }
 
@@ -1217,6 +1859,7 @@
           else CATALOG.push(mapped);
         }
         document.getElementById('catalogStatus').textContent = `Каталог: ${CATALOG.length} тауар (live сервер қосылған)`;
+        if (!userEditedRows && rows.length) parseAndMatch(true);
       } catch {}
     }
 
@@ -1229,6 +1872,7 @@
       loadSample();
       if (window.Capacitor || window.ZaurbekBiometric || location.hostname === 'localhost') { const al = document.getElementById('navAppLink'); if (al) al.href = 'index.html'; }
       loadLiveCatalog();
+      checkAiStatus();
     })();
   </script>
 </body>

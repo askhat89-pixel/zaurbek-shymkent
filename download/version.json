@@ -1,45 +1,41 @@
 {
-  "updatedAt": "2027-01-01T11:41:39Z",
-  "version": "1.3.5",
-  "commit": "v1.3.5-left-sidebar-wa-receipts-smeta-strict-seo-android13",
-  "files": [
-    {
-      "name": "zaurbek-buyer.apk",
-      "version": "1.3.5",
-      "versionCode": 19,
-      "buildType": "release-apk",
-      "sha256": "14c4e1fd55783b76d3a1c6cf91e69784a35c38811bf91de6d7a18bfc93cfa251",
-      "size": 5806759,
-      "caption": "Заурбек v1.3.5 Release • WhatsApp чек + төлем хабарламасы, қатаң смета (бренд/LS/артикул/толық емес КП қорғанысы), allowBackup=false"
-    },
-    {
-      "name": "zaurbek-seller.apk",
-      "version": "1.3.5",
+  "updatedAt": "2027-01-01T12:13:18Z",
+  "version": "1.3.6",
+  "commit": "v1.3.6-ai-smeta-photo-alternatives-1click-order",
+  "apps": {
+    "buyer": {
+      "version": "1.3.6",
       "versionCode": 20,
-      "buildType": "release-apk",
-      "sha256": "abb02ac14d0eca86bf033eb77baacf55cf345113649eee58aa945ac1a43b5d27",
-      "size": 5847755,
-      "caption": "Заурбек Сатушы PRO v1.3.5 Release • Android 13+ POST_NOTIFICATIONS, allowBackup=false, WhatsApp төленген чек"
+      "file": "zaurbek-buyer.apk",
+      "size": 5815783,
+      "sha256": "3aab04821cecdeaa4ffb297b8a74128faf9f9c5e2cedd8d116579590e98e6a18",
+      "caption": "Заурбек v1.3.6 Release • 🤖 AI-Сметашы (фото/қолжазба/Excel), баламаларды 1 рет басып таңдау, 1 батырмамен тапсырыс + WhatsApp чек"
+    },
+    "seller": {
+      "version": "1.3.6",
+      "versionCode": 21,
+      "file": "zaurbek-seller.apk",
+      "size": 5847758,
+      "sha256": "64e3fdde6a9d5c5d1d292c764b573464f28f068eda066075061e15e143aed7fe",
+      "caption": "Заурбек Сатушы PRO v1.3.6 Release • AI-Смета тапсырыстары, WhatsApp чек, Android 13+ хабарламалар"
     }
-  ],
-  "playBundles": [
-    {
-      "name": "zaurbek-buyer-release.aab",
-      "version": "1.3.5",
-      "versionCode": 19,
-      "buildType": "release-aab",
-      "sha256": "fe3e8a4e73bfd68ea003f4c6694107d42f53c6b66e7031c580078bb0a2b22e44",
-      "size": 5601253,
-      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.5)"
-    },
-    {
-      "name": "zaurbek-seller-release.aab",
-      "version": "1.3.5",
+  },
+  "bundles": {
+    "buyer": {
+      "version": "1.3.6",
       "versionCode": 20,
-      "buildType": "release-aab",
-      "sha256": "e2ce92f48790863416d06fde8c87832019f89ee614a76674572a68afddce9893",
+      "file": "zaurbek-buyer-release.aab",
+      "size": 5610271,
+      "sha256": "4af40788d325102e3cacc9b81152e7f997d72f05fe3623ab6f2bde9f0ff8634a",
+      "caption": "Google Play Bundle — kz.zaurbek.shop (v1.3.6)"
+    },
+    "seller": {
+      "version": "1.3.6",
+      "versionCode": 21,
+      "file": "zaurbek-seller-release.aab",
       "size": 5645258,
-      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.5)"
+      "sha256": "bf8e1cd155a5457f31d2573f7213a570f2fd17228b03edee876cc90cad257e20",
+      "caption": "Google Play Bundle — kz.zaurbek.seller (v1.3.6)"
     }
-  ]
+  }
 }

@@ -8,6 +8,7 @@ import { createTelegramNotifier, escHtml } from './telegram.js';
 import { createSmsSender } from './sms.js';
 import { createAuthChannels } from './auth_channels.js';
 import { createPaymentGateway } from './payments.js';
+import { createAiSmetaService } from './ai_smeta.js';
 import { calcDeliveryFee, calcCashback, CASHBACK_RATE } from './commerce_rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -317,6 +318,12 @@ const payments = createPaymentGateway({
   publicBaseUrl: process.env.PUBLIC_BASE_URL || '',
   storeSiteUrl: process.env.STORE_SITE_URL || 'https://zaurbek.kz',
 });
+const aiSmeta = createAiSmetaService({
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
+  openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+});
 
 function fmtKztWa(n) {
   return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
@@ -415,6 +422,7 @@ const server = http.createServer(async (req, res) => {
         smsDemoMode: sms.demoMode,
         authChannels: authChannels.getStatus(),
         payments: payments.getPublicStatus(),
+        aiSmeta: aiSmeta.getStatus(),
         sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
         sellerUserCount,
         onecConfigured: Boolean(ONEC_API_KEY),
@@ -430,7 +438,19 @@ const server = http.createServer(async (req, res) => {
         smsDemoMode: sms.demoMode,
         authChannels: authChannels.getStatus(),
         payments: payments.getPublicStatus(),
+        aiSmeta: aiSmeta.getStatus(),
       });
+    }
+
+    // 1a. AI-Сметашы: recognize photo / handwritten paper / messy text into structured items
+    if (req.method === 'POST' && pathname === '/api/ai/smeta-parse') {
+      const body = await readJson(req, 12 * 1024 * 1024);
+      const out = await aiSmeta.parseSmeta({
+        text: body.text || '',
+        imageBase64: body.imageBase64 || '',
+        mimeType: body.mimeType || 'image/jpeg',
+      });
+      return sendJson(res, out.ok ? 200 : (out.needsAiKey ? 200 : 400), out);
     }
 
     // 1b. WhatsApp / Email OTP Auth (Individual / IP / ТОО)
