@@ -39,15 +39,12 @@ if [ ! -f "$SB_DIR/.env" ]; then
   cp "$SB_DIR/.env.example" "$SB_DIR/.env" 2>/dev/null || touch "$SB_DIR/.env"
   cat <<EOF >> "$SB_DIR/.env"
 
-# --- Zaurbek.kz Mail & Webhook ---
-SMTP_HOST=mail.zaurbek.kz
-SMTP_PORT=465
-SMTP_USER=info@zaurbek.kz
-SMTP_PASS=CHANGE_ME_INFO_PASSWORD
-IMAP_HOST=mail.zaurbek.kz
-IMAP_PORT=993
-IMAP_USER=info@zaurbek.kz
-IMAP_PASS=CHANGE_ME_INFO_PASSWORD
+# --- Zaurbek.kz Mail (Brevo SMTP + ImprovMX) & Webhook ---
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USER=CHANGE_ME_BREVO_SMTP_LOGIN
+SMTP_PASS=CHANGE_ME_BREVO_SMTP_KEY
+FROM_EMAIL=info@zaurbek.kz
 SELLBIRD_WEBHOOK_URL=http://zaurbek-api:8787/api/sellbird/webhook
 SELLBIRD_WEBHOOK_SECRET=$SB_SEC
 EOF
@@ -55,6 +52,10 @@ fi
 
 echo "==> 5. Building & starting zaurbek-sellbird Docker container (127.0.0.1:5555)"
 cd "$SB_DIR"
+# Fix missing libatomic1 in python:3.12-slim for playwright driver node binary
+if ! grep -q "libatomic1" Dockerfile; then
+  sed -i '/^FROM /a RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*' Dockerfile
+fi
 docker build -t zaurbek-sellbird .
 docker rm -f zaurbek-sellbird >/dev/null 2>&1 || true
 docker run -d \
