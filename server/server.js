@@ -396,6 +396,27 @@ async function sendOrderWhatsAppReceipt(order, { paid = false } = {}) {
   return { ...res, text, paid };
 }
 
+const SELLBIRD_INBOUND_URL = String(process.env.SELLBIRD_INBOUND_URL || '').trim();
+const SELLBIRD_API_KEY = String(process.env.SELLBIRD_API_KEY || '').trim();
+const SELLBIRD_WEBHOOK_SECRET = String(process.env.SELLBIRD_WEBHOOK_SECRET || '').trim();
+
+async function forwardLeadToSellbird(lead) {
+  if (!SELLBIRD_INBOUND_URL) return { sent: false, reason: 'not_configured' };
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (SELLBIRD_API_KEY) headers['Authorization'] = `Bearer ${SELLBIRD_API_KEY}`;
+    const r = await fetch(SELLBIRD_INBOUND_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ source: 'zaurbek.kz', ...lead }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return { sent: r.ok, status: r.status };
+  } catch (err) {
+    return { sent: false, error: err.message };
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   setCors(req, res);
   if (req.method === 'OPTIONS') {
@@ -428,6 +449,7 @@ const server = http.createServer(async (req, res) => {
         authChannels: authChannels.getStatus(),
         payments: payments.getPublicStatus(),
         aiSmeta: aiSmeta.getStatus(),
+        sellbirdConfigured: Boolean(SELLBIRD_INBOUND_URL || SELLBIRD_WEBHOOK_SECRET),
         sellerAuthConfigured: Boolean(SELLER_API_KEY) || sellerUserCount > 0,
         sellerUserCount,
         onecConfigured: Boolean(ONEC_API_KEY),
@@ -1200,6 +1222,18 @@ const server = http.createServer(async (req, res) => {
 
       const telegram = await tg.notifyNewOrder(order);
       const whatsappReceipt = await sendOrderWhatsAppReceipt(order, { paid: false });
+      if (SELLBIRD_INBOUND_URL) {
+        forwardLeadToSellbird({
+          event: 'order.created',
+          orderId: order.id,
+          name: order.companyName || order.buyer,
+          phone: order.phone,
+          company: order.companyName || '',
+          bin: order.companyBin || '',
+          total: order.total,
+          items: order.itemsText || '',
+        }).catch(() => {});
+      }
       return sendJson(res, 201, {
         order: stripSecretOrderFields(order),
         accessToken,
@@ -1591,6 +1625,39 @@ const server = http.createServer(async (req, res) => {
         }
       }
       return sendJson(res, 200, { ok: true });
+    }
+
+    // 12. Sellbird Webhook (lead.created, reply.received, meeting.booked, call.completed -> Telegram alert)
+    if (req.method === 'POST' && pathname === '/api/sellbird/webhook') {
+      if (SELLBIRD_WEBHOOK_SECRET) {
+        const hdr = String(req.headers['x-sellbird-secret'] || req.headers['x-webhook-secret'] || getBearerFromReq(req) || '').trim();
+        if (!safeEqual(hdr, SELLBIRD_WEBHOOK_SECRET)) {
+          return sendJson(res, 401, { ok: false, error: 'Invalid Sellbird webhook secret' });
+        }
+      }
+      const body = await readJson(req).catch(() => ({}));
+      const ev = String(body.event || body.type || 'sellbird.event');
+      const data = body.data && typeof body.data === 'object' ? body.data : body;
+      const who = String(data.name || data.contact_name || data.email || data.phone || 'Лид');
+      const company = String(data.company || data.company_name || '');
+      const summary = String(data.message || data.reply || data.summary || data.note || '').slice(0, 400);
+      if (TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID) {
+        const lines = [
+          `🕊 <b>Sellbird: ${ev}</b>`,
+          `👤 ${who}${company ? ` (${company})` : ''}`,
+          data.email ? `📧 ${data.email}` : '',
+          data.phone ? `📞 ${data.phone}` : '',
+          summary ? `💬 ${summary}` : '',
+        ].filter(Boolean);
+        const primaryChat = String(TELEGRAM_ADMIN_CHAT_ID).split(',')[0].trim();
+        await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: primaryChat, text: lines.join('\n'), parse_mode: 'HTML' }),
+          signal: AbortSignal.timeout(8000),
+        }).catch(() => {});
+      }
+      return sendJson(res, 200, { ok: true, received: ev });
     }
 
     sendJson(res, 404, { error: 'Not found' });
