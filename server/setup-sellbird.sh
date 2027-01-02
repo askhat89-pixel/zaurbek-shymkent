@@ -42,20 +42,22 @@ if [ ! -f "$SB_DIR/.env" ]; then
 # --- Zaurbek.kz Mail (Brevo SMTP + ImprovMX) & Webhook ---
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
-SMTP_USER=CHANGE_ME_BREVO_SMTP_LOGIN
-SMTP_PASS=CHANGE_ME_BREVO_SMTP_KEY
+SMTP_USERNAME=CHANGE_ME_BREVO_SMTP_LOGIN
+SMTP_PASSWORD=CHANGE_ME_BREVO_SMTP_KEY
 FROM_EMAIL=info@zaurbek.kz
 SELLBIRD_WEBHOOK_URL=http://zaurbek-api:8787/api/sellbird/webhook
 SELLBIRD_WEBHOOK_SECRET=$SB_SEC
 EOF
 fi
 
-echo "==> 5. Building & starting zaurbek-sellbird Docker container (127.0.0.1:5555)"
+echo "==> 5. Building & starting zaurbek-sellbird Docker container (with Codex 0.159.3 + libatomic1)"
 cd "$SB_DIR"
-# Fix missing libatomic1 in python:3.12-slim for playwright driver node binary
-if ! grep -q "libatomic1" Dockerfile; then
-  sed -i '/^FROM /a RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*' Dockerfile
+# Fix missing libatomic1 for Playwright and install Node.js + exact Codex CLI 0.159.3 for ChatGPT Plus
+if ! grep -q "@openai/codex@0.159.3" Dockerfile; then
+  sed -i '/^FROM /a RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 nodejs npm && npm install -g @openai/codex@0.159.3 && rm -rf /var/lib/apt/lists/*' Dockerfile
 fi
+mkdir -p "$SB_DIR/data" "$SB_DIR/codex"
+chmod 777 "$SB_DIR/data" "$SB_DIR/codex"
 docker build -t zaurbek-sellbird .
 docker rm -f zaurbek-sellbird >/dev/null 2>&1 || true
 docker run -d \
@@ -65,6 +67,7 @@ docker run -d \
   -p 127.0.0.1:5555:5555 \
   --env-file "$SB_DIR/.env" \
   -v "$SB_DIR/data:/app/data" \
+  -v "$SB_DIR/codex:/home/sellbird/.codex" \
   zaurbek-sellbird
 
 echo "==> 6. Rebuilding & restarting zaurbek-api with Sellbird webhook support"
@@ -80,21 +83,16 @@ docker run -d \
   -v "$REPO_DIR/server/data:/app/data" \
   zaurbek-api
 
-sleep 3
+sleep 4
 echo ""
 echo "=========================================================="
-echo "  Sellbird + Zaurbek API installed!"
-echo "  API health:"
-curl -s http://127.0.0.1:8787/api/health || true
-echo ""
+echo "  Sellbird (ChatGPT Codex 0.159.3) + Zaurbek API ready!"
+echo "  Dashboard link:"
+docker logs --tail 10 zaurbek-sellbird || true
 echo ""
 echo "  NEXT STEPS:"
-echo "  1) Put your info@zaurbek.kz password into /opt/sellbird/.env:"
-echo "     nano /opt/sellbird/.env   (replace CHANGE_ME_INFO_PASSWORD)"
-echo "     docker restart zaurbek-sellbird"
-echo "  2) Open Sellbird Dashboard via SSH tunnel from your PC:"
-echo "     ssh -L 5555:127.0.0.1:5555 root@93.171.232.209"
-echo "     -> http://127.0.0.1:5555"
-echo "  3) Train Sellbird on zaurbek.kz:"
-echo "     docker exec -it zaurbek-sellbird sellbird train https://zaurbek.kz"
+echo "  1) Sign in with ChatGPT Plus:"
+echo "     docker exec -it zaurbek-sellbird codex login --device-auth"
+echo "  2) Train Sellbird on zaurbek.kz via ChatGPT:"
+echo "     docker exec -it zaurbek-sellbird python -m sellbird train https://zaurbek.kz --provider codex --model gpt-5.5"
 echo "=========================================================="
